@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garagenstrom</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e8e3;--sf:#f7f6f2;--ink:#1d2227;--mut:#5d656c;--ln:#cfcdc5;--ac:#f0b400;--bad:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191c;--sf:#1f2327;--ink:#ecebe6;--mut:#99a1a8;--ln:#343a40;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16191c;--sf:#1f2327;--ink:#ecebe6;--mut:#99a1a8;--ln:#343a40;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1680px;margin:0 auto;padding:16px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--ac);padding-bottom:8px;margin-bottom:14px}
+h1{font-size:22px;margin:0;font-weight:600}
+#st{margin-left:auto;color:var(--mut);font-size:13px}
+#fbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+#fbar button{padding:5px 10px}
+#fst{margin-right:4px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:16px}
+nav button{flex:1 1 auto;padding:9px 12px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;cursor:pointer;border-radius:4px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section{background:var(--sf);border:1px solid var(--ln);border-radius:4px;padding:14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px;font-weight:600}
+h3{font-size:15px;margin:0 0 6px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+input,select,textarea{width:100%;padding:7px 8px;border:1px solid var(--ln);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 10px;margin-bottom:10px}
+.g label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;margin:0}
+.g input,.g select{height:36px}
+.g input:disabled,.g select:disabled{opacity:.55;cursor:not-allowed}
+.fld{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.lbl{font-size:13px;color:var(--mut)}
+.phs{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.chip{border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;font-size:13px;padding:3px 8px;border-radius:12px;cursor:pointer;margin:0 4px 4px 0}
+.chip:hover{border-color:var(--ac)}
+.seg{display:flex}
+.seg button{flex:1;height:36px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;cursor:pointer}
+.seg button:first-child{border-radius:4px 0 0 4px}
+.seg button:last-child{border-radius:0 4px 4px 0;border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stat{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:4px;background:var(--bg);font-size:14px}
+.stat.warnb{border-left-color:var(--bad)}
+.tcard{border:1px solid var(--ln);border-radius:6px;padding:12px;margin:10px 0}
+.tcard .g{margin-bottom:8px}
+.g.f1{grid-template-columns:1fr 1fr;gap:12px 24px;max-width:1000px}
+@media(max-width:700px){.g.f1{grid-template-columns:1fr}}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--ln);vertical-align:middle}
+th{font-weight:500;color:var(--mut);font-size:13px}
+td.r,th.r{text-align:right}
+td input,td select{min-width:110px}
+td input,td select,td button{height:34px;box-sizing:border-box}
+td button.b,td button.l{padding:0 12px;white-space:nowrap}
+.ov{font-size:14px}
+.ov td.nu{max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.ov td{white-space:nowrap}
+.ovh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ovh label{display:flex;gap:6px;align-items:center;margin:0}
+.ovh input{width:auto}
+.ov th,.ov td{padding:6px 6px}
+.ov th{white-space:normal;vertical-align:bottom;line-height:1.25}
+.ov input,.ov select{min-width:0}
+.ov input[data-f]{width:108px;padding:7px 6px}
+.ov select{width:auto}
+.acts{display:flex;align-items:center;gap:6px}
+button.b{padding:7px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;border-radius:4px;cursor:pointer}
+button.l{padding:5px 9px;border:1px solid var(--ln);background:transparent;color:var(--mut);font:inherit;border-radius:4px;cursor:pointer}
+.warn{color:var(--bad)}
+.mut{color:var(--mut);font-size:13px}
+.stmt{background:var(--sf);border:1px solid var(--ln);border-top:6px solid var(--ac);padding:18px;margin-bottom:14px}
+.stmt td.r{white-space:nowrap}
+.stmt .tot td{font-weight:600;border-top:2px solid var(--ink)}
+.kpi{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:10px}
+.kpi b{display:block;font-size:19px;font-weight:600}
+.cal{position:fixed;z-index:50;width:262px;background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cg i{font-style:normal;font-size:12px;color:var(--mut);padding:2px 0}
+.cal button{border:0;background:transparent;color:var(--ink);font:inherit;padding:6px 0;border-radius:4px;cursor:pointer}
+.cal button:hover{background:var(--ln)}
+.cal .cg button.td{outline:1px solid var(--ac)}
+.cal .cg button.on{background:var(--ink);color:var(--bg)}
+.ch button{padding:4px 12px}
+.cal select{width:auto;height:auto;padding:3px 4px}
+.cf{display:flex;justify-content:space-between;margin-top:6px}
+.cf button{padding:5px 10px}
+.mdl{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);overflow:auto;padding:16px}
+.mbox{max-width:760px;margin:0 auto;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:14px}
+.mbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.mdl .stmt{margin-bottom:0}
+@media print{.cal{display:none}}
+@media print{
+ body{background:#fff;color:#000}
+ .np{display:none!important}
+ main{padding:0;max-width:none}
+ .stmt{break-after:page;border:0;border-top:6px solid #f0b400;background:#fff;margin:0}
+ th,.mut{color:#333}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<main>
+<header class="np"><h1>⚡ Garagenstrom</h1><span id="st"></span><span id="fbar"></span></header>
+<nav class="np" id="nav"></nav>
+<div id="v"><p class="mut">Lade Daten …</p></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d=2)=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const eur=n=>nf(n)+' €';
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fd=d=>d?d.split('-').reverse().join('.'):'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pnum=v=>{v=String(v??'').trim().replace(/\s/g,'');if(!v)return NaN;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return /^-?\d*\.?\d+$/.test(v)?parseFloat(v):NaN};
+const y=new Date().getFullYear();
+const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0},pay:{},tariffs:[]});
+const mg=(d,x)=>{const o={...d,...x,s:{...d.s,...x.s},period:{...d.period,...x.period}};
+ o.seq={p:0,g:0,...x.seq};o.pay=x.pay||{};o.tariffs=x.tariffs||[];
+ if(o.s.price===0.3731&&o.s.base===209.7){o.s.price=0.2353;o.s.base=100.84}
+ o.people=(o.people||[]).map(p=>({...p,ln:p.ln??p.name??'',fn:p.fn??'',street:p.street??p.addr??'',nr:p.nr??'',zip:p.zip??'',city:p.city??'',tel:p.tel??''}));
+ o.people.forEach(p=>{if(!p.no)p.no='K'+String(++o.seq.p).padStart(3,'0')});
+ o.garages.forEach(g=>{if(!g.no)g.no='G'+String(++o.seq.g).padStart(3,'0')});
+ if(!x.meters)o.meters=[{id:'main',g:'main',nr:'',in:'',out:''},...o.garages.map(g=>({id:g.id,g:g.id,nr:'',in:'',out:''}))];
+ if(!x.pmode){const m=String(o.period.from).match(/^(\d{4})-01-01$/);o.pmode=m&&o.period.to===m[1]+'-12-31'?'year':'custom';o.year=m?+m[1]:y-1}
+ return o};
+let S=def(),tab='abr',loaded=false,tm=null;
+const TABS=[['abr','Abrechnung'],['rd','Zählerstände'],['mt','Zähler'],['st','Garagen & Nutzer'],['cfg','Einstellungen']];
+
+function st(t){$('#st').textContent=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
+// ---- Datenspeicherung: JSON-Datei (File System Access API) oder Browser-Speicher ----
+const FSA='showOpenFilePicker' in window&&'showSaveFilePicker' in window;
+const FT=[{description:'Garagenstrom-Daten',accept:{'application/json':['.json']}}];
+let fh=null,fok=false,fmsg='',wq=Promise.resolve();
+const hm=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('garagenstrom',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>rej(o.error);
+ o.onsuccess=()=>{const db=o.result,tx=db.transaction('kv',mode),r=fn(tx.objectStore('kv'));tx.oncomplete=()=>{db.close();res(r&&r.result)};tx.onerror=()=>{db.close();rej(tx.error)}}});
+const idbGet=k=>idb('readonly',s=>s.get(k)),idbSet=(k,v)=>idb('readwrite',s=>s.put(v,k));
+function bar(m){if(m!==undefined)fmsg=m;const b=$('#fbar');if(!b)return;let h='';
+ if(FSA){if(!fh)h='<button class="b" data-a="fOpen">Datei öffnen</button><button class="l" data-a="fNew">Neue Datei anlegen</button>';
+  else if(!fok)h=`<button class="b" data-a="fGrant">Zugriff auf ${esc(fh.name)} erlauben</button><button class="l" data-a="fOpen">Andere Datei</button>`;
+  else h='<button class="b" data-a="fSave">Speichern</button><button class="l" data-a="fOpen">Datei wechseln</button><button class="l" data-a="fNew">Neue Datei</button>'}
+ else h='<button class="b" data-a="fOpen">Datei öffnen</button><button class="l" data-a="fExport">Datei sichern</button><input type="file" id="fin" accept=".json,application/json" hidden>';
+ b.innerHTML='<span id="fst">'+esc(fmsg)+'</span>'+h}
+function save(){if(!loaded)return;S.upd=Date.now();try{localStorage.setItem('gs',JSON.stringify(S))}catch(_){}clearTimeout(tm);tm=setTimeout(writeAll,400)}
+function writeAll(){tm=null;const txt=JSON.stringify(S,null,1);try{localStorage.setItem('gs',txt)}catch(_){}
+ if(FSA&&fh&&fok){wq=wq.then(async()=>{try{const w=await fh.createWritable();await w.write(txt);await w.close();bar('Gespeichert um '+hm()+' in '+fh.name)}catch(e){fok=false;bar('Speichern in die Datei fehlgeschlagen ('+(e.name||'Fehler')+'). Die Daten sind im Browser gesichert.')}});return wq}
+ bar(FSA?(fh?'Nur im Browser gespeichert, bitte Zugriff erlauben.':'Nur im Browser gespeichert. Bitte Datei öffnen oder neu anlegen.'):'Im Browser gespeichert um '+hm()+(localStorage.getItem('gs_exp')?'. Datei zuletzt gesichert: '+localStorage.getItem('gs_exp'):'. Datei noch nicht gesichert.'));return Promise.resolve()}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&tm){clearTimeout(tm);writeAll()}});
+addEventListener('beforeunload',()=>{if(tm){clearTimeout(tm);writeAll()}});
+async function connect(h,mode){
+ // mode: 'open' = Datei wurde gewählt (Datei gilt), 'new' = neue Datei (aktuelle Daten hinein), 'auto'/'grant' = bekannte Datei wieder öffnen (neuerer Stand gilt)
+ let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&mode!=='auto')p=await h.requestPermission({mode:'readwrite'});
+ fh=h;fok=p==='granted';try{await idbSet('handle',h)}catch(_){}
+ if(!fok){bar('Zugriff auf '+h.name+' wurde nicht erlaubt.');return}
+ if(mode==='new'){await writeAll();st('Neue Datei angelegt: '+h.name);return}
+ const txt=await (await h.getFile()).text();let d=null;
+ if(txt.trim()){try{d=JSON.parse(txt)}catch(_){}if(!d||!d.s||!d.people){fok=false;fh=null;bar('Die Datei ist keine Garagenstrom-Datei.');return}}
+ if(!d||(mode!=='open'&&(S.upd||0)>(d.upd||0))){await writeAll();st(d?'Neuere Daten aus dem Browser in die Datei übernommen':'Datei war leer, Daten hineingeschrieben');render();return}
+ S=mg(def(),d);try{localStorage.setItem('gs',JSON.stringify(S))}catch(_){}render();bar('Geladen um '+hm()+' aus '+h.name)}
+async function dl(fn,data,type){
+ fn=fn.replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._ -]/g,'-');
+ const blob=data instanceof Blob?data:new Blob([data],{type});
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&navigator.canShare){const f=new File([blob],fn,{type});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e&&e.name==='AbortError')return false}}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}
+
+const inp=(k,v,o={})=>`<input data-k="${k}" ${o.t==='n'?'data-t="n" inputmode="decimal"':''} type="${o.type||'text'}" value="${esc(o.t==='n'?String(v).replace('.',','):v)}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} aria-label="${esc(o.al||'')}">`;
+const pd=v=>{v=String(v||'').trim();if(!v)return'';const m=v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);if(m){const iso=(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),d=new Date(iso);return !isNaN(d)&&d.toISOString().slice(0,10)===iso?iso:null}return/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null};
+const dinp=(k,v,al)=>`<input data-k="${k}" data-t="d" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(v))}" aria-label="${esc(al)}">`;
+const rd=(m,d)=>{let b=null;for(const r of S.readings)if(r.m===m&&r.d<=d&&(!b||r.d>b.d))b=r;return b};
+const last=m=>{let b=null;for(const r of S.readings)if(r.m===m&&(!b||r.d>b.d))b=r;return b};
+const pn=id=>S.people.find(p=>p.id===id);
+
+const pl=p=>[p.fn,p.ln].filter(Boolean).join(' ');
+const pa=p=>[[p.street,p.nr].filter(Boolean).join(' '),[p.zip,p.city].filter(Boolean).join(' ')].filter(Boolean);
+const nxt=k=>(k==='p'?'K':'G')+String(++S.seq[k]).padStart(3,'0');
+const gg=id=>S.garages.find(g=>g.id===id);
+const ml=m=>{const g=gg(m.g),p=g&&pn(g.pid);return(m.g==='main'?'Hauptzähler':'Garage '+(g?g.no:'?')+(p?' ('+pl(p)+')':''))+' (Zähler '+(m.nr||'ohne Nr.')+')'+(m.out?' – ausgebaut':'')};
+let rf='',rp='',lm='',mdl='',mkind='abr',det=true;try{det=localStorage.getItem('gs_det')!=='0'}catch(_){}
+function syncP(){if(S.pmode!=='custom'){S.year=+S.year||y-1;S.period={from:S.year+'-01-01',to:S.year+'-12-31'}}}
+const addDays=(iso,n)=>new Date(Date.parse(iso)+n*864e5).toISOString().slice(0,10);
+const pkey=d=>S.period.from+'|'+S.period.to+'|'+d.key;
+
+const MON={januar:1,februar:2,märz:3,maerz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
+const num=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
+const dt=m=>m?m[3]+'-'+String(MON[m[2].toLowerCase()]||1).padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+function parseTariff(lines){
+ const t=lines.map(l=>l.replace(/([\d,.])\s+(?=[\d,.])/g,'$1').replace(/Euro\/\s*Jahr/g,'Euro/Jahr')).join('\n');
+ const g=(re)=>{const m=t.match(re);return m?m[1]:null};
+ const price=g(/Arbeitspreis\s*:?\s*([\d.,]+)\s*Cent\/kWh/),base=g(/Grundpreis\s*:?\s*([\d.,]+)\s*Euro\/Jahr/);
+ if(!price||!base)throw new Error('Arbeitspreis oder Grundpreis nicht gefunden');
+ const D=/(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)\s*(\d{4})/.source;
+ const c=g(/Konventionelle Messeinrichtung\s*([\d.,]+)\s*Euro/),m=g(/Moderne Messeinrichtung\s*([\d.,]+)\s*Euro/);
+ return{id:Math.random().toString(36).slice(2,9),name:(g(/Produktblatt\s*\n(.+)/)||'Stromtarif').trim(),
+  from:dt(t.match(new RegExp('gültig ab\\s*'+D))),until:dt(t.match(new RegExp('Preisgarantie bis(?: zum)?\\s*'+D))),
+  price:num(price)/100,base:num(base),conv:c?num(c):null,mod:m?num(m):null,
+  imsys:[...t.matchAll(/bis\s*([\d.]+)\s*kWh\s*([\d.,]+)\s*Euro/g)].map(x=>({upTo:num(x[1]),v:num(x[2])}))}
+}
+function effS(kwh,force){
+ const s=S.s,to=S.period.from,T=(S.tariffs||[]).filter(x=>x.from&&x.from<=to).sort((a,b)=>a.from<b.from?1:-1),t=T[0];
+ if(!t||(s.psrc==='manual'&&!force))return{...s,mn:'manuell',tnote:s.psrc==='manual'?'':(S.tariffs||[]).length?'Kein hinterlegter Tarif gilt für diesen Zeitraum.':''};
+ let mess=s.mess,mn='manuell';
+ if(s.mtype!=='manual'){mess=0;mn='im Tarif nicht ausgewiesen'}
+ if(s.mtype==='conv'&&t.conv!=null){mess=t.conv;mn='konventionelle Messeinrichtung'}
+ else if(s.mtype==='mod'&&t.mod!=null){mess=t.mod;mn='moderne Messeinrichtung'}
+ else if(s.mtype==='imsys'&&t.imsys?.length){const k=kwh||0,r=t.imsys.find(x=>k<=x.upTo)||t.imsys[t.imsys.length-1];mess=r.v;mn='intelligentes Messsystem bis '+nf(r.upTo,0)+' kWh'}
+ return{...s,price:t.price,base:t.base,mess,tn:t.name,tf:t.from,mn}
+}
+function vTar(){
+ const e0=v=>v==null?'–':eur(v);
+ let h=`<h3 style="margin-top:16px">Stromtarif aus dem Produktblatt</h3><label>Produktblatt als PDF hochladen, die Preise werden automatisch ausgelesen<input type="file" id="tpdf" accept=".pdf,application/pdf"></label><p class="mut" id="tmsg"></p>`;
+ if(!S.tariffs.length)return h+'<p class="mut">Noch kein Tarif hinterlegt, es gelten die manuellen Preise.</p><button class="b" data-a="addT">Tarif manuell hinzufügen</button>';
+ S.tariffs.forEach((t,i)=>{const k='tariffs.'+i+'.';
+  h+=`<div class="tcard"><div class="g f1">
+  <label>Tarifname${inp(k+'name',t.name,{al:'Tarifname'})}</label>
+  <label>Gültig ab${dinp(k+'from',t.from,'Gültig ab')}</label>
+  <label>Preisgarantie bis${dinp(k+'until',t.until,'Preisgarantie bis')}</label>
+  <label>Arbeitspreis netto in € pro kWh${inp(k+'price',t.price,{t:'n',al:'Arbeitspreis'})}</label>
+  <label>Grundpreis netto in € pro Jahr${inp(k+'base',t.base,{t:'n',al:'Grundpreis'})}</label>
+  <label>Messstellenbetrieb konventionelle Messeinrichtung, netto in € pro Jahr${inp(k+'conv',t.conv??'',{t:'n',al:'konventionelle Messeinrichtung'})}</label>
+  <label>Messstellenbetrieb moderne Messeinrichtung, netto in € pro Jahr${inp(k+'mod',t.mod??'',{t:'n',al:'moderne Messeinrichtung'})}</label></div>
+  ${t.imsys?.length?`<p class="mut">Intelligentes Messsystem, netto pro Jahr: ${t.imsys.map(r=>eur(r.v)+' (bis '+nf(r.upTo,0)+' kWh)').join(', ')}.</p>`:''}
+  <button class="l" data-a="delT" data-i="${i}">Löschen</button></div>`});
+ return h+'<p class="mut">Für die Abrechnung gilt der jüngste Tarif, der am ersten Tag des Abrechnungszeitraums schon gültig ist. Ein Tarifwechsel mitten im Zeitraum wird nicht anteilig gerechnet. Beim intelligenten Messsystem wird die Stufe aus dem Verbrauch des Hauptzählers gewählt. Alle Preise netto.</p><button class="b" data-a="addT">Tarif manuell hinzufügen</button>'
+}
+async function impT(f){
+ const say=x=>{const m=$('#tmsg');if(m)m.textContent=x;st(x)};
+ if(!window.pdfjsLib){say('PDF-Bibliothek nicht geladen. Du kannst den Tarif manuell anlegen.');return}
+ try{
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,rows={};
+  (await(await pdf.getPage(1)).getTextContent()).items.forEach(i=>{const y=Math.round(i.transform[5]/3);(rows[y]=rows[y]||[]).push(i)});
+  const L=Object.keys(rows).map(Number).sort((a,b)=>b-a).map(y=>rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim());
+  const t=parseTariff(L);
+  S.tariffs=S.tariffs.filter(x=>!(x.name===t.name&&x.from===t.from));S.tariffs.push(t);
+  save();render();say('Tarif übernommen: '+t.name+', gültig ab '+fd(t.from)+'. Bitte die Werte kurz prüfen.')
+ }catch(e){say('PDF konnte nicht gelesen werden ('+(e.message||'unbekannter Fehler')+'). Du kannst den Tarif manuell anlegen.')}
+}
+
+const sv=(m,k)=>{const d=m[k];if(!d)return'<span class="mut">erst Datum eintragen</span>';const r=S.readings.find(x=>x.m===m.id&&x.d===d);return`<input data-sv="${esc(m.id)}" data-f="${k}" inputmode="decimal" value="${r?esc(String(r.v).replace('.',',')):''}" placeholder="Stand fehlt" aria-label="Stand bei ${k==='in'?'Einbau':'Ausbau'}"> ${r&&r.est?'<span class="warn">geschätzt</span>':''}${!r&&k==='out'?`<button class="l" data-a="est" data-v="${esc(m.id)}">Schätzen</button>`:''}`};
+function cons(m){
+ const{from,to}=S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
+ if(m.out&&m.out<=from||m.in&&m.in>to)return{skip:1};
+ const rs=S.readings.filter(r=>r.m===m.id&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out));
+ const near=dt=>{let b=null,bd=1e9;const z=Date.parse(dt);for(const r of rs){const x=Math.abs(Date.parse(r.d)-z)/864e5;if(x<bd||(x===bd&&r.d<b.d)){b=r;bd=x}}return bd<=W?b:null};
+ const at=dt=>rs.find(r=>r.d===dt);
+ const oIn=m.out&&m.out>from&&m.out<=to,iIn=m.in&&m.in>from&&m.in<=to;
+ const a=iIn?at(m.in):near(from),b=oIn?at(m.out):near(end);
+ const miss=oIn&&!b?'Ausbaustand':iIn&&!a?'Einbaustand':!a?'Anfangsstand um den '+fd(from):!b?'Endstand um den '+fd(to):a===b||a.d>=b.d?'Zweiter Zählerstand im Zeitraum':'';
+ return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:b.v-a.v}
+}
+const gm=id=>{const rs=S.meters.filter(m=>m.g===id).map(cons).filter(x=>!x.skip);const bad=!rs.length||rs.some(x=>x.kwh==null||x.kwh<0);return{rs,bad,kwh:bad?null:rs.reduce((t,x)=>t+x.kwh,0)}};
+
+const badMsg=r=>{if(r.rs.some(x=>x.kwh<0))return'Stand prüfen: neuer Stand kleiner als alter';const x=r.rs.find(x=>x.miss);return x?esc(x.miss)+' von Zähler '+esc(x.m.nr||'ohne Nr.')+' fehlt (im Tab „'+(x.mt?'Zähler':'Zählerstände')+'“ eintragen)':'Kein Zähler zugeordnet'};
+
+function calc(){
+ const n=S.garages.length,main=gm('main'),s0=effS(main.kwh),pc=s0.group==='contact',inc=s0.vatOn&&s0.vatMode==='incl',fx=1+(+s0.vat||0)/100;
+ const s=inc?{...s0,price:Math.round(s0.price*fx*1e4)/1e4,base:r2(s0.base*fx),mess:r2((s0.mess||0)*fx),fees:s0.fees.map(f=>f.vat?{...f,a:r2(f.a*fx)}:f),vatOn:false,incl:true}:{...s0,vatTax:s0.vatOn};
+ const days=Math.round((Date.parse(S.period.to)-Date.parse(S.period.from))/864e5)+1,pf=S.pmode==='custom'?Math.max(0,Math.min(1,days/365)):1,badP=!(S.period.from<=S.period.to);
+ const rows=S.garages.map(g=>badP?{g,p:pn(g.pid),rs:[],bad:true,kwh:null}:{g,p:pn(g.pid),...gm(g.id)});
+ const ok=rows.filter(r=>!r.bad),sum=ok.reduce((t,r)=>t+r.kwh,0);
+ const diff=main.bad?0:main.kwh-sum,pend=main.bad?[]:rows.filter(r=>r.bad).map(r=>r.g.no),eq=s.diff==='equal'||!sum;
+ rows.forEach(r=>{
+  if(r.bad)return;
+  r.energy=r2(r.kwh*s.price);
+  r.base=n?r2((s.base+(s.mess||0))/n*pf):0;
+  r.dk=eq?(ok.length?diff/ok.length:0):diff*r.kwh/sum;
+  r.dc=r2(r.dk*s.price);
+  r.fees=s.fees.filter(f=>!(pc&&f.per==='contact')).map(f=>({n:f.n,a:+f.a||0,vat:!!f.vat}));
+  r.net=r2(r.energy+r.base+r.dc+r.fees.reduce((t,f)=>t+(f.vat?f.a:0),0));r.fee=r2(r.fees.reduce((t,f)=>t+(f.vat?0:f.a),0));
+ });
+ const dfees=pc?s.fees.filter(f=>f.per==='contact').map(f=>({n:f.n,a:+f.a||0,vat:!!f.vat})):[],docs=[],map={};
+ rows.forEach(r=>{const key=pc&&r.g.pid?'p:'+r.g.pid:r.g.id;let d=map[key];if(!d){d=map[key]={key,p:r.p,rows:[]};docs.push(d)}d.rows.push(r)});
+ docs.forEach(d=>{
+  d.bad=d.rows.some(r=>r.bad);d.wait=!d.bad&&pend.length?pend:null;if(d.bad||d.wait){d.bad=true;return}
+  d.dfees=dfees;d.kwh=d.rows.reduce((t,r)=>t+r.kwh,0);
+  d.net=r2(d.rows.reduce((t,r)=>t+r.net,0)+dfees.reduce((t,f)=>t+(f.vat?f.a:0),0));
+  d.fee=r2(d.rows.reduce((t,r)=>t+r.fee,0)+dfees.reduce((t,f)=>t+(f.vat?0:f.a),0));
+  d.vat=s.vatOn?r2(d.net*s.vat/100):0;d.gross=r2(d.net+d.vat+d.fee)});
+ return{main,rows,docs,sum,diff,n,s,pf,days,pend,badP}
+}
+
+const PHS=['Nutzer','Vorname','Nachname','Nutzer.ID','Straße','PLZ','Ort','Telefon','E-Mail','Garage','Garage.ID','Zähler','Zeitraum','Jahr','Verbrauch','Netto','MwSt','Brutto','Betrag','Rechnungsdatum','Fällig','Mahnstufe','Mahngebühr','Titel','Verwendungszweck'];
+function phMap(d,c,due,amt){
+ const s=c.s,p=d.p||{},pr=S.pay[pkey(d)]||{},nm=new Set();
+ d.rows.forEach(r=>r.rs&&r.rs.forEach(x=>x.m.nr&&nm.add(x.m.nr)));
+ const v={nutzer:d.p?pl(p):'','vorname':p.fn||'',nachname:p.ln||'','nutzer.id':p.no||'','straße':[p.street,p.nr].filter(Boolean).join(' '),plz:p.zip||'',ort:p.city||'',telefon:p.tel||'','e-mail':p.mail||'',
+  garage:d.rows.map(r=>r.g.no).join(', '),'garage.id':d.rows.map(r=>r.g.no).join(', '),'zähler':[...nm].join(', '),
+  zeitraum:fd(S.period.from)+' – '+fd(S.period.to),jahr:S.period.to.slice(0,4),verbrauch:nf(d.kwh)+' kWh',netto:eur(d.net),mwst:eur(d.vat),brutto:eur(d.gross),betrag:eur(amt),
+  rechnungsdatum:fd(pr.inv||today()),'fällig':fd(due),mahnstufe:String(pr.lvl||0),'mahngebühr':eur(+s.dunFee||0),titel:s.title};
+ return v}
+function fill(txt,P,nr){return String(txt==null?'':txt).replace(/\{([^{}]+)\}/g,(m,k)=>{const q=k.trim().toLowerCase();return q==='verwendungszweck'?(nr?'':fill(S.s.ref,P,1)):(q in P?P[q]:m)})}
+function stmtMeta(d,c){
+ if(mkind!=='abr')return stmtRem(d,c);
+ const s=c.s,m=d.rows.length>1,R=[],L=(a,b)=>R.push({k:'l',a,b}),T=(a,b)=>R.push({k:'t',a,b});
+ d.rows.forEach(r=>{
+  if(m)R.push({k:'h',a:'Garage '+r.g.no});
+  r.rs.forEach(x=>L('Zähler '+(x.m.nr||'–')+': '+fd(x.a.d)+' Stand '+nf(x.a.v)+' kWh, '+fd(x.b.d)+' Stand '+nf(x.b.v)+' kWh',nf(x.kwh)+' kWh'));
+  L('Stromverbrauch: '+nf(r.kwh)+' kWh × '+nf(s.price,4)+' €/kWh',eur(r.energy));
+  const pt=c.pf<1?', anteilig '+c.days+'/365 Tage':'',rb=r2(s.base/c.n*c.pf),rm=r2(r.base-rb);
+  L('Anteil Grundpreis Hauptzähler: '+eur(s.base)+' pro Jahr ÷ '+c.n+' Garagen'+pt,eur(rb));
+  if(s.mess)L('Anteil Messstellenbetrieb Hauptzähler: '+eur(s.mess)+' pro Jahr ÷ '+c.n+' Garagen'+pt,eur(rm));
+  const vt=s.incl?' (inkl. MwSt)':'';
+  if(!c.main.bad)L('Anteil Differenz der Zählerstände'+(r.dk<0?' (Gutschrift)':'')+', umgelegt '+(s.diff==='equal'?'gleichmäßig':'nach Verbrauch')+': '+nf(r.dk)+' kWh × '+nf(s.price,4)+' €/kWh',eur(r.dc));
+  r.fees.filter(f=>f.vat).forEach(f=>L(f.n+vt,eur(f.a)));
+  if(m)T('Summe Garage '+r.g.no+(s.vatOn?' netto':''),eur(r.net))});
+ d.dfees.filter(f=>f.vat).forEach(f=>L(f.n+vt,eur(f.a)));
+ T(s.vatOn?'Zwischensumme netto':s.incl?'Zwischensumme Stromkosten inkl. '+nf(s.vat,0)+' % MwSt':'Zwischensumme',eur(d.net));
+ if(s.vatOn)L(nf(s.vat,0)+' % MwSt',eur(d.vat));
+ if(d.fee){R.push({k:'h',a:'Pauschalen'+(s.vatOn||s.incl?' (ohne MwSt)':'')});
+  d.rows.forEach(r=>r.fees.filter(f=>!f.vat).forEach(f=>L(f.n+(m?' Garage '+r.g.no:''),eur(f.a))));
+  d.dfees.filter(f=>!f.vat).forEach(f=>L(f.n,eur(f.a)))}
+ T('Gesamt',eur(d.gross));
+ if(s.showShare!==false&&!c.main.bad&&c.sum>0){R.push({k:'h',a:'Zur Information'});
+  R.push({k:'i',a:'Verbrauch Hauptzähler (inklusive Verluste)',b:nf(c.main.kwh)+' kWh'});
+  R.push({k:'i',a:'Verbrauch aller Garagen (Summe der Garagenzähler)',b:nf(c.sum)+' kWh'});
+  R.push({k:'i',a:'Ihr Verbrauch',b:nf(d.kwh)+' kWh'});
+  R.push({k:'i',a:'Ihr Anteil am Verbrauch aller Garagen',b:nf(d.kwh/c.sum*100,1)+' %'})}
+ const due=(S.pay[pkey(d)]||{}).due||addDays(today(),+s.due||14);
+ const P=phMap(d,c,due,d.gross),F=z=>fill(z,P);
+ return{amt:d.gross,title:F(s.title),sub:'Energieabrechnung '+fd(S.period.from)+' – '+fd(S.period.to),date:'Erstellt am '+fd(today()),
+  addr:d.p?[pl(d.p),...pa(d.p)]:['(kein Nutzer zugeordnet)'],gar:m?'':'Garage '+d.rows[0].g.no,rows:R,
+  foot:[...(s.incl?['Alle Strompreise sind Bruttopreise inklusive '+nf(s.vat,0)+' % MwSt des Energieversorgers und werden ohne Aufschlag weitergegeben.']:[]),'Bitte überweisen Sie '+eur(d.gross)+' bis zum '+fd(due)+'.',...(s.bank?[F(s.bank)]:[]),'Zahlungshinweis: '+F(s.ref)+(/\{/.test(s.ref)?'':' '+(d.p?pl(d.p):'')),...(s.note?[F(s.note)]:[])],due}
+}
+function stmtRem(d,c){
+ const s=c.s,pr=S.pay[pkey(d)]||{},dun=mkind==='dun',fee=dun?(+s.dunFee||0):0,amt=r2(d.gross+fee),due=addDays(today(),+s.remDays||7);
+ const R=[{k:'l',a:'Energieabrechnung '+fd(S.period.from)+' – '+fd(S.period.to)+(pr.inv?', Rechnung vom '+fd(pr.inv):'')+(pr.due?', fällig am '+fd(pr.due):''),b:eur(d.gross)}];
+ if(fee>0)R.push({k:'l',a:'Mahngebühr',b:eur(fee)});
+ R.push({k:'t',a:'Offener Betrag',b:eur(amt)});
+ const P=phMap(d,c,due,amt),F=z=>fill(z,P),tx=(dun?s.dunText:s.remText)||((dun?'Trotz unserer früheren Zahlungserinnerung':'Zu der oben genannten Abrechnung')+' konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.');
+ return{amt,due,title:F(s.title),sub:dun?'Mahnung':'Zahlungserinnerung',date:'Erstellt am '+fd(today()),
+  addr:d.p?[pl(d.p),...pa(d.p)]:['(kein Nutzer zugeordnet)'],gar:'Garage '+d.rows.map(r=>r.g.no).join(', '),rows:R,
+  foot:[F(tx),'Sollten Sie bereits gezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.',...(s.bank?[F(s.bank)]:[]),'Zahlungshinweis: '+F(s.ref)+(/\{/.test(s.ref)?'':' '+(d.p?pl(d.p):''))]}
+}
+function markSent(){
+ const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d)return;const p=S.pay[pkey(d)]=S.pay[pkey(d)]||{st:'offen',d:''};
+ if(mkind==='abr'){if(!p.due){p.inv=today();p.due=addDays(today(),+S.s.due||14)}p.sent=today()}else{p.rdate=today();p.rdue=addDays(today(),+S.s.remDays||7);p.lvl=Math.max(p.lvl||0,mkind==='rem'?1:2)}
+ save()
+}
+function stmtHtml(d,c){
+ const x=stmtMeta(d,c);
+ return`<article class="stmt"><h2>${esc(x.title)}</h2><p><b>${esc(x.sub)}</b><br><span class="mut">${esc(x.date)}</span></p><p>${x.addr.map(esc).join('<br>')}${x.gar?`<br><span class="mut">${esc(x.gar)}</span>`:''}</p><table>${x.rows.map(r=>r.k==='h'?`<tr><td colspan="2"><b>${esc(r.a)}</b></td></tr>`:`<tr class="${r.k==='t'?'tot':r.k==='i'?'mut':''}"><td>${esc(r.a)}</td><td class="r">${esc(r.b)}</td></tr>`).join('')}</table>${x.foot.map(f=>`<p style="white-space:pre-line">${esc(f)}</p>`).join('')}</article>`
+}
+async function mkPdf(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J){st('PDF-Bibliothek nicht geladen');return}
+ const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return;
+ const x=stmtMeta(d,c),doc=new J({unit:'mm',format:'a4'}),ml=18,mr=192;let y=22;
+ const need=h=>{if(y+h>282){doc.addPage();y=20}};
+ doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(x.title,ml,y);y+=8;
+ doc.setFontSize(11);doc.text(x.sub,ml,y);y+=5.5;
+ doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(x.date,ml,y);doc.setTextColor(0);y+=9;
+ [...x.addr,...(x.gar?[x.gar]:[])].forEach(s=>{doc.text(s,ml,y);y+=5.5});y+=5;
+ x.rows.forEach(r=>{
+  if(r.k==='h'){need(12);y+=3;doc.setFont('helvetica','bold');doc.text(r.a,ml,y);y+=6;doc.setFont('helvetica','normal');return}
+  const ls=doc.splitTextToSize(r.a,mr-ml-40);need(ls.length*5+4);
+  if(r.k==='t'){doc.setFont('helvetica','bold');doc.setDrawColor(60);doc.line(ml,y-4.3,mr,y-4.3)}
+  if(r.k==='i')doc.setTextColor(90);
+  doc.text(ls,ml,y);doc.text(r.b,mr,y,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(0);y+=ls.length*5+1.8});
+ y+=6;
+ x.foot.forEach(f=>{const ls=doc.splitTextToSize(f,mr-ml);need(ls.length*5+3);doc.text(ls,ml,y);y+=ls.length*5+3});
+ const nm=(d.p?pl(d.p):'Garage '+d.rows.map(r=>r.g.no).join(' ')).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'Nutzer';
+ const fn=({abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'})[mkind]+'-'+nm+'-'+S.period.to.slice(0,4)+'.pdf';
+ try{if(await dl(fn,new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),'application/pdf')){st('PDF gespeichert: '+fn);markSent()}else st('Abgebrochen')}
+ catch(e){st('PDF konnte nicht gespeichert werden')}
+}
+function mailDoc(){
+ const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return;
+ const x=stmtMeta(d,c),p=d.p,to=p&&p.mail?p.mail.trim():'',per=fd(S.period.from)+' bis '+fd(S.period.to);
+ const kind={abr:'Stromabrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'}[mkind];
+ const subj=kind+(mkind==='abr'?' ':' Stromabrechnung ')+fd(S.period.from)+' – '+fd(S.period.to)+(x.gar?' ('+x.gar+')':'');
+ const hi='Guten Tag'+(p&&(p.fn||p.ln)?' '+pl(p):'')+',\n\n';
+ const body=mkind==='abr'?hi+'anbei erhalten Sie die Stromabrechnung für den Zeitraum '+per+' über '+eur(d.gross)+'.\nBitte überweisen Sie den Betrag bis zum '+fd(x.due)+'.\n\nMit freundlichen Grüßen'
+  :hi+(mkind==='dun'?'trotz unserer früheren Zahlungserinnerung':'zu unserer Stromabrechnung für den Zeitraum '+per)+' konnten wir bis heute keinen Zahlungseingang feststellen. Der offene Betrag beträgt '+eur(x.amt)+'.\nBitte überweisen Sie ihn bis zum '+fd(x.due)+'. Die Details finden Sie im Anhang.\nSollten Sie bereits gezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nMit freundlichen Grüßen';
+ const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(to).replace('%40','@')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);a.target='_blank';a.rel='noopener';
+ document.body.appendChild(a);a.click();a.remove();markSent();st('E-Mail-Programm geöffnet. Bitte das PDF anhängen.')
+}
+
+function vAbr(){
+ const c=calc(),s=c.s;
+ if(!S.garages.length)return`<section><h2>Noch keine Garagen</h2><p>Lege zuerst unter „Garagen & Nutzer“ Garagen und Nutzer an und trage dann Zählerstände ein.</p></section>`;
+ const cu=S.pmode==='custom',yrs=(()=>{const a=Math.min(+S.year||y,y-3,...S.readings.map(r=>+r.d.slice(0,4))),b=Math.max(+S.year||y,y+1);let o='';for(let v=a;v<=b;v++)o+=`<option value="${v}" ${v===+S.year?'selected':''}>${v}</option>`;return o})();
+ const hm=det&&(s.mess||0)>0,mid=['Verbrauch',...(det?['Strom','Grundpreis',...(hm?['Messstellen&shy;betrieb']:[]),'Differenz','Pauschalen']:[]),...(s.vatOn?['MwSt']:[]),'Gesamt'],nc=mid.length+4,mo=!c.main.bad,pk=d=>S.period.from+'|'+S.period.to+'|'+d.key,ps=d=>S.pay[pk(d)]||{st:'offen',d:''};
+ let h=`<section class="np"><h2>Abrechnungszeitraum</h2><div class="g">
+ <label>Abrechnungsjahr<select data-k="year" data-t="n" ${cu?'disabled':''}>${yrs}</select></label>
+ <label>Zeitraum<select data-k="pmode"><option value="year" ${!cu?'selected':''}>ganzes Jahr (01.01. bis 31.12.)</option><option value="custom" ${cu?'selected':''}>frei wählen (Zwischenabrechnung)</option></select></label>
+ ${cu?`<label>Von${dinp('period.from',S.period.from,'Von')}</label><label>Bis${dinp('period.to',S.period.to,'Bis')}</label>`:''}
+ <label>Differenzumlage<select data-k="s.diff"><option value="consumption" ${s.diff==='consumption'?'selected':''}>nach Verbrauch</option><option value="equal" ${s.diff==='equal'?'selected':''}>gleichmäßig</option></select></label>
+ <label>Abrechnung<select data-k="s.group"><option value="garage" ${s.group!=='contact'?'selected':''}>getrennt pro Garage</option><option value="contact" ${s.group==='contact'?'selected':''}>zusammengefasst pro Nutzer</option></select></label></div>
+ ${c.badP?'<p class="warn">Das Von-Datum liegt nach dem Bis-Datum. Bitte den Zeitraum korrigieren.</p>':''}
+ <p class="mut">Als Anfangs- und Endstand nimmt die App je Zähler den Stand, der dem Stichtag am nächsten liegt (höchstens ${cu?'die halbe Zeitraumlänge, maximal ':''}60 Tage entfernt). Ein am 10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und Ausbaustände eines Zählerwechsels gelten immer exakt.${cu?' Bei einem freien Zeitraum werden Grundpreis und Messstellenbetrieb anteilig nach Tagen berechnet. Bei einem Nutzerwechsel: erst die Abrechnung für den alten Nutzer erstellen und speichern, dann die Garage dem neuen Nutzer zuordnen und dessen Zeitraum abrechnen.':''}</p>
+ <p class="mut">${s.tn?`Tarif „${esc(s.tn)}“, gültig ab ${fd(s.tf)}: ${nf(s.price,4)} €/kWh, Grundpreis ${eur(s.base)}, Messstellenbetrieb ${eur(s.mess)} (${esc(s.mn)}), ${s.incl?'alles inkl. '+nf(s.vat,0)+' % MwSt':'alles netto'}.`:`Manuelle Preise: ${nf(s.price,4)} €/kWh, Grundpreis ${eur(s.base)}, Messstellenbetrieb ${eur(s.mess||0)}, ${s.incl?'alles inkl. '+nf(s.vat,0)+' % MwSt':'alles netto'}.`+(s.tnote?' '+esc(s.tnote):'')}</p>
+ ${S.readings.some(r=>r.est)?'<p class="warn">Hinweis: Die Abrechnung enthält geschätzte Zählerstände. Sobald du den echten Stand hast, trage ihn im Tab „Zähler“ ein.</p>':''}
+ <div class="kpi"><div class="mut">Hauptzähler<b>${mo?nf(c.main.kwh)+' kWh':'Stand fehlt'}</b></div>
+ <div class="mut">Summe Unterzähler<b>${nf(c.sum)} kWh</b></div>
+ <div class="mut">Differenz (Verluste)<b class="${c.diff<0?'warn':''}">${mo?nf(c.diff)+' kWh':'–'}</b></div>
+ <div class="mut">Kosten der Differenz<b>${mo?eur(c.diff*s.price):'–'}</b></div></div>
+ ${!mo&&!c.badP?'<p class="warn">Für den Hauptzähler fehlt ein Stand. Ohne ihn wird keine Differenz (Verluste) umgelegt.</p>':''}${c.pend.length?'<p class="warn">Bei '+esc(c.pend.join(', '))+' fehlt ein Stand. Bis er eingetragen ist, können keine Abrechnungen erstellt werden, weil sonst deren Verbrauch als Verlust auf die anderen Garagen verteilt würde.</p>':''}${mo&&c.diff<0?'<p class="warn">Die Garagenzähler zeigen zusammen mehr als der Hauptzähler. Bei kleinen Werten ist das Messtoleranz und wird als Gutschrift verteilt. Bei großen Werten bitte Zählerstände und Ablesedaten prüfen.</p>':''}</section>
+ <section><div class="ovh"><h2>Abrechnungen</h2><label class="mut"><input type="checkbox" id="det" ${det?'checked':''}> Kosten einzeln anzeigen</label></div><div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th>${mid.map(x=>`<th class="r">${x}</th>`).join('')}<th>Status</th><th>Bezahlt am</th><th>Fällig am</th><th></th></tr>`;
+ let tot=0,open=0;
+ c.docs.forEach(d=>{
+  const a=`<td>${esc(d.rows.map(r=>r.g.no).join(', '))}</td><td class="nu" title="${esc(d.p?pl(d.p):'')}">${esc(d.p?pl(d.p):'–')}</td>`;
+  if(d.bad){h+=`<tr>${a}<td colspan="${nc}" class="warn">${c.badP?'Zeitraum prüfen':d.wait?'Wartet auf fehlende Stände von '+esc(d.wait.join(', '))+', weil die Differenz davon abhängt':d.rows.filter(r=>r.bad).map(r=>(d.rows.length>1?esc(r.g.no)+': ':'')+badMsg(r)).join('; ')}</td></tr>`;return}
+  const p=ps(d),k=esc(pk(d)),q=(()=>{let en=0,gp=0,ms=0,df=0,fe=d.dfees.reduce((x,f)=>x+f.a,0);d.rows.forEach(r=>{const rb=r2(s.base/c.n*c.pf);en+=r.energy;gp+=rb;ms+=r.base-rb;df+=r.dc;fe+=r.fees.reduce((x,f)=>x+f.a,0)});return{en:r2(en),gp:r2(gp),ms:r2(ms),df:r2(df),fe:r2(fe)}})();tot+=d.gross;if(p.st!=='bezahlt')open+=d.gross;
+  h+=`<tr>${a}<td class="r">${nf(d.kwh)} kWh</td>${det?`<td class="r">${eur(q.en)}</td><td class="r">${eur(q.gp)}</td>`:''}${hm?`<td class="r">${eur(q.ms)}</td>`:''}${det?`<td class="r ${q.df<0?'warn':''}">${eur(q.df)}</td><td class="r">${eur(q.fe)}</td>`:''}${s.vatOn?`<td class="r">${eur(d.vat)}</td>`:''}<td class="r"><b>${eur(d.gross)}</b></td>
+  <td><select data-pay="${k}" data-f="st" aria-label="Status"><option value="offen" ${p.st==='offen'?'selected':''}>offen</option><option value="bezahlt" ${p.st==='bezahlt'?'selected':''}>bezahlt</option></select></td>
+  <td>${p.st==='bezahlt'?`<input data-pay="${k}" data-f="d" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(p.d))}" aria-label="Bezahlt am">`:'<span class="mut">–</span>'}</td>
+  <td><input data-pay="${k}" data-f="due" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(p.due))}" aria-label="Fällig am"></td>
+  <td><div class="acts"><button class="b" data-a="open" data-kind="abr" data-v="${esc(d.key)}" title="Abrechnung erstellen">Abrechnung</button>${p.st!=='bezahlt'&&p.due?`<button class="${p.due<today()?'b':'l'}" data-a="open" data-kind="${p.lvl?'dun':'rem'}" data-v="${esc(d.key)}" title="${p.lvl?'Mahnung erstellen':'Zahlungserinnerung erstellen'}">${p.lvl?'Mahnung':'Erinnerung'}</button>`:''}${p.lvl?`<span class="mut" title="gesendet">${p.lvl>1?'Mahnung':'Erinnerung'} ✓</span>`:''}</div></td></tr>`});
+ h+=`<tr><td colspan="${nc-3}"><b>Summe aller Abrechnungen</b></td><td class="r"><b>${eur(tot)}</b></td><td colspan="4"></td></tr>
+ <tr><td colspan="${nc-3}">davon noch offen</td><td class="r ${open?'warn':''}">${eur(open)}</td><td colspan="4"></td></tr></table></div></section>`;
+ const md=mdl&&c.docs.find(x=>x.key===mdl&&!x.bad);
+ if(md)h+=`<div class="mdl" role="dialog" aria-modal="true" aria-label="${mkind==='abr'?'Abrechnung':mkind==='dun'?'Mahnung':'Zahlungserinnerung'}"><div class="mbox"><div class="mbar"><button class="b" data-a="pdf">Als PDF speichern</button><button class="b" data-a="mail">Per E-Mail senden</button><button class="l" data-a="closeM">Schließen</button><span class="mut" id="mmsg"></span></div><p class="mut">${md.p&&md.p.mail?'E-Mail an '+esc(md.p.mail)+'.':'Für diesen Nutzer ist keine E-Mail-Adresse hinterlegt.'} Das PDF wird nicht automatisch angehängt: erst „Als PDF speichern“, dann in der E-Mail anhängen.</p>${stmtHtml(md,c)}</div></div>`;
+ return h
+}
+
+function updLast(){const m=$('#rm');if(!m)return;const l=last(m.value);$('#rl').textContent=l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d):'Für diesen Zähler gibt es noch keinen Stand.'}
+
+function vRd(){
+ const ms=[...S.meters].sort((a,b)=>(a.out?1:0)-(b.out?1:0)||(a.g==='main'?-1:b.g==='main'?1:ml(a).localeCompare(ml(b))));
+ const opt=sel=>ms.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
+ let h=`<section class="np"><h2>Zählerstand erfassen</h2><div class="g">
+ <label>Zähler<select id="rm">${opt(lm)}</select></label>
+ <label>Datum<input id="rdd" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}"></label>
+ <label>Stand in kWh<input id="rv" inputmode="decimal" placeholder="z. B. 32591,25"></label></div>
+ <p class="mut" id="rl"></p><button class="b" data-a="saveR">Zählerstand speichern</button></section>
+ <section><h2>Erfasste Zählerstände</h2><div class="g" style="max-width:640px"><label>Garage<select id="rf"><option value="">Alle Garagen</option><option value="main" ${rf==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===rf?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></label><label>Nutzer<select id="rp"><option value="">Alle Nutzer</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===rp?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></label></div>`;
+ const pv=r=>{let b=null;for(const x of S.readings)if(x.m===r.m&&x.d<r.d&&(!b||x.d>b.d))b=x;return b};
+ const list=S.readings.map((r,i)=>({...r,i})).filter(r=>{const m=S.meters.find(x=>x.id===r.m),g=m&&gg(m.g);return(!rf||(m&&m.g===rf))&&(!rp||(g&&g.pid===rp))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,300);
+ if(!list.length)return h+'<p class="mut">Noch keine Zählerstände.</p></section>';
+ h+=`<div class="tw"><table><tr><th>Datum</th><th>Zähler</th><th class="r">Zählerstand</th><th class="r">Verbrauch seit Vorstand</th><th></th></tr>`;
+ list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r);h+=`<tr><td>${fd(r.d)}</td><td>${esc(m?ml(m):'(Zähler gelöscht)')}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></td></tr>`});
+ return h+'</table></div></section>'
+}
+
+function vMt(){
+ let h=`<section><h2>Zähler</h2><p class="mut">Bei einem Zählerwechsel trägst du für den alten Zähler das Ausbaudatum und den Stand bei Ausbau ein, für den neuen Zähler das Einbaudatum und den Stand bei Einbau. Diese Stände werden als normale Zählerstände gespeichert und erscheinen auch dort. Beide Stände stehen im Wechselprotokoll des Netzbetreibers. Fehlt einer, kann die Abrechnung diesen Zähler nicht berechnen und sagt dir, was fehlt.</p><div class="tw"><table><tr><th>Zählernummer</th><th>Zugeordnet zu</th><th>Eingebaut am</th><th>Stand bei Einbau (kWh)</th><th>Ausgebaut am</th><th>Stand bei Ausbau (kWh)</th><th></th></tr>`;
+ S.meters.forEach((m,i)=>{h+=`<tr><td>${inp('meters.'+i+'.nr',m.nr,{al:'Zählernummer'})}</td><td><select data-k="meters.${i}.g" aria-label="Zugeordnet zu"><option value="main" ${m.g==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===m.g?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></td><td>${dinp('meters.'+i+'.in',m.in,'Eingebaut am')}</td><td>${sv(m,'in')}</td><td>${dinp('meters.'+i+'.out',m.out,'Ausgebaut am')}</td><td>${sv(m,'out')}</td><td><button class="l" data-a="delM" data-i="${i}">Löschen</button></td></tr>`});
+ return h+`</table></div><button class="b" data-a="addM">Zähler hinzufügen</button></section>`
+}
+
+function vSt(){
+ let h=`<section><h2>Nutzer</h2><div class="tw"><table><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Straße</th><th>Nr.</th><th>PLZ</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th></th></tr>`;
+ S.people.forEach((p,i)=>{const f=(k,al)=>`<td>${inp('people.'+i+'.'+k,p[k]||'',{al})}</td>`;h+=`<tr><td>${esc(p.no)}</td>${f('ln','Nachname')}${f('fn','Vorname')}${f('street','Straße')}${f('nr','Hausnummer')}${f('zip','PLZ')}${f('city','Ort')}${f('tel','Telefon')}${f('mail','E-Mail')}<td><button class="l" data-a="delP" data-i="${i}">Löschen</button></td></tr>`});
+ h+=`</table></div><button class="b" data-a="addP">Nutzer hinzufügen</button>
+ <label style="margin-top:14px">Import aus CSV oder Excel: erste Zeile mit Überschriften wie Nachname, Vorname, Straße, Hausnummer, PLZ, Ort, Telefon, E-Mail. Importierte Nutzer werden ergänzt.<input type="file" id="imp" accept=".csv,.xlsx,.xls"></label></section>
+ <section><h2>Garagen</h2><p class="mut">Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten.</p><div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
+ S.garages.forEach((g,i)=>{h+=`<tr><td>${esc(g.no)}</td><td><select data-k="garages.${i}.pid" aria-label="Nutzer"><option value="">– niemand –</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===g.pid?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></td><td>${inp('garages.'+i+'.note',g.note||'',{al:'Notiz'})}</td><td><button class="l" data-a="delG" data-i="${i}">Löschen</button></td></tr>`});
+ return h+`</table></div><button class="b" data-a="addG">Garage hinzufügen</button></section>`
+}
+
+function vCfg(){
+ const s=S.s,mk=gm('main'),kk=mk.bad?0:mk.kwh,eT=effS(kk,true),tOn=s.psrc!=='manual'&&!!eT.tn;
+ const per=S.pmode==='custom'?fd(S.period.from)+' bis '+fd(S.period.to):'Abrechnungsjahr '+S.year;
+ const dis=h=>h.replace(/<(input|select)\b/,'<$1 disabled');
+ const stat=tOn?'Es gelten: Tarif „'+esc(eT.tn)+'“ (gültig ab '+fd(eT.tf)+') für '+per+'. Die Preisfelder sind gesperrt. Zum Ändern den Tarif unten bearbeiten oder auf „manuell“ umschalten.'
+  :s.psrc==='manual'?'Es gelten: manuelle Preise.'+(eT.tn?' Der Tarif „'+esc(eT.tn)+'“ wäre für '+per+' verfügbar.':'')
+  :'Es gelten: manuelle Preise, weil für '+per+' kein Tarif hinterlegt ist. Die Preisfelder sind bearbeitbar.';
+ let h=`<section><h2>Abrechnung</h2><div class="g f1">
+ <label>Titel auf der Abrechnung${inp('s.title',s.title)}</label>
+ <div class="fld"><span class="lbl">Preisquelle</span><div class="seg"><button type="button" data-a="psrc" data-v="tariff" aria-pressed="${s.psrc!=='manual'}">Tarif</button><button type="button" data-a="psrc" data-v="manual" aria-pressed="${s.psrc==='manual'}">manuell</button></div></div>
+ <div class="stat${!tOn&&s.psrc!=='manual'?' warnb':''}" style="grid-column:1/-1"><span>${stat}</span>${s.psrc==='manual'&&eT.tn?'<button class="b" data-a="fromT">Aus Tarif übernehmen</button>':''}</div>
+ <label>Arbeitspreis netto in € pro kWh${tOn?dis(inp('s.price',eT.price,{t:'n'})):inp('s.price',s.price,{t:'n'})}</label>
+ <label>Grundpreis Hauptzähler netto in € pro Jahr${tOn?dis(inp('s.base',eT.base,{t:'n'})):inp('s.base',s.base,{t:'n'})}</label>
+ <label>Art des Messstellenbetriebs am Hauptzähler<select data-k="s.mtype">${[['mod','moderne Messeinrichtung'],['conv','konventionelle Messeinrichtung'],['imsys','intelligentes Messsystem (nach Verbrauch)'],['manual','manuell']].map(([v,n])=>`<option value="${v}" ${s.mtype===v?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label>Messstellenbetrieb Hauptzähler netto in € pro Jahr${tOn&&s.mtype!=='manual'?dis(inp('s.mess',eT.mess,{t:'n'})):inp('s.mess',s.mess,{t:'n'})}</label>
+ <label>Differenzumlage<select data-k="s.diff"><option value="consumption" ${s.diff==='consumption'?'selected':''}>nach Verbrauch</option><option value="equal" ${s.diff==='equal'?'selected':''}>gleichmäßig</option></select></label>
+ <label>Abrechnung<select data-k="s.group"><option value="garage" ${s.group!=='contact'?'selected':''}>getrennt pro Garage</option><option value="contact" ${s.group==='contact'?'selected':''}>zusammengefasst pro Nutzer</option></select></label>
+ <label>Zahlungsfrist in Tagen${inp('s.due',s.due,{t:'n'})}</label>
+ <label>Frist nach Erinnerung oder Mahnung in Tagen${inp('s.remDays',s.remDays,{t:'n'})}</label>
+ <label>Mahngebühr in € (0 = keine, nur bei Vereinbarung)${inp('s.dunFee',s.dunFee,{t:'n'})}</label>
+ <label>MwSt-Satz in %${inp('s.vat',s.vat,{t:'n'})}</label>
+ <label><span>MwSt berechnen</span><select data-k="s.vatOn" data-t="b"><option value="1" ${s.vatOn?'selected':''}>Ja</option><option value="0" ${s.vatOn?'':'selected'}>Nein</option></select></label>
+ <label>Ausweis der MwSt auf der Abrechnung<select data-k="s.vatMode" ${s.vatOn?'':'disabled'}><option value="incl" ${s.vatMode==='incl'?'selected':''}>in den Preisen enthalten (Weiterberechnung brutto)</option><option value="sep" ${s.vatMode!=='incl'?'selected':''}>als eigene Zeile (nur für Unternehmer mit Umsatzsteuer)</option></select></label>
+ <label>Gesamtverbrauch und Anteil auf der Abrechnung anzeigen<select data-k="s.showShare" data-t="b"><option value="1" ${s.showShare!==false?'selected':''}>Ja</option><option value="0" ${s.showShare===false?'selected':''}>Nein</option></select></label></div>
+ <p class="mut">Grundpreis und Messstellenbetrieb werden zusammen durch die Anzahl aller Garagen geteilt. Bei „in den Preisen enthalten“ rechnet die App alle Preise mit MwSt auf Bruttopreise um (Arbeitspreis auf 4 Nachkommastellen gerundet) und weist keine eigene MwSt aus. Eine gesondert ausgewiesene MwSt schuldet dem Finanzamt, wer sie auf die Rechnung schreibt (§ 14c UStG). Im Zweifel bitte steuerlich beraten lassen.</p>${vTar()}</section>
+ <section><h2>Pauschalen</h2><p class="mut">Beträge netto eintragen. „Mit MwSt“ ist für weitergegebene Stromkosten gedacht, zum Beispiel den Eigenverbrauch des Zählers. „Ohne MwSt“ ist für eigenen Aufwand wie die Bearbeitung: Der Betrag wird so, wie eingetragen, zum Gesamtbetrag addiert. „Pro Nutzer“ wirkt nur bei zusammengefasster Abrechnung: Dann fällt die Pauschale einmal pro Nutzer an, sonst pro Garage. Ohne Auswahl gilt „pro Garage“.</p><div class="tw"><table><tr><th>Bezeichnung</th><th>Betrag netto in €</th><th>Berechnung</th><th>MwSt</th><th></th></tr>`;
+ s.fees.forEach((f,i)=>{h+=`<tr><td>${inp('s.fees.'+i+'.n',f.n,{al:'Bezeichnung'})}</td><td>${inp('s.fees.'+i+'.a',f.a,{t:'n',al:'Betrag'})}</td><td><select data-k="s.fees.${i}.per" aria-label="Berechnung"><option value="garage" ${f.per!=='contact'?'selected':''}>pro Garage</option><option value="contact" ${f.per==='contact'?'selected':''}>pro Nutzer</option></select></td><td><select data-k="s.fees.${i}.vat" data-t="b" aria-label="MwSt"><option value="0" ${f.vat?'':'selected'}>ohne MwSt</option><option value="1" ${f.vat?'selected':''}>mit MwSt</option></select></td><td><button class="l" data-a="delF" data-i="${i}">Löschen</button></td></tr>`});
+ return h+`</table></div><button class="b" data-a="addF">Pauschale hinzufügen</button></section>
+ <section><h2>Zahlung und Hinweise</h2>
+ <label>Bankverbindung (wird auf jeder Abrechnung gedruckt)<textarea data-k="s.bank" rows="3">${esc(s.bank)}</textarea></label>
+ <label>Zahlungshinweis (Verwendungszweck)${inp('s.ref',s.ref)}</label>
+ <label>Hinweistext am Ende<textarea data-k="s.note" rows="3">${esc(s.note)}</textarea></label>
+ <label>Text der Zahlungserinnerung (leer = Standardtext)<textarea data-k="s.remText" rows="3" placeholder="Zu der oben genannten Abrechnung konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.">${esc(s.remText)}</textarea></label>
+ <label>Text der Mahnung (leer = Standardtext)<textarea data-k="s.dunText" rows="3" placeholder="Trotz unserer früheren Zahlungserinnerung konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.">${esc(s.dunText)}</textarea></label>
+ <div class="phs"><span class="lbl">Platzhalter: erst ins Textfeld klicken, dann hier anklicken. Sie werden pro Nutzer ersetzt.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div></section>
+ <section><h2>Datensicherung</h2><p class="mut">Die Sicherung enthält Nutzer, Garagen, Zähler, Zählerstände, Zahlungsstatus und Einstellungen.</p><button class="b" data-a="exp">Alle Daten als JSON exportieren</button><p class="mut" id="bkmsg"></p><div id="bk"></div><label style="margin-top:14px">Sicherung wiederherstellen (ersetzt alle aktuellen Daten)<input type="file" id="rst" accept=".json"></label><label>Oder Sicherungstext einfügen<textarea id="rstt" rows="3"></textarea></label><button class="b" data-a="rstT">Aus Text wiederherstellen</button></section>`
+}
+
+function render(){
+ bar();
+ $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+ if(!loaded)return;
+ $('#v').innerHTML=({abr:vAbr,rd:vRd,mt:vMt,st:vSt,cfg:vCfg})[tab]();
+ if(tab==='rd')updLast()
+}
+const MN=Array.from({length:12},(_,i)=>new Date(2000,i,1).toLocaleDateString('de-DE',{month:'long'}));
+let cal=null;
+function closeCal(){if(cal){cal.el.remove();cal=null}}
+function openCal(inp){
+ if(cal&&cal.inp===inp)return;
+ closeCal();
+ let[Y,M]=(pd(inp.value)||today()).split('-').map(Number);M--;
+ const el=document.createElement('div');el.className='cal';el.setAttribute('role','dialog');el.setAttribute('aria-label','Datum wählen');document.body.appendChild(el);cal={el,inp};
+ const draw=()=>{
+  const cy=new Date().getFullYear(),first=new Date(Y,M,1),off=(first.getDay()+6)%7,days=new Date(Y,M+1,0).getDate(),sel=pd(inp.value);
+  let h=`<div class="ch"><button type="button" data-c="-1" aria-label="Vormonat">‹</button><span><select data-m aria-label="Monat">${MN.map((n,i)=>`<option value="${i}" ${i===M?'selected':''}>${n}</option>`).join('')}</select> <select data-y aria-label="Jahr">${(()=>{let o='';for(let y=Math.min(Y,cy-15);y<=Math.max(Y,cy+5);y++)o+=`<option ${y===Y?'selected':''}>${y}</option>`;return o})()}</select></span><button type="button" data-c="1" aria-label="Folgemonat">›</button></div><div class="cg">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<i>${d}</i>`).join('')}`;
+  for(let i=0;i<off;i++)h+='<span></span>';
+  for(let d=1;d<=days;d++){const v=Y+'-'+String(M+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');h+=`<button type="button" data-d="${v}" class="${v===sel?'on':''} ${v===today()?'td':''}">${d}</button>`}
+  el.innerHTML=h+`</div><div class="cf"><button type="button" data-d="${today()}">Heute</button><button type="button" data-d="">Leeren</button></div>`};
+ draw();
+ const place=()=>{if(!inp.isConnected){closeCal();return}const r=inp.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+  el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  el.style.top=(r.bottom+4+h>innerHeight?Math.max(8,r.top-4-h):r.bottom+4)+'px'};
+ cal.place=place;place();
+ el.onchange=e=>{e.stopPropagation();const s=e.target;if(s.hasAttribute('data-y')){Y=+s.value;draw()}else if(s.hasAttribute('data-m')){M=+s.value;draw()}};
+ el.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.c){M+=+b.dataset.c;if(M<0){M=11;Y--}if(M>11){M=0;Y++}draw();return}
+  if('d' in b.dataset){inp.value=fd(b.dataset.d);closeCal();inp.dispatchEvent(new Event('change',{bubbles:true}))}}
+}
+const DQ='[data-t="d"],[data-f="d"],[data-f="due"],#rdd';
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(DQ))openCal(t);else if(cal&&!cal.el.contains(t))closeCal()});
+document.addEventListener('click',e=>{const t=e.target,d=t.closest&&t.closest(DQ);if(d)openCal(d);else if(cal&&!cal.el.contains(t))closeCal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cal)closeCal();else if(mdl){mdl='';render()}}});
+addEventListener('scroll',e=>{if(cal&&!cal.el.contains(e.target))cal.place()},true);
+
+async function imp(f){
+ if(!window.XLSX){st('Import-Bibliothek nicht geladen');return}
+ try{
+  const csv=/\.csv$/i.test(f.name),wb=XLSX.read(csv?await f.text():await f.arrayBuffer(),{type:csv?'string':'array'});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  const K={ln:['nachname','name'],fn:['vorname'],street:['straße','strasse','str.'],nr:['hausnummer','hausnr','hausnr.','nr','nr.'],zip:['plz','postleitzahl'],city:['ort','stadt'],tel:['telefon','telefonnummer','tel','handy'],mail:['e-mail','email','mail']};
+  let n=0;
+  for(const r of rows){const q={};for(const k in r)q[String(k).trim().toLowerCase()]=String(r[k]).trim();
+   const o={};for(const f in K)o[f]=K[f].map(k=>q[k]).find(v=>v)||'';
+   if(!o.ln&&!o.fn)continue;S.people.push({id:uid(),no:nxt('p'),...o});n++}
+  save();render();st(n+' Nutzer importiert')
+ }catch(e){st('Import fehlgeschlagen')}
+}
+async function exp(){
+ const data=JSON.stringify(S,null,1),fn='garagenstrom-sicherung-'+today()+'.json';
+ try{if(await dl(fn,data,'application/json'))st('Sicherung erstellt: '+fn)}catch(e){st('Export fehlgeschlagen')}
+ 
+}
+async function rst(f,msg){
+ try{const d=JSON.parse(typeof f==='string'?f:await f.text());if(!d.s||!d.people)throw 0;S=mg(def(),d);save();render();st(msg||'Sicherung wiederhergestellt')}catch(e){st('Keine gültige Garagenstrom-Datei')}
+}
+
+document.addEventListener('change',e=>{
+ const t=e.target;if(!loaded)return;
+ if(t.id==='rm'){lm=t.value;updLast();return}
+ if(t.id==='rf'){rf=t.value;render();return}
+ if(t.id==='rp'){rp=t.value;render();return}
+ if(t.id==='det'){det=t.checked;try{localStorage.setItem('gs_det',det?'1':'0')}catch(_){}render();return}
+ if(t.id==='imp'){if(t.files[0])imp(t.files[0]);t.value='';return}
+ if(t.id==='tpdf'){if(t.files[0])impT(t.files[0]);t.value='';return}
+ if(t.id==='rst'){if(t.files[0])rst(t.files[0]);t.value='';return}
+ if(t.id==='fin'){if(t.files[0])rst(t.files[0],'Datei geladen: '+t.files[0].name);t.value='';return}
+ if(t.dataset.pay){const p=S.pay[t.dataset.pay]=S.pay[t.dataset.pay]||{st:'offen',d:''};p[t.dataset.f]=t.dataset.f==='st'?t.value:(pd(t.value)||'');if(p.st==='bezahlt'&&!p.d)p.d=today();save();render();return}
+ if(t.dataset.sv){const m=S.meters.find(x=>x.id===t.dataset.sv),d=m&&m[t.dataset.f];if(!d)return;const raw=t.value.trim();S.readings=S.readings.filter(r=>!(r.m===m.id&&r.d===d));if(raw){const v=pnum(raw);if(isNaN(v)){st('Bitte eine Zahl eingeben');render();return}S.readings.push({m:m.id,d,v,src:t.dataset.f})}save();st('Stand gespeichert');return}
+ const k=t.dataset.k;if(!k)return;
+ const ks=k.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];
+ let v=t.value;
+ if(t.dataset.t==='n'){const z=pnum(v);if(v.trim()&&isNaN(z)){st('Bitte eine Zahl eingeben, z. B. 0,2353');render();return}v=isNaN(z)?0:z}
+ if(t.dataset.t==='b')v=v==='1';
+ if(t.dataset.t==='d'){v=pd(v);if(v===null){st('Datum ungültig, bitte als TT.MM.JJJJ eingeben');render();return}}
+ const lk=ks[ks.length-1],old=o[lk],isD=ks[0]==='meters'&&(lk==='in'||lk==='out');
+ if(isD&&v&&old)S.readings.forEach(r=>{if(r.m===o.id&&r.src===lk&&r.d===old)r.d=v});
+ o[lk]=v;if(k==='year'||k==='pmode')syncP();save();
+ if(isD&&tab==='mt'&&(!old||!v))render();
+ if(tab==='abr')render();
+ if(tab==='cfg')rerender()
+});
+function rerender(after){setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset&&a.dataset.k,s0=a&&a.selectionStart,s1=a&&a.selectionEnd;render();const n=k&&document.querySelector('[data-k="'+k+'"]');if(n){n.focus();try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(_){}}if(after)after()},0)}
+
+let lastF=null;
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&/^s\.(ref|note|bank|remText|dunText|title)$/.test(t.dataset.k))lastF=t.dataset.k});
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-a="ph"]'))e.preventDefault()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||!loaded)return;
+ const a=b.dataset.a,i=+b.dataset.i;
+ if(a==='tab'){tab=b.dataset.i;mdl='';render();return}
+ if(a==='ph'){const el=lastF&&document.querySelector('[data-k="'+lastF+'"]');if(!el){st('Bitte zuerst in ein Textfeld klicken');return}
+  const s0=el.selectionStart??el.value.length,s1=el.selectionEnd??s0;el.value=el.value.slice(0,s0)+b.dataset.v+el.value.slice(s1);
+  const pos=s0+b.dataset.v.length,lk=lastF;el.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>{const e2=document.querySelector('[data-k="'+lk+'"]');if(e2){e2.focus();try{e2.setSelectionRange(pos,pos)}catch(_){}}},5);return}
+ if(a==='psrc'){S.s.psrc=b.dataset.v;save();render();return}
+ if(a==='fromT'){const m2=gm('main'),e=effS(m2.bad?0:m2.kwh,true);if(!e.tn){st('Kein Tarif passt zum Abrechnungsjahr');return}S.s.price=e.price;S.s.base=e.base;if(e.mess!=null)S.s.mess=e.mess;save();render();st('Tarifwerte übernommen');return}
+ if(a==='open'){
+  mdl=b.dataset.v;mkind=b.dataset.kind||'abr';
+  const k=S.period.from+'|'+S.period.to+'|'+mdl;S.pay[k]=S.pay[k]||{st:'offen',d:''};
+  render();return}
+ if(a==='closeM'){mdl='';render();return}
+ if(a==='pdf'){mkPdf();return}
+ if(a==='mail'){mailDoc();return}
+ if(a==='exp'){exp();return}
+ if(a==='fOpen'){if(!FSA){$('#fin').click();return}(async()=>{try{const[h]=await showOpenFilePicker({types:FT});await connect(h,'open')}catch(e){if(e.name!=='AbortError')st('Datei konnte nicht geöffnet werden ('+e.name+')')}})();return}
+ if(a==='fNew'){(async()=>{try{const h=await showSaveFilePicker({suggestedName:'garagenstrom.json',types:FT});await connect(h,'new')}catch(e){if(e.name!=='AbortError')st('Datei konnte nicht angelegt werden ('+e.name+')')}})();return}
+ if(a==='fGrant'){connect(fh,'grant').catch(e=>st('Datei konnte nicht geöffnet werden ('+e.name+')'));return}
+ if(a==='fSave'){clearTimeout(tm);writeAll();return}
+ if(a==='fExport'){(async()=>{if(await dl('garagenstrom.json',JSON.stringify(S,null,1),'application/json')){const z=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});try{localStorage.setItem('gs_exp',z)}catch(_){}bar('Datei gesichert am '+z)}})();return}
+ if(a==='cpy'){$('#bkt').select();try{document.execCommand('copy');st('Kopiert')}catch(e){st('Bitte mit Strg+C kopieren')}return}
+ if(a==='rstT'){rst($('#rstt').value);return}
+ if(a.startsWith('del')&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Wirklich?';setTimeout(()=>{b.dataset.arm='';b.textContent='Löschen'},3000);return}
+ const rmM=ids=>{S.readings=S.readings.filter(r=>!ids.includes(r.m));S.meters=S.meters.filter(m=>!ids.includes(m.id))};
+ if(a==='addP')S.people.push({id:uid(),no:nxt('p'),ln:'',fn:'',street:'',nr:'',zip:'',city:'',tel:'',mail:''});
+ else if(a==='delP'){const id=S.people[i].id;S.people.splice(i,1);S.garages.forEach(g=>{if(g.pid===id)g.pid=''})}
+ else if(a==='addG'){const id=uid();S.garages.push({id,no:nxt('g'),pid:'',note:''});S.meters.push({id:uid(),g:id,nr:'',in:'',out:''})}
+ else if(a==='delG'){const id=S.garages[i].id;S.garages.splice(i,1);rmM(S.meters.filter(m=>m.g===id).map(m=>m.id))}
+ else if(a==='addM')S.meters.push({id:uid(),g:'main',nr:'',in:'',out:''});
+ else if(a==='delM')rmM([S.meters[i].id]);
+ else if(a==='delR')S.readings.splice(i,1);
+ else if(a==='est'){
+  const m=S.meters.find(x=>x.id===b.dataset.v),dd=x=>Date.parse(x)/864e5;
+  const rs=S.readings.filter(r=>r.m===m.id&&r.d<m.out).sort((p,q)=>p.d<q.d?-1:1);
+  if(rs.length<2){st('Zum Schätzen braucht der Zähler mindestens zwei frühere Stände.');return}
+  const f=rs[0],l=rs[rs.length-1],v=Math.round((l.v+(l.v-f.v)/(dd(l.d)-dd(f.d))*(dd(m.out)-dd(l.d)))*100)/100;
+  S.readings=S.readings.filter(r=>!(r.m===m.id&&r.d===m.out));S.readings.push({m:m.id,d:m.out,v,src:'out',est:1});st('Geschätzt: '+nf(v)+' kWh')}
+ else if(a==='addT')S.tariffs.push({id:uid(),name:'Neuer Tarif',from:'',until:'',price:0,base:0,conv:null,mod:null,imsys:[]});
+ else if(a==='delT')S.tariffs.splice(i,1);
+ else if(a==='addF')S.s.fees.push({n:'',a:0,per:'garage',vat:false});
+ else if(a==='delF')S.s.fees.splice(i,1);
+ else if(a==='saveR'){
+  const m=$('#rm').value,d=pd($('#rdd').value),v=pnum($('#rv').value);
+  if(!m||!d||isNaN(v)){st('Bitte Zähler, Datum und Stand angeben');return}
+  lm=m;S.readings=S.readings.filter(r=>!(r.m===m&&r.d===d));S.readings.push({m,d,v})}
+ save();render()
+});
+
+(async()=>{
+ render();
+ try{const l=localStorage.getItem('gs');if(l)S=mg(def(),JSON.parse(l))}catch(_){}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+ loaded=true;render();
+ if(FSA){let h=null;try{h=await idbGet('handle')}catch(_){}
+  if(h){fh=h;try{await connect(h,'auto')}catch(e){fok=false}if(!fok)bar('Datei '+h.name+' ist bekannt, der Browser fragt aber erneut nach dem Zugriff.')}
+  else bar('Daten nur im Browser. Bitte Datei öffnen oder neu anlegen.')}
+ else bar(localStorage.getItem('gs_exp')?'Datei zuletzt gesichert: '+localStorage.getItem('gs_exp'):'Daten im Browser. Mit „Datei sichern“ in iCloud ablegen.')
+})();
+</script>
+</body>
+</html>
