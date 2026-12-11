@@ -351,9 +351,9 @@ function stmtHtml(d,c){
  const x=stmtMeta(d,c);
  return`<article class="stmt"><h2>${esc(x.title)}</h2><p><b>${esc(x.sub)}</b><br><span class="mut">${esc(x.date)}</span></p><p>${x.addr.map(esc).join('<br>')}${x.gar?`<br><span class="mut">${esc(x.gar)}</span>`:''}</p><table>${x.rows.map(r=>r.k==='h'?`<tr><td colspan="2"><b>${esc(r.a)}</b></td></tr>`:`<tr class="${r.k==='t'?'tot':r.k==='i'?'mut':''}"><td>${esc(r.a)}</td><td class="r">${esc(r.b)}</td></tr>`).join('')}</table>${x.foot.map(f=>`<p style="white-space:pre-line">${esc(f)}</p>`).join('')}</article>`
 }
-async function mkPdf(){
- const J=window.jspdf&&window.jspdf.jsPDF;if(!J){st('PDF-Bibliothek nicht geladen');return}
- const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return;
+function buildPdf(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J){st('PDF-Bibliothek nicht geladen');return null}
+ const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return null;
  const x=stmtMeta(d,c),doc=new J({unit:'mm',format:'a4'}),ml=18,mr=192;let y=22;
  const need=h=>{if(y+h>282){doc.addPage();y=20}};
  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(x.title,ml,y);y+=8;
@@ -370,19 +370,46 @@ async function mkPdf(){
  x.foot.forEach(f=>{const ls=doc.splitTextToSize(f,mr-ml);need(ls.length*5+3);doc.text(ls,ml,y);y+=ls.length*5+3});
  const nm=(d.p?pl(d.p):'Garage '+d.rows.map(r=>r.g.no).join(' ')).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'Nutzer';
  const fn=({abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'})[mkind]+'-'+nm+'-'+S.period.to.slice(0,4)+'.pdf';
- try{if(await dl(fn,new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),'application/pdf')){st('PDF gespeichert: '+fn);markSent()}else st('Abgebrochen')}
+ return{fn,blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'})}
+}
+async function mkPdf(){
+ const r=buildPdf();if(!r)return;
+ try{if(await dl(r.fn,r.blob,'application/pdf')){st('PDF gespeichert: '+r.fn);markSent()}else st('Abgebrochen')}
  catch(e){st('PDF konnte nicht gespeichert werden')}
 }
-function mailDoc(){
- const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return;
+function mailParts(){
+ const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return null;
  const x=stmtMeta(d,c),p=d.p,to=p&&p.mail?p.mail.trim():'',per=fd(S.period.from)+' bis '+fd(S.period.to);
  const kind={abr:'Stromabrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'}[mkind];
  const subj=kind+(mkind==='abr'?' ':' Stromabrechnung ')+fd(S.period.from)+' – '+fd(S.period.to)+(x.gar?' ('+x.gar+')':'');
  const hi='Guten Tag'+(p&&(p.fn||p.ln)?' '+pl(p):'')+',\n\n';
  const body=mkind==='abr'?hi+'anbei erhalten Sie die Stromabrechnung für den Zeitraum '+per+' über '+eur(d.gross)+'.\nBitte überweisen Sie den Betrag bis zum '+fd(x.due)+'.\n\nMit freundlichen Grüßen'
   :hi+(mkind==='dun'?'trotz unserer früheren Zahlungserinnerung':'zu unserer Stromabrechnung für den Zeitraum '+per)+' konnten wir bis heute keinen Zahlungseingang feststellen. Der offene Betrag beträgt '+eur(x.amt)+'.\nBitte überweisen Sie ihn bis zum '+fd(x.due)+'. Die Details finden Sie im Anhang.\nSollten Sie bereits gezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nMit freundlichen Grüßen';
- const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(to).replace('%40','@')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);a.target='_blank';a.rel='noopener';
+ return{to,subj,body}
+}
+function mailDoc(){
+ const m=mailParts();if(!m)return;
+ const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(m.to).replace('%40','@')+'?subject='+encodeURIComponent(m.subj)+'&body='+encodeURIComponent(m.body);a.target='_blank';a.rel='noopener';
  document.body.appendChild(a);a.click();a.remove();markSent();st('E-Mail-Programm geöffnet. Bitte das PDF anhängen.')
+}
+const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]}))}catch(_){return false}};
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/.{76}/g,'$&\r\n')};
+const hdr=s=>/^[\x20-\x7e]*$/.test(s)?s:'=?UTF-8?B?'+btoa(unescape(encodeURIComponent(s)))+'?=';
+async function mailPdf(){
+ const r=buildPdf(),m=mailParts();if(!r||!m)return;
+ const fn=r.fn.replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^A-Za-z0-9._-]/g,'-');
+ if(canShareFiles()){
+  // Teilen-Menü: Mail wählen, PDF ist angehängt, Text steht im Mailtext. Empfänger in die Zwischenablage.
+  if(m.to&&navigator.clipboard)navigator.clipboard.writeText(m.to).catch(()=>{});
+  try{await navigator.share({files:[new File([r.blob],fn,{type:'application/pdf'})],title:m.subj,text:m.body});markSent();st(m.to?'Geteilt. Empfänger '+m.to+' liegt in der Zwischenablage.':'Geteilt.')}
+  catch(e){if(e&&e.name==='AbortError')st('Abgebrochen');else st('Teilen nicht möglich ('+(e&&e.name||'Fehler')+')')}
+  return}
+ // Sonst: E-Mail-Entwurf als .eml mit Anhang
+ const u8=new Uint8Array(await r.blob.arrayBuffer()),B='gs'+Date.now().toString(36),N='\r\n';
+ const eml=['To: '+m.to,'Subject: '+hdr(m.subj),'X-Unsent: 1','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+B+'"','',
+  '--'+B,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(new TextEncoder().encode(m.body)),
+  '--'+B,'Content-Type: application/pdf; name="'+fn+'"','Content-Disposition: attachment; filename="'+fn+'"','Content-Transfer-Encoding: base64','',b64(u8),'--'+B+'--',''].join(N);
+ if(await dl(fn.replace(/\.pdf$/,'')+'.eml',new Blob([eml],{type:'message/rfc822'}),'message/rfc822')){markSent();st('E-Mail-Entwurf mit PDF gespeichert. Datei öffnen, in Apple Mail dann „Nachricht → Erneut senden“.')}
 }
 
 function vAbr(){
@@ -419,7 +446,7 @@ function vAbr(){
  h+=`<tr><td colspan="${nc-3}"><b>Summe aller Abrechnungen</b></td><td class="r"><b>${eur(tot)}</b></td><td colspan="4"></td></tr>
  <tr><td colspan="${nc-3}">davon noch offen</td><td class="r ${open?'warn':''}">${eur(open)}</td><td colspan="4"></td></tr></table></div></section>`;
  const md=mdl&&c.docs.find(x=>x.key===mdl&&!x.bad);
- if(md)h+=`<div class="mdl" role="dialog" aria-modal="true" aria-label="${mkind==='abr'?'Abrechnung':mkind==='dun'?'Mahnung':'Zahlungserinnerung'}"><div class="mbox"><div class="mbar"><button class="b" data-a="pdf">Als PDF speichern</button><button class="b" data-a="mail">Per E-Mail senden</button><button class="l" data-a="closeM">Schließen</button><span class="mut" id="mmsg"></span></div><p class="mut">${md.p&&md.p.mail?'E-Mail an '+esc(md.p.mail)+'.':'Für diesen Nutzer ist keine E-Mail-Adresse hinterlegt.'} Das PDF wird nicht automatisch angehängt: erst „Als PDF speichern“, dann in der E-Mail anhängen.</p>${stmtHtml(md,c)}</div></div>`;
+ if(md)h+=`<div class="mdl" role="dialog" aria-modal="true" aria-label="${mkind==='abr'?'Abrechnung':mkind==='dun'?'Mahnung':'Zahlungserinnerung'}"><div class="mbox"><div class="mbar"><button class="b" data-a="pdf">Als PDF speichern</button><button class="b" data-a="mailPdf">E-Mail mit PDF</button><button class="l" data-a="mail">E-Mail ohne Anhang</button><button class="l" data-a="closeM">Schließen</button><span class="mut" id="mmsg"></span></div><p class="mut">${md.p&&md.p.mail?'E-Mail an '+esc(md.p.mail)+'.':'Für diesen Nutzer ist keine E-Mail-Adresse hinterlegt.'} ${canShareFiles()?'„E-Mail mit PDF“ öffnet das Teilen-Menü: dort „Mail“ wählen. Das PDF ist angehängt, die E-Mail-Adresse liegt in der Zwischenablage, bei „An“ einfach einfügen.':'„E-Mail mit PDF“ lädt einen E-Mail-Entwurf (.eml) mit angehängtem PDF herunter. Outlook öffnet ihn direkt zum Senden, in Apple Mail nach dem Öffnen „Nachricht → Erneut senden“ wählen.'}</p>${stmtHtml(md,c)}</div></div>`;
  return h
 }
 
@@ -601,6 +628,7 @@ document.addEventListener('click',e=>{
  if(a==='closeM'){mdl='';render();return}
  if(a==='pdf'){mkPdf();return}
  if(a==='mail'){mailDoc();return}
+ if(a==='mailPdf'){mailPdf();return}
  if(a==='exp'){exp();return}
  if(a==='fOpen'){if(!FSA){$('#fin').click();return}(async()=>{try{const[h]=await showOpenFilePicker({types:FT});await connect(h,'open')}catch(e){if(e.name!=='AbortError')st('Datei konnte nicht geöffnet werden ('+e.name+')')}})();return}
  if(a==='fNew'){(async()=>{try{const h=await showSaveFilePicker({suggestedName:'garagenstrom.json',types:FT});await connect(h,'new')}catch(e){if(e.name!=='AbortError')st('Datei konnte nicht angelegt werden ('+e.name+')')}})();return}
