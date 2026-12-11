@@ -15,7 +15,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans
 main{max-width:1680px;margin:0 auto;padding:16px}
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--ac);padding-bottom:8px;margin-bottom:14px}
 h1{font-size:22px;margin:0;font-weight:600}
-#st{margin-left:auto;color:var(--mut);font-size:13px}
+#st{margin-left:auto;color:var(--mut);font-size:13px;flex:0 1 auto;min-width:0;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header h1{flex:none}
 #fbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 #fbar button{padding:5px 10px}
 #fst{margin-right:4px}
@@ -34,12 +35,30 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .g input:disabled,.g select:disabled{opacity:.55;cursor:not-allowed}
 .fld{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
 .lbl{font-size:13px;color:var(--mut)}
+.cfgw{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
+.sub{display:flex;flex-direction:column;gap:4px;margin:0;position:sticky;top:12px}
+.sub button{flex:none;text-align:left}
+#cts{display:none}
+@media(max-width:820px){.cfgw{grid-template-columns:1fr}.sub{display:none}#cts{display:block;width:100%;height:40px}}
+.inf{margin:2px 0 10px}.inf summary{cursor:pointer;color:var(--mut);font-size:13px;list-style:none;display:inline-block}.inf summary::-webkit-details-marker{display:none}.inf[open] summary{color:var(--ink)}.inf p{margin:6px 0 0;max-width:900px;line-height:1.5}
+.mbox.wide{max-width:1240px}
+.mgrid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+.mgrid.cmpw{grid-template-columns:470px minmax(0,1fr)}
+.medit .mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mcol{min-width:0;display:flex;flex-direction:column;gap:8px}
+.mcol>label{display:flex;flex-direction:column;gap:4px;margin:0}
+.mcol textarea{font:inherit;line-height:1.45}
+.mside{position:sticky;top:0}.mside h2,.medit h2{margin:0}
+@media(max-width:920px){.mgrid,.mgrid.cmpw,.medit .mgrid{grid-template-columns:1fr}.mside{position:static}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0;font-size:14px}.kv span{color:var(--mut)}
+.mact{display:flex;flex-direction:column;gap:8px}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.mcard{border:1px solid var(--ln);border-radius:6px;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:6px}.mcard p{margin:0;flex:1}
 .cmp{display:flex;flex-direction:column;gap:8px;border:1px solid var(--ln);border-radius:6px;padding:12px;margin:10px 0;background:var(--bg)}
 .cmp label{display:flex;flex-direction:column;gap:4px;margin:0}
 .cmp textarea{font:inherit;line-height:1.45}
 .dls{margin:10px 0;font-size:14px}
-.dli{display:grid;grid-template-columns:90px 1fr 90px 1.2fr 60px;gap:8px;padding:5px 0;border-bottom:1px solid var(--ln);align-items:baseline}
-@media(max-width:700px){.dli{grid-template-columns:1fr 1fr}}
+.dli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);align-items:baseline}
 .mtpl{border-top:1px solid var(--ln);padding-top:10px;margin-top:6px}
 .mtpl h3{margin:0;font-size:15px}
 .mtpl textarea{font:inherit;line-height:1.45}
@@ -145,9 +164,9 @@ const mg=(d,x)=>{const o={...d,...x,s:{...d.s,...x.s},period:{...d.period,...x.p
  if(!x.pmode){const m=String(o.period.from).match(/^(\d{4})-01-01$/);o.pmode=m&&o.period.to===m[1]+'-12-31'?'year':'custom';o.year=m?+m[1]:y-1}
  return o};
 let S=def(),tab='abr',loaded=false,tm=null;
-const TABS=[['abr','Abrechnung'],['rd','Zählerstände'],['mt','Zähler'],['st','Garagen & Nutzer'],['cfg','Einstellungen']];
+const TABS=[['abr','Abrechnung'],['rd','Zählerstände'],['mt','Zähler'],['st','Garagen & Nutzer'],['doc','Dokumente'],['cfg','Einstellungen']];
 
-function st(t){$('#st').textContent=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
+function st(t){$('#st').textContent=t;$('#st').title=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
 // ---- Datenspeicherung: Server der Home-Assistant-App (api/data), Browser nur als Zwischenspeicher ----
 const API='api/data',CK='garagenstrom_cache';
 let rev=null,online=false,pend=false,busy=false,fmsg='';
@@ -245,7 +264,7 @@ function vTar(){
   <label>Messstellenbetrieb moderne Messeinrichtung, netto in € pro Jahr${inp(k+'mod',t.mod??'',{t:'n',al:'moderne Messeinrichtung'})}</label></div>
   ${t.imsys?.length?`<p class="mut">Intelligentes Messsystem, netto pro Jahr: ${t.imsys.map(r=>eur(r.v)+' (bis '+nf(r.upTo,0)+' kWh)').join(', ')}.</p>`:''}
   <button class="l" data-a="delT" data-i="${i}">Löschen</button></div>`});
- return h+'<p class="mut">Für die Abrechnung gilt der jüngste Tarif, der am ersten Tag des Abrechnungszeitraums schon gültig ist. Ein Tarifwechsel mitten im Zeitraum wird nicht anteilig gerechnet. Beim intelligenten Messsystem wird die Stufe aus dem Verbrauch des Hauptzählers gewählt. Alle Preise netto.</p><button class="b" data-a="addT">Tarif manuell hinzufügen</button>'
+ return h+info('Welcher Tarif gilt?','Für die Abrechnung gilt der jüngste Tarif, der am ersten Tag des Abrechnungszeitraums schon gültig ist. Ein Tarifwechsel mitten im Zeitraum wird nicht anteilig gerechnet. Beim intelligenten Messsystem wird die Stufe aus dem Verbrauch des Hauptzählers gewählt. Alle Preise netto.')+'<button class="b" data-a="addT">Tarif manuell hinzufügen</button>'
 }
 async function impT(f){
  const say=x=>{const m=$('#tmsg');if(m)m.textContent=x;st(x)};
@@ -388,10 +407,10 @@ function buildPdf(){
  return{fn,blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'})}
 }
 // ---- Ablage und Mailversand über den Server der App ----
-let CFG={mail:false,from:'',bcc:true,ablage:''},DOCS=[],cmp=false,sending=false,draft={to:'',subj:'',body:''};
+let ctab='preis',med='',mpv='',dfy='',dfk='',dfp='',dfm='',CFG={mail:false,from:'',bcc:true,ablage:''},DOCS=[],cmp=false,sending=false,draft={to:'',subj:'',body:''};
 const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'};
 async function loadCfg(){try{const r=await fetch('api/config',{cache:'no-store'});if(r.ok)CFG=await r.json()}catch(_){}}
-async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl)render()}}catch(_){}}
+async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc')render()}}catch(_){}}
 async function docPayload(r){
  const c=calc(),d=c.docs.find(x=>x.key===mdl),x=stmtMeta(d,c),u8=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
  return{fn:r.fn,year:S.period.to.slice(0,4),pdf:btoa(s),meta:{kind:mkind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:S.period.from+'|'+S.period.to}}}
@@ -411,12 +430,14 @@ async function sendMail(){
 }
 function docsHtml(d){
  const L=DOCS.filter(x=>(d.p&&x.pid===d.p.id)||(!d.p&&x.key===d.key)).sort((a,b)=>a.time<b.time?1:-1).slice(0,12);
- return`<div class="dls"><div class="lbl">Dokumente${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><span>${fd(x.time.slice(0,10))}</span><span>${esc(KN[x.kind]||'Dokument')}${x.period?' '+esc(x.period.split('|').map(fd).join(' – ')):''}</span><span class="r">${x.amt!=null?eur(x.amt):''}</span><span class="mut">${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</span><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente abgelegt.</div>'}</div>`}
+ return`<div class="dls"><div class="lbl">Verlauf${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><div><b>${esc(KN[x.kind]||'Dokument')}</b> · ${fd(x.time.slice(0,10))}<div class="mut">${x.period?esc(x.period.split('|').map(fd).join(' – '))+' · ':''}${x.amt!=null?eur(x.amt)+' · ':''}${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</div></div><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente.</div>'}</div>`}
 function composeHtml(){
- return`<div class="cmp"><label>An<input id="mto" type="email" value="${esc(draft.to)}" placeholder="name@beispiel.de"></label><label>Betreff<input id="msj" value="${esc(draft.subj)}"></label><label>Text<textarea id="mbd" rows="15">${esc(draft.body)}</textarea></label>
+ return`<div class="cmp"><label>An<input id="mto" type="email" value="${esc(draft.to)}" placeholder="name@beispiel.de"></label><label>Betreff<input id="msj" value="${esc(draft.subj)}"></label><label>Text<textarea id="mbd" rows="14">${esc(draft.body)}</textarea></label>
  <p class="mut">Das PDF wird angehängt und automatisch abgelegt.${CFG.bcc&&CFG.from?' Eine Kopie geht an '+esc(CFG.from)+'.':''}</p><div class="mbar"><button class="b" data-a="send" ${sending?'disabled':''}>${sending?'Wird gesendet …':'Senden'}</button><button class="l" data-a="cmpX" ${sending?'disabled':''}>Abbrechen</button></div></div>`}
-function mailParts(){
- const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return null;
+function mailParts(kind,key){
+ const om=mkind;mkind=kind||mkind;key=key||mdl;try{return mailParts0(key)}finally{mkind=om}}
+function mailParts0(key){
+ const c=calc(),d=c.docs.find(x=>x.key===key);if(!d||d.bad)return null;
  const x=stmtMeta(d,c),p=d.p,to=p&&p.mail?p.mail.trim():'',P=phMap(d,c,x.due,x.amt),T=(S.s.mail&&S.s.mail[mkind])||{},D=MAILDEF[mkind];
  const subj=fill((T.subj||'').trim()||D.subj,P).replace(/\s+/g,' ').trim();
  const body=fill((T.body||'').trim()?T.body:D.body,P).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
@@ -459,7 +480,7 @@ function vAbr(){
  <label>Differenzumlage<select data-k="s.diff"><option value="consumption" ${s.diff==='consumption'?'selected':''}>nach Verbrauch</option><option value="equal" ${s.diff==='equal'?'selected':''}>gleichmäßig</option></select></label>
  <label>Abrechnung<select data-k="s.group"><option value="garage" ${s.group!=='contact'?'selected':''}>getrennt pro Garage</option><option value="contact" ${s.group==='contact'?'selected':''}>zusammengefasst pro Nutzer</option></select></label></div>
  ${c.badP?'<p class="warn">Das Von-Datum liegt nach dem Bis-Datum. Bitte den Zeitraum korrigieren.</p>':''}
- <p class="mut">Als Anfangs- und Endstand nimmt die App je Zähler den Stand, der dem Stichtag am nächsten liegt (höchstens ${cu?'die halbe Zeitraumlänge, maximal ':''}60 Tage entfernt). Ein am 10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und Ausbaustände eines Zählerwechsels gelten immer exakt.${cu?' Bei einem freien Zeitraum werden Grundpreis und Messstellenbetrieb anteilig nach Tagen berechnet. Bei einem Nutzerwechsel: erst die Abrechnung für den alten Nutzer erstellen und speichern, dann die Garage dem neuen Nutzer zuordnen und dessen Zeitraum abrechnen.':''}</p>
+ ${info('Welche Zählerstände zählen?',`Als Anfangs- und Endstand nimmt die App je Zähler den Stand, der dem Stichtag am nächsten liegt (höchstens ${cu?'die halbe Zeitraumlänge, maximal ':''}60 Tage entfernt). Ein am 10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und Ausbaustände eines Zählerwechsels gelten immer exakt.${cu?' Bei einem freien Zeitraum werden Grundpreis und Messstellenbetrieb anteilig nach Tagen berechnet. Bei einem Nutzerwechsel: erst die Abrechnung für den alten Nutzer erstellen und speichern, dann die Garage dem neuen Nutzer zuordnen und dessen Zeitraum abrechnen.':''}`)}
  <p class="mut">${s.tn?`Tarif „${esc(s.tn)}“, gültig ab ${fd(s.tf)}: ${nf(s.price,4)} €/kWh, Grundpreis ${eur(s.base)}, Messstellenbetrieb ${eur(s.mess)} (${esc(s.mn)}), ${s.incl?'alles inkl. '+nf(s.vat,0)+' % MwSt':'alles netto'}.`:`Manuelle Preise: ${nf(s.price,4)} €/kWh, Grundpreis ${eur(s.base)}, Messstellenbetrieb ${eur(s.mess||0)}, ${s.incl?'alles inkl. '+nf(s.vat,0)+' % MwSt':'alles netto'}.`+(s.tnote?' '+esc(s.tnote):'')}</p>
  ${S.readings.some(r=>r.est)?'<p class="warn">Hinweis: Die Abrechnung enthält geschätzte Zählerstände. Sobald du den echten Stand hast, trage ihn im Tab „Zähler“ ein.</p>':''}
  <div class="kpi"><div class="mut">Hauptzähler<b>${mo?nf(c.main.kwh)+' kWh':'Stand fehlt'}</b></div>
@@ -481,7 +502,13 @@ function vAbr(){
  h+=`<tr><td colspan="${nc-3}"><b>Summe aller Abrechnungen</b></td><td class="r"><b>${eur(tot)}</b></td><td colspan="4"></td></tr>
  <tr><td colspan="${nc-3}">davon noch offen</td><td class="r ${open?'warn':''}">${eur(open)}</td><td colspan="4"></td></tr></table></div></section>`;
  const md=mdl&&c.docs.find(x=>x.key===mdl&&!x.bad);
- if(md)h+=`<div class="mdl" role="dialog" aria-modal="true" aria-label="${mkind==='abr'?'Abrechnung':mkind==='dun'?'Mahnung':'Zahlungserinnerung'}"><div class="mbox"><div class="mbar"><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose" ${cmp?'disabled':''}>Per E-Mail senden</button><button class="l" data-a="closeM">Schließen</button><span class="mut" id="mmsg"></span></div>${cmp?composeHtml():''}${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet: Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration. Bis dahin: <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}${docsHtml(md)}${stmtHtml(md,c)}</div></div>`;
+ if(md){const p=ps(md),x=stmtMeta(md,c),sd=mkind==='abr'?p.sent:p.rdate;
+  h+=`<div class="mdl" role="dialog" aria-modal="true" aria-label="${KN[mkind]}"><div class="mbox wide"><div class="mgrid${cmp?' cmpw':''}"><div class="mcol mside">
+  <div class="ovh"><h2>${KN[mkind]}</h2><button class="l" data-a="closeM" aria-label="Schließen" title="Schließen">✕</button></div>
+  <div class="mut">${esc(md.p?pl(md.p):'ohne Nutzer')} · Garage ${esc(md.rows.map(r=>r.g.no).join(', '))}</div>
+  <div class="kv"><span>Betrag</span><b>${eur(x.amt)}</b><span>Fällig am</span><b>${fd(x.due)}</b><span>Status</span><b>${p.st==='bezahlt'?'bezahlt'+(p.d?' am '+fd(p.d):''):'offen'}</b>${sd?`<span>Zuletzt erstellt</span><b>${fd(sd)}</b>`:''}</div>
+  ${cmp?composeHtml():`<div class="mact"><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose">Per E-Mail senden</button>${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet (Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration). <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}</div>`}
+  <p class="mut" id="mmsg"></p>${docsHtml(md)}</div><div class="mcol">${stmtHtml(md,c)}</div></div></div></div>`}
  return h
 }
 
@@ -505,7 +532,7 @@ function vRd(){
 }
 
 function vMt(){
- let h=`<section><h2>Zähler</h2><p class="mut">Bei einem Zählerwechsel trägst du für den alten Zähler das Ausbaudatum und den Stand bei Ausbau ein, für den neuen Zähler das Einbaudatum und den Stand bei Einbau. Diese Stände werden als normale Zählerstände gespeichert und erscheinen auch dort. Beide Stände stehen im Wechselprotokoll des Netzbetreibers. Fehlt einer, kann die Abrechnung diesen Zähler nicht berechnen und sagt dir, was fehlt.</p><div class="tw"><table><tr><th>Zählernummer</th><th>Zugeordnet zu</th><th>Eingebaut am</th><th>Stand bei Einbau (kWh)</th><th>Ausgebaut am</th><th>Stand bei Ausbau (kWh)</th><th></th></tr>`;
+ let h=`<section><h2>Zähler</h2>${info('Wie trage ich einen Zählerwechsel ein?',`Bei einem Zählerwechsel trägst du für den alten Zähler das Ausbaudatum und den Stand bei Ausbau ein, für den neuen Zähler das Einbaudatum und den Stand bei Einbau. Diese Stände werden als normale Zählerstände gespeichert und erscheinen auch dort. Beide Stände stehen im Wechselprotokoll des Netzbetreibers. Fehlt einer, kann die Abrechnung diesen Zähler nicht berechnen und sagt dir, was fehlt.`)}<div class="tw"><table><tr><th>Zählernummer</th><th>Zugeordnet zu</th><th>Eingebaut am</th><th>Stand bei Einbau (kWh)</th><th>Ausgebaut am</th><th>Stand bei Ausbau (kWh)</th><th></th></tr>`;
  S.meters.forEach((m,i)=>{h+=`<tr><td>${inp('meters.'+i+'.nr',m.nr,{al:'Zählernummer'})}</td><td><select data-k="meters.${i}.g" aria-label="Zugeordnet zu"><option value="main" ${m.g==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===m.g?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></td><td>${dinp('meters.'+i+'.in',m.in,'Eingebaut am')}</td><td>${sv(m,'in')}</td><td>${dinp('meters.'+i+'.out',m.out,'Ausgebaut am')}</td><td>${sv(m,'out')}</td><td><button class="l" data-a="delM" data-i="${i}">Löschen</button></td></tr>`});
  return h+`</table></div><button class="b" data-a="addM">Zähler hinzufügen</button></section>`
 }
@@ -515,60 +542,86 @@ function vSt(){
  S.people.forEach((p,i)=>{const f=(k,al)=>`<td>${inp('people.'+i+'.'+k,p[k]||'',{al})}</td>`;h+=`<tr><td>${esc(p.no)}</td>${f('ln','Nachname')}${f('fn','Vorname')}${f('street','Straße')}${f('nr','Hausnummer')}${f('zip','PLZ')}${f('city','Ort')}${f('tel','Telefon')}${f('mail','E-Mail')}<td><button class="l" data-a="delP" data-i="${i}">Löschen</button></td></tr>`});
  h+=`</table></div><button class="b" data-a="addP">Nutzer hinzufügen</button>
  <label style="margin-top:14px">Import aus CSV oder Excel: erste Zeile mit Überschriften wie Nachname, Vorname, Straße, Hausnummer, PLZ, Ort, Telefon, E-Mail. Importierte Nutzer werden ergänzt.<input type="file" id="imp" accept=".csv,.xlsx,.xls"></label></section>
- <section><h2>Garagen</h2><p class="mut">Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten.</p><div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
+ <section><h2>Garagen</h2>${info('Was passiert bei einem Nutzerwechsel?','Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten. Vorher am besten eine Zwischenabrechnung für den alten Nutzer erstellen.')}<div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
  S.garages.forEach((g,i)=>{h+=`<tr><td>${esc(g.no)}</td><td><select data-k="garages.${i}.pid" aria-label="Nutzer"><option value="">– niemand –</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===g.pid?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></td><td>${inp('garages.'+i+'.note',g.note||'',{al:'Notiz'})}</td><td><button class="l" data-a="delG" data-i="${i}">Löschen</button></td></tr>`});
  return h+`</table></div><button class="b" data-a="addG">Garage hinzufügen</button></section>`
 }
 
+const CT=[['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['mail','E-Mail'],['daten','Daten']];
+const info=(q,a)=>`<details class="inf"><summary>ⓘ ${q}</summary><p class="mut">${a}</p></details>`;
 function vCfg(){
+ if(!CT.some(x=>x[0]===ctab))ctab='preis';
  const s=S.s,mk=gm('main'),kk=mk.bad?0:mk.kwh,eT=effS(kk,true),tOn=s.psrc!=='manual'&&!!eT.tn;
  const per=S.pmode==='custom'?fd(S.period.from)+' bis '+fd(S.period.to):'Abrechnungsjahr '+S.year;
  const dis=h=>h.replace(/<(input|select)\b/,'<$1 disabled');
  const stat=tOn?'Es gelten: Tarif „'+esc(eT.tn)+'“ (gültig ab '+fd(eT.tf)+') für '+per+'. Die Preisfelder sind gesperrt. Zum Ändern den Tarif unten bearbeiten oder auf „manuell“ umschalten.'
   :s.psrc==='manual'?'Es gelten: manuelle Preise.'+(eT.tn?' Der Tarif „'+esc(eT.tn)+'“ wäre für '+per+' verfügbar.':'')
   :'Es gelten: manuelle Preise, weil für '+per+' kein Tarif hinterlegt ist. Die Preisfelder sind bearbeitbar.';
- let h=`<section><h2>Abrechnung</h2><div class="g f1">
- <label>Titel auf der Abrechnung${inp('s.title',s.title)}</label>
+ const sec={
+ preis:()=>`<section><h2>Preise & Tarife</h2><div class="g f1">
  <div class="fld"><span class="lbl">Preisquelle</span><div class="seg"><button type="button" data-a="psrc" data-v="tariff" aria-pressed="${s.psrc!=='manual'}">Tarif</button><button type="button" data-a="psrc" data-v="manual" aria-pressed="${s.psrc==='manual'}">manuell</button></div></div>
  <div class="stat${!tOn&&s.psrc!=='manual'?' warnb':''}" style="grid-column:1/-1"><span>${stat}</span>${s.psrc==='manual'&&eT.tn?'<button class="b" data-a="fromT">Aus Tarif übernehmen</button>':''}</div>
  <label>Arbeitspreis netto in € pro kWh${tOn?dis(inp('s.price',eT.price,{t:'n'})):inp('s.price',s.price,{t:'n'})}</label>
  <label>Grundpreis Hauptzähler netto in € pro Jahr${tOn?dis(inp('s.base',eT.base,{t:'n'})):inp('s.base',s.base,{t:'n'})}</label>
  <label>Art des Messstellenbetriebs am Hauptzähler<select data-k="s.mtype">${[['mod','moderne Messeinrichtung'],['conv','konventionelle Messeinrichtung'],['imsys','intelligentes Messsystem (nach Verbrauch)'],['manual','manuell']].map(([v,n])=>`<option value="${v}" ${s.mtype===v?'selected':''}>${n}</option>`).join('')}</select></label>
- <label>Messstellenbetrieb Hauptzähler netto in € pro Jahr${tOn&&s.mtype!=='manual'?dis(inp('s.mess',eT.mess,{t:'n'})):inp('s.mess',s.mess,{t:'n'})}</label>
+ <label>Messstellenbetrieb Hauptzähler netto in € pro Jahr${tOn&&s.mtype!=='manual'?dis(inp('s.mess',eT.mess,{t:'n'})):inp('s.mess',s.mess,{t:'n'})}</label></div>
+ ${info('Wie werden Grundpreis und Messstellenbetrieb verteilt?','Grundpreis und Messstellenbetrieb werden zusammen durch die Anzahl aller Garagen geteilt. Bei einer Zwischenabrechnung anteilig nach Tagen. Bei „Tarif“ kommen die Werte aus dem passenden Tarif unten, bei „manuell“ aus den Feldern.')}${vTar()}</section>`,
+ abr:()=>{let h=`<section><h2>Abrechnung</h2><div class="g f1">
+ <label>Titel auf der Abrechnung${inp('s.title',s.title)}</label>
+ <label>Gesamtverbrauch und Anteil auf der Abrechnung anzeigen<select data-k="s.showShare" data-t="b"><option value="1" ${s.showShare!==false?'selected':''}>Ja</option><option value="0" ${s.showShare===false?'selected':''}>Nein</option></select></label>
  <label>Differenzumlage<select data-k="s.diff"><option value="consumption" ${s.diff==='consumption'?'selected':''}>nach Verbrauch</option><option value="equal" ${s.diff==='equal'?'selected':''}>gleichmäßig</option></select></label>
  <label>Abrechnung<select data-k="s.group"><option value="garage" ${s.group!=='contact'?'selected':''}>getrennt pro Garage</option><option value="contact" ${s.group==='contact'?'selected':''}>zusammengefasst pro Nutzer</option></select></label>
+ <label><span>MwSt berechnen</span><select data-k="s.vatOn" data-t="b"><option value="1" ${s.vatOn?'selected':''}>Ja</option><option value="0" ${s.vatOn?'':'selected'}>Nein</option></select></label>
+ <label>MwSt-Satz in %${inp('s.vat',s.vat,{t:'n'})}</label>
+ <label>Ausweis der MwSt auf der Abrechnung<select data-k="s.vatMode" ${s.vatOn?'':'disabled'}><option value="incl" ${s.vatMode==='incl'?'selected':''}>in den Preisen enthalten (Weiterberechnung brutto)</option><option value="sep" ${s.vatMode!=='incl'?'selected':''}>als eigene Zeile (nur für Unternehmer mit Umsatzsteuer)</option></select></label></div>
+ ${info('Was bedeutet der Ausweis der MwSt?','Bei „in den Preisen enthalten“ rechnet die App alle Preise mit MwSt auf Bruttopreise um (Arbeitspreis auf 4 Nachkommastellen gerundet) und weist keine eigene MwSt aus. Das ist der übliche Weg, wenn du kein umsatzsteuerpflichtiger Unternehmer bist. Eine gesondert ausgewiesene MwSt schuldet dem Finanzamt, wer sie auf die Rechnung schreibt (§ 14c UStG). Im Zweifel bitte steuerlich beraten lassen.')}${info('Was bedeuten Differenzumlage und Abrechnungsart?','Die Differenz ist der Unterschied zwischen Hauptzähler und der Summe der Garagenzähler (Verluste, Eigenverbrauch). „Nach Verbrauch“ verteilt sie anteilig, „gleichmäßig“ zu gleichen Teilen. „Zusammengefasst pro Nutzer“ erstellt für Nutzer mit mehreren Garagen eine gemeinsame Abrechnung.')}</section>
+ <section><h2>Pauschalen</h2>${info('Mit oder ohne MwSt, pro Garage oder pro Nutzer?','Beträge netto eintragen. „Mit MwSt“ ist für weitergegebene Stromkosten gedacht, zum Beispiel den Eigenverbrauch des Zählers. „Ohne MwSt“ ist für eigenen Aufwand wie die Bearbeitung: Der Betrag wird so, wie eingetragen, zum Gesamtbetrag addiert. „Pro Nutzer“ wirkt nur bei zusammengefasster Abrechnung, sonst gilt jede Pauschale pro Garage.')}<div class="tw"><table><tr><th>Bezeichnung</th><th>Betrag netto in €</th><th>Berechnung</th><th>MwSt</th><th></th></tr>`;
+ s.fees.forEach((f,i)=>{h+=`<tr><td>${inp('s.fees.'+i+'.n',f.n,{al:'Bezeichnung'})}</td><td>${inp('s.fees.'+i+'.a',f.a,{t:'n',al:'Betrag'})}</td><td><select data-k="s.fees.${i}.per" aria-label="Berechnung"><option value="garage" ${f.per!=='contact'?'selected':''}>pro Garage</option><option value="contact" ${f.per==='contact'?'selected':''}>pro Nutzer</option></select></td><td><select data-k="s.fees.${i}.vat" data-t="b" aria-label="MwSt"><option value="0" ${f.vat?'':'selected'}>ohne MwSt</option><option value="1" ${f.vat?'selected':''}>mit MwSt</option></select></td><td><button class="l" data-a="delF" data-i="${i}">Löschen</button></td></tr>`});
+ return h+`</table></div><button class="b" data-a="addF">Pauschale hinzufügen</button></section>`},
+ zahl:()=>`<section><h2>Zahlung & Mahnwesen</h2><div class="g f1">
  <label>Zahlungsfrist in Tagen${inp('s.due',s.due,{t:'n'})}</label>
  <label>Frist nach Erinnerung oder Mahnung in Tagen${inp('s.remDays',s.remDays,{t:'n'})}</label>
- <label>Mahngebühr in € (0 = keine, nur bei Vereinbarung)${inp('s.dunFee',s.dunFee,{t:'n'})}</label>
- <label>MwSt-Satz in %${inp('s.vat',s.vat,{t:'n'})}</label>
- <label><span>MwSt berechnen</span><select data-k="s.vatOn" data-t="b"><option value="1" ${s.vatOn?'selected':''}>Ja</option><option value="0" ${s.vatOn?'':'selected'}>Nein</option></select></label>
- <label>Ausweis der MwSt auf der Abrechnung<select data-k="s.vatMode" ${s.vatOn?'':'disabled'}><option value="incl" ${s.vatMode==='incl'?'selected':''}>in den Preisen enthalten (Weiterberechnung brutto)</option><option value="sep" ${s.vatMode!=='incl'?'selected':''}>als eigene Zeile (nur für Unternehmer mit Umsatzsteuer)</option></select></label>
- <label>Gesamtverbrauch und Anteil auf der Abrechnung anzeigen<select data-k="s.showShare" data-t="b"><option value="1" ${s.showShare!==false?'selected':''}>Ja</option><option value="0" ${s.showShare===false?'selected':''}>Nein</option></select></label></div>
- <p class="mut">Grundpreis und Messstellenbetrieb werden zusammen durch die Anzahl aller Garagen geteilt. Bei „in den Preisen enthalten“ rechnet die App alle Preise mit MwSt auf Bruttopreise um (Arbeitspreis auf 4 Nachkommastellen gerundet) und weist keine eigene MwSt aus. Eine gesondert ausgewiesene MwSt schuldet dem Finanzamt, wer sie auf die Rechnung schreibt (§ 14c UStG). Im Zweifel bitte steuerlich beraten lassen.</p>${vTar()}</section>
- <section><h2>Pauschalen</h2><p class="mut">Beträge netto eintragen. „Mit MwSt“ ist für weitergegebene Stromkosten gedacht, zum Beispiel den Eigenverbrauch des Zählers. „Ohne MwSt“ ist für eigenen Aufwand wie die Bearbeitung: Der Betrag wird so, wie eingetragen, zum Gesamtbetrag addiert. „Pro Nutzer“ wirkt nur bei zusammengefasster Abrechnung: Dann fällt die Pauschale einmal pro Nutzer an, sonst pro Garage. Ohne Auswahl gilt „pro Garage“.</p><div class="tw"><table><tr><th>Bezeichnung</th><th>Betrag netto in €</th><th>Berechnung</th><th>MwSt</th><th></th></tr>`;
- s.fees.forEach((f,i)=>{h+=`<tr><td>${inp('s.fees.'+i+'.n',f.n,{al:'Bezeichnung'})}</td><td>${inp('s.fees.'+i+'.a',f.a,{t:'n',al:'Betrag'})}</td><td><select data-k="s.fees.${i}.per" aria-label="Berechnung"><option value="garage" ${f.per!=='contact'?'selected':''}>pro Garage</option><option value="contact" ${f.per==='contact'?'selected':''}>pro Nutzer</option></select></td><td><select data-k="s.fees.${i}.vat" data-t="b" aria-label="MwSt"><option value="0" ${f.vat?'':'selected'}>ohne MwSt</option><option value="1" ${f.vat?'selected':''}>mit MwSt</option></select></td><td><button class="l" data-a="delF" data-i="${i}">Löschen</button></td></tr>`});
- return h+`</table></div><button class="b" data-a="addF">Pauschale hinzufügen</button></section>
- <section><h2>Zahlung und Hinweise</h2>
+ <label>Mahngebühr in € (0 = keine, nur bei Vereinbarung)${inp('s.dunFee',s.dunFee,{t:'n'})}</label></div>
  <label>Bankverbindung (wird auf jeder Abrechnung gedruckt)<textarea data-k="s.bank" rows="3">${esc(s.bank)}</textarea></label>
  <label>Zahlungshinweis (Verwendungszweck)${inp('s.ref',s.ref)}</label>
  <label>Hinweistext am Ende<textarea data-k="s.note" rows="3">${esc(s.note)}</textarea></label>
  <label>Text der Zahlungserinnerung (leer = Standardtext)<textarea data-k="s.remText" rows="3" placeholder="Zu der oben genannten Abrechnung konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.">${esc(s.remText)}</textarea></label>
  <label>Text der Mahnung (leer = Standardtext)<textarea data-k="s.dunText" rows="3" placeholder="Trotz unserer früheren Zahlungserinnerung konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.">${esc(s.dunText)}</textarea></label>
- <div class="phs"><span class="lbl">Platzhalter: erst ins Textfeld klicken, dann hier anklicken. Sie werden pro Nutzer ersetzt.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div></section>
- <section><h2>E-Mail-Texte</h2><p class="${CFG.mail?'mut':'warn'}">${CFG.mail?'Mailversand eingerichtet, Absender: '+esc(CFG.from)+(CFG.bcc?', Kopie an dich.':'.'):'Mailversand noch nicht eingerichtet. Zugangsdaten unter Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration eintragen.'} PDFs werden abgelegt in: share/${esc(CFG.ablage||'garagenstrom/Dokumente')}/Jahr</p><p class="mut">Diese Texte stehen in der E-Mail zu Abrechnung, Zahlungserinnerung und Mahnung. Die Platzhalter in geschweiften Klammern setzt die App pro Nutzer ein. {Anrede} wird zu „Guten Tag Vorname Nachname“, wer lieber duzt, schreibt stattdessen „Hallo {Vorname}“.</p>
+ <div class="phs"><span class="lbl">Platzhalter: erst ins Textfeld klicken, dann hier anklicken. Sie werden pro Nutzer ersetzt.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div>
+ ${info('Wofür sind diese Texte?','Bankverbindung, Verwendungszweck und Hinweistext stehen auf jeder Abrechnung im PDF. Die beiden letzten Texte stehen auf Zahlungserinnerung und Mahnung im PDF. Die Texte der E-Mails selbst stellst du unter „E-Mail“ ein.')}</section>`,
+ mail:()=>`<section><h2>E-Mail</h2><p class="${CFG.mail?'mut':'warn'}">${CFG.mail?'Mailversand eingerichtet, Absender: '+esc(CFG.from)+(CFG.bcc?', Kopie an dich.':'.'):'Mailversand noch nicht eingerichtet. Zugangsdaten unter Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration eintragen.'}</p>
  <label>Signatur (Name, Telefon, E-Mail …)<textarea data-k="s.sign" rows="3" placeholder="Max Mustermann&#10;Verwaltung Garagenkomplex&#10;Telefon 0123 456789">${esc(s.sign)}</textarea></label>
- ${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung']].map(([k,n])=>`<div class="mtpl"><div class="ovh"><h3>${n}</h3><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button></div>
- <label>Betreff${inp('s.mail.'+k+'.subj',(s.mail&&s.mail[k]&&s.mail[k].subj)||'')}</label>
- <label>Text<textarea data-k="s.mail.${k}.body" rows="14">${esc((s.mail&&s.mail[k]&&s.mail[k].body)||'')}</textarea></label></div>`).join('')}
- <div class="phs"><span class="lbl">Platzhalter: erst ins Textfeld klicken, dann hier anklicken.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div></section>
- <section><h2>Datensicherung</h2><p class="mut">Die Sicherung enthält Nutzer, Garagen, Zähler, Zählerstände, Zahlungsstatus und Einstellungen.</p><button class="b" data-a="exp">Alle Daten als JSON exportieren</button><p class="mut" id="bkmsg"></p><div id="bk"></div><label style="margin-top:14px">Sicherung wiederherstellen (ersetzt alle aktuellen Daten)<input type="file" id="rst" accept=".json"></label><label>Oder Sicherungstext einfügen<textarea id="rstt" rows="3"></textarea></label><button class="b" data-a="rstT">Aus Text wiederherstellen</button></section>`
+ <div class="mcards">${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung']].map(([k,n])=>{const T=(s.mail&&s.mail[k])||{},f=(T.body||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^\{Anrede\}/.test(x))[0]||'';return`<div class="mcard"><span class="lbl">${n}</span><b>${esc(T.subj||'')}</b><p class="mut">${esc(f.length>150?f.slice(0,150)+' …':f)}</p><div class="acts"><button class="b" data-a="med" data-v="${k}">Bearbeiten</button><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button></div></div>`}).join('')}</div>
+ ${info('Wie funktionieren die Platzhalter?','Platzhalter in geschweiften Klammern setzt die App pro Nutzer ein. {Anrede} wird zu „Guten Tag Vorname Nachname“, wer lieber duzt, schreibt stattdessen „Hallo {Vorname}“. Im Bearbeiten-Fenster siehst du rechts sofort, wie die Mail für einen ausgewählten Nutzer aussieht.')}</section>`,
+ daten:()=>`<section><h2>Daten</h2><div class="kv"><span>Speicherort</span><b>Home-Assistant-Server (in den HA-Backups enthalten)</b><span>Tägliche Kopien</span><b>die letzten 60 Tage, im Datenordner der App</b><span>Dokumente</span><b>share/${esc(CFG.ablage||'garagenstrom/Dokumente')}/Jahr</b></div>
+ <h3>Datensicherung</h3><p class="mut">Die Sicherung enthält Nutzer, Garagen, Zähler, Zählerstände, Zahlungsstatus und Einstellungen.</p><button class="b" data-a="exp">Alle Daten als JSON exportieren</button><p class="mut" id="bkmsg"></p><div id="bk"></div><label style="margin-top:14px">Sicherung wiederherstellen (ersetzt alle aktuellen Daten)<input type="file" id="rst" accept=".json"></label><label>Oder Sicherungstext einfügen<textarea id="rstt" rows="3"></textarea></label><button class="b" data-a="rstT">Aus Text wiederherstellen</button></section>`};
+ return`<div class="cfgw"><div><select id="cts" aria-label="Bereich der Einstellungen">${CT.map(([k,n])=>`<option value="${k}" ${k===ctab?'selected':''}>${n}</option>`).join('')}</select><nav class="sub" aria-label="Bereiche der Einstellungen">${CT.map(([k,n])=>`<button data-a="ctab" data-v="${k}" aria-pressed="${k===ctab}">${n}</button>`).join('')}</nav></div><div class="cfgc">${sec[ctab]()}</div></div>${med?medHtml():''}`
+}
+function medHtml(){
+ const k=med,T=(S.s.mail&&S.s.mail[k])||{},ds=calc().docs.filter(d=>!d.bad);
+ if(!mpv||!ds.some(d=>d.key===mpv))mpv=ds[0]?ds[0].key:'';
+ return`<div class="mdl" role="dialog" aria-modal="true" aria-label="E-Mail-Vorlage ${KN[k]}"><div class="mbox wide medit"><div class="ovh"><h2>E-Mail-Vorlage: ${KN[k]}</h2><div class="acts"><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button><button class="b" data-a="medX">Fertig</button></div></div>
+ <div class="mgrid"><div class="mcol"><label>Betreff${inp('s.mail.'+k+'.subj',T.subj||'')}</label><label>Text<textarea data-k="s.mail.${k}.body" rows="18">${esc(T.body||'')}</textarea></label><div class="phs"><span class="lbl">Platzhalter: erst in Betreff oder Text klicken, dann hier anklicken. Sie werden pro Nutzer ersetzt.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div></div>
+ <div class="mcol"><label>Vorschau für<select id="mpv">${ds.map(d=>`<option value="${esc(d.key)}" ${d.key===mpv?'selected':''}>${esc((d.p?pl(d.p):'ohne Nutzer')+' · '+d.rows.map(r=>r.g.no).join(', '))}</option>`).join('')}</select></label><div id="mprev">${prevHtml()}</div></div></div></div></div>`}
+function prevHtml(){
+ if(!mpv)return'<p class="mut">Für die Vorschau wird im gewählten Abrechnungszeitraum eine fertige Abrechnung gebraucht.</p>';
+ const m=mailParts(med,mpv);return m?`<div class="mvw"><span class="mut">An: ${esc(m.to||'(keine E-Mail-Adresse hinterlegt)')}</span>\n<b>${esc(m.subj)}</b>\n\n${esc(m.body)}</div>`:''}
+
+function vDoc(){
+ const yo=x=>x.period?x.period.slice(11,15):x.time.slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+ const L=DOCS.filter(x=>(!dfy||yo(x)===dfy)&&(!dfk||x.kind===dfk)&&(!dfp||x.pid===dfp)&&(!dfm||(dfm==='mail')===!!x.mail)).sort((a,b)=>a.time<b.time?1:-1);
+ const o=(v,n,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(n)}</option>`;
+ let h=`<section><h2>Dokumente</h2><div class="g" style="max-width:900px"><label>Jahr<select id="dfy">${o('','Alle Jahre',dfy)}${ys.map(y=>o(y,y,dfy)).join('')}</select></label><label>Art<select id="dfk">${o('','Alle Arten',dfk)}${Object.entries(KN).map(([k,n])=>o(k,n,dfk)).join('')}</select></label><label>Nutzer<select id="dfp">${o('','Alle Nutzer',dfp)}${pp.map(([k,n])=>o(k,n,dfp)).join('')}</select></label><label>Versand<select id="dfm">${o('','Alle',dfm)}${o('mail','per Mail verschickt',dfm)}${o('abl','nur abgelegt',dfm)}</select></label></div>
+ ${info('Wo liegen die Dateien?','Alle PDFs liegen auf dem Home-Assistant-Server im Freigabeordner share unter '+esc(CFG.ablage||'garagenstrom/Dokumente')+', je Jahr ein Unterordner. Am Mac: Finder → ⌘K → smb://homeassistant.local → share. Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“.')}`;
+ if(!L.length)return h+`<p class="mut">${DOCS.length?'Keine Dokumente für diese Auswahl.':'Noch keine Dokumente. Sie entstehen, wenn du im Abrechnungsfenster „PDF ablegen“ oder „Per E-Mail senden“ wählst.'}</p></section>`;
+ return h+`<div class="tw"><table class="ov"><tr><th>Erstellt</th><th>Art</th><th>Zeitraum</th><th>Nutzer</th><th>Garage</th><th class="r">Betrag</th><th>Versand</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.time.slice(0,10))}</td><td>${esc(KN[x.kind]||'Dokument')}</td><td>${x.period?esc(x.period.split('|').map(fd).join(' – ')):''}</td><td class="nu" title="${esc(x.name||'')}">${esc(x.name||'–')}</td><td>${esc(x.gar||'')}</td><td class="r">${x.amt!=null?eur(x.amt):''}</td><td>${x.mail?'per Mail am '+fd(x.mail.time.slice(0,10))+' an '+esc(x.mail.to.join(', ')):'<span class="mut">abgelegt</span>'}</td><td><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></td></tr>`).join('')}</table></div><p class="mut">${L.length} ${L.length===1?'Dokument':'Dokumente'}</p></section>`
 }
 
 function render(){
  bar();
  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
  if(!loaded)return;
- $('#v').innerHTML=({abr:vAbr,rd:vRd,mt:vMt,st:vSt,cfg:vCfg})[tab]();
+ $('#v').innerHTML=({abr:vAbr,rd:vRd,mt:vMt,st:vSt,doc:vDoc,cfg:vCfg})[tab]();
  if(tab==='rd')updLast()
 }
 const MN=Array.from({length:12},(_,i)=>new Date(2000,i,1).toLocaleDateString('de-DE',{month:'long'}));
@@ -598,7 +651,7 @@ function openCal(inp){
 const DQ='[data-t="d"],[data-f="d"],[data-f="due"],#rdd';
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(DQ))openCal(t);else if(cal&&!cal.el.contains(t))closeCal()});
 document.addEventListener('click',e=>{const t=e.target,d=t.closest&&t.closest(DQ);if(d)openCal(d);else if(cal&&!cal.el.contains(t))closeCal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cal)closeCal();else if(mdl&&!sending){if(cmp)cmp=false;else mdl='';render()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cal)closeCal();else if(med){med='';render()}else if(mdl&&!sending){if(cmp)cmp=false;else mdl='';render()}}});
 addEventListener('scroll',e=>{if(cal&&!cal.el.contains(e.target))cal.place()},true);
 
 async function imp(f){
@@ -626,6 +679,9 @@ async function rst(f,msg){
 document.addEventListener('change',e=>{
  const t=e.target;if(!loaded)return;
  if(t.id==='rm'){lm=t.value;updLast();return}
+ if(t.id==='cts'){ctab=t.value;render();return}
+ if(t.id==='mpv'){mpv=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();return}
+ if(['dfy','dfk','dfp','dfm'].includes(t.id)){({dfy:v=>dfy=v,dfk:v=>dfk=v,dfp:v=>dfp=v,dfm:v=>dfm=v})[t.id](t.value);render();return}
  if(t.id==='rf'){rf=t.value;render();return}
  if(t.id==='rp'){rp=t.value;render();return}
  if(t.id==='det'){det=t.checked;try{localStorage.setItem('gs_det',det?'1':'0')}catch(_){}render();return}
@@ -650,13 +706,17 @@ document.addEventListener('change',e=>{
 function rerender(after){setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset&&a.dataset.k,s0=a&&a.selectionStart,s1=a&&a.selectionEnd;render();const n=k&&document.querySelector('[data-k="'+k+'"]');if(n){n.focus();try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(_){}}if(after)after()},0)}
 
 let lastF=null;
-document.addEventListener('input',e=>{const k={mto:'to',msj:'subj',mbd:'body'}[e.target.id];if(k)draft[k]=e.target.value});
+document.addEventListener('input',e=>{const t=e.target,k={mto:'to',msj:'subj',mbd:'body'}[t.id];if(k)draft[k]=t.value;
+ if(med&&t.dataset&&t.dataset.k&&t.closest('.medit')){const ks=t.dataset.k.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();save()}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&/^s\.(ref|note|bank|remText|dunText|title|sign|mail\.\w+\.(subj|body))$/.test(t.dataset.k))lastF=t.dataset.k});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-a="ph"]'))e.preventDefault()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!loaded)return;
  const a=b.dataset.a,i=+b.dataset.i;
- if(a==='tab'){tab=b.dataset.i;mdl='';render();return}
+ if(a==='tab'){tab=b.dataset.i;mdl='';med='';cmp=false;render();if(tab==='doc')loadDocs();return}
+ if(a==='ctab'){ctab=b.dataset.v;render();scrollTo(0,0);return}
+ if(a==='med'){med=b.dataset.v;render();return}
+ if(a==='medX'){med='';render();return}
  if(a==='ph'){const el=lastF&&document.querySelector('[data-k="'+lastF+'"]');if(!el){st('Bitte zuerst in ein Textfeld klicken');return}
   const s0=el.selectionStart??el.value.length,s1=el.selectionEnd??s0;el.value=el.value.slice(0,s0)+b.dataset.v+el.value.slice(s1);
   const pos=s0+b.dataset.v.length,lk=lastF;el.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>{const e2=document.querySelector('[data-k="'+lk+'"]');if(e2){e2.focus();try{e2.setSelectionRange(pos,pos)}catch(_){}}},5);return}

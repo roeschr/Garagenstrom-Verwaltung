@@ -1,3 +1,11 @@
+## 1.4.0
+
+- Einstellungen in Unterseiten: Preise & Tarife, Abrechnung, Zahlung & Mahnwesen, E-Mail, Daten
+- E-Mail-Vorlagen im eigenen Fenster mit Live-Vorschau für einen wählbaren Nutzer
+- Abrechnungsfenster zweispaltig: Abrechnung links, Aktionen und Verlauf rechts
+- Neuer Reiter „Dokumente“ mit Filtern nach Jahr, Art, Nutzer und Versand
+- Erklärtexte einklappbar (ⓘ)
+
 ## 1.3.0
 
 - Updates über ein GitHub-Repository: Home Assistant meldet neue Versionen selbst
