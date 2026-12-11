@@ -1,0 +1,51 @@
+# Garagenstrom
+
+Stromabrechnung für die Garagengemeinschaft: Nutzer, Garagen, Zähler, Zählerstände,
+Abrechnungen als PDF, Zahlungserinnerungen und Mahnungen.
+
+## Bedienen
+
+- **In Home Assistant:** Eintrag „Garagenstrom“ in der Seitenleiste. Es gilt deine
+  Home-Assistant-Anmeldung, auch unterwegs über die Home-Assistant-App oder Nabu Casa.
+- **Im normalen Browserfenster:** In der App oben rechts auf „Eigenes Fenster“ klicken.
+- **Direkt im Heimnetz (optional):** Unter „Konfiguration → Netzwerk“ bei Port 8099 eine
+  Portnummer eintragen, z. B. `8099`, und die App neu starten. Danach erreichst du sie unter
+  `http://homeassistant.local:8099`. Achtung: Über diesen Port gibt es **keine Anmeldung**.
+  Den Port deshalb nie in der FRITZ!Box freigeben.
+
+## Daten
+
+Alle Daten liegen als `garagenstrom.json` im Datenordner der App und sind in den
+Home-Assistant-Backups enthalten. Zusätzlich legt die App einmal pro Tag eine Kopie unter
+`sicherungen/` ab und behält die letzten 60 Tage.
+
+Jede Änderung wird nach einer halben Sekunde gespeichert. Ist der Server kurz nicht
+erreichbar, hält der Browser die Änderungen fest und reicht sie nach. Wurde inzwischen auf
+einem anderen Gerät gespeichert, lädt die App diesen Stand und meldet es oben rechts.
+
+## Daten übernehmen
+
+In der bisherigen Version „Alle Daten als JSON exportieren“, dann hier unter
+„Einstellungen → Datensicherung“ die Datei bei „Sicherung wiederherstellen“ auswählen.
+
+## Dokumentenablage
+
+Jedes PDF, das du mit „PDF ablegen“ oder „Per E-Mail senden“ erzeugst, legt die App im
+Freigabeordner `share` ab, standardmäßig unter `garagenstrom/Dokumente/<Jahr>/`.
+Am Mac: Finder → ⌘K → `smb://homeassistant.local` → Freigabe `share`.
+Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“ → `smb://homeassistant.local`.
+Im Abrechnungsfenster siehst du außerdem alle Dokumente des Nutzers und kannst sie öffnen.
+
+## Mailversand mit iCloud Mail
+
+1. Auf account.apple.com anmelden → „Anmelden und Sicherheit“ → „App-spezifische Passwörter“ →
+   neues Passwort erzeugen, z. B. mit dem Namen „Garagenstrom“.
+2. Hier unter „Konfiguration“ eintragen:
+   - Postausgangsserver: `smtp.mail.me.com`, Port: `587`
+   - Benutzername: deine iCloud-Adresse (z. B. `name@icloud.com`)
+   - Passwort: das app-spezifische Passwort
+   - Absendername: z. B. „Garagengemeinschaft Marienberg“
+3. Speichern und die App neu starten.
+
+Jede Mail geht zusätzlich als Blindkopie an dich, damit sie in deinem Postfach liegt
+(abschaltbar mit „Kopie an mich“).

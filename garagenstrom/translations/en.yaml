@@ -1,0 +1,27 @@
+configuration:
+  ablage:
+    name: Ablageordner
+    description: Ordner im Freigabeordner „share“, in dem alle PDFs abgelegt werden. Pro Jahr entsteht ein Unterordner.
+  smtp_server:
+    name: Postausgangsserver (SMTP)
+    description: Bei iCloud Mail smtp.mail.me.com
+  smtp_port:
+    name: Port
+    description: Bei iCloud Mail 587
+  smtp_benutzer:
+    name: Benutzername
+    description: Bei iCloud Mail deine vollständige iCloud-Adresse, z. B. name@icloud.com
+  smtp_passwort:
+    name: Passwort
+    description: Bei iCloud Mail ein app-spezifisches Passwort von account.apple.com, nicht dein Apple-Account-Passwort
+  absender_name:
+    name: Absendername
+    description: Name, der beim Empfänger als Absender erscheint, z. B. Garagengemeinschaft Marienberg
+  absender_adresse:
+    name: Absenderadresse
+    description: Leer lassen = Benutzername. Bei iCloud Mail muss es deine iCloud-Adresse oder ein Alias davon sein.
+  kopie_an_mich:
+    name: Kopie an mich
+    description: Jede Mail geht zusätzlich als Blindkopie an die Absenderadresse, damit sie in deinem Postfach liegt.
+network:
+  8099/tcp: Direkter Zugriff im Heimnetz ohne Home-Assistant-Anmeldung (leer lassen = aus)
