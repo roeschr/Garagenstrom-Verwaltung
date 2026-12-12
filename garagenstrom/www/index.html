@@ -35,6 +35,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .g input:disabled,.g select:disabled{opacity:.55;cursor:not-allowed}
 .fld{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
 .lbl{font-size:13px;color:var(--mut)}
+.pdfv{width:100%;height:80vh;border:1px solid var(--ln);background:#fff;border-radius:4px}
+.btnl{display:inline-block;text-align:center;padding:8px 12px;text-decoration:none}
 .cfgw{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
 .sub{display:flex;flex-direction:column;gap:4px;margin:0;position:sticky;top:12px}
 .sub button{flex:none;text-align:left}
@@ -152,9 +154,10 @@ const fd=d=>d?d.split('-').reverse().join('.'):'';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pnum=v=>{v=String(v??'').trim().replace(/\s/g,'');if(!v)return NaN;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return /^-?\d*\.?\d+$/.test(v)?parseFloat(v):NaN};
 const y=new Date().getFullYear();
-const MAILDEF={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}};
-const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',sign:'',mail:JSON.parse(JSON.stringify(MAILDEF)),showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0},pay:{},tariffs:[]});
-const mg=(d,x)=>{const o={...d,...x,s:{...d.s,...x.s},period:{...d.period,...x.period}};
+const MAILDEF={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, schicken Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist}, am einfachsten als Antwort auf diese E-Mail, gern mit einem Foto des Zählers.\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
+const LTPL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "intro": "{Anrede},\n\nanbei erhalten Sie die Abrechnung des Garagenstroms für den Zeitraum {Zeitraum}. Die Berechnung im Einzelnen finden Sie auf der folgenden Seite.", "outro": "Bitte überweisen Sie den Rechnungsbetrag bis zum {Fällig} auf das oben genannte Konto. Bei Fragen zur Abrechnung erreichen Sie mich unter {Absender-Telefon} oder {Absender-E-Mail}."}, "rem": {"subj": "Zahlungserinnerung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\nfür die Stromabrechnung {Zeitraum} (Garage {Garage}) vom {Rechnungsdatum} konnte ich bis heute keinen Zahlungseingang feststellen. Vielleicht ist es im Alltag untergegangen.", "outro": "Bitte überweisen Sie den offenen Betrag bis zum {Fällig} auf das oben genannte Konto. Sollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos."}, "dun": {"subj": "Mahnung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für die Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht eingegangen.", "outro": "Bitte überweisen Sie den offenen Betrag spätestens bis zum {Fällig} auf das oben genannte Konto. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an."}, "abl": {"subj": "Ablesung der Zählerstände für die Garagenstromabrechnung {Abrechnungsjahr}", "intro": "{Anrede},\n\nfür die jährliche Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie herzlich zum gemeinsamen Ablesen der Zählerstände ein.\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}", "outro": "Sollten Sie an diesem Termin verhindert sein, teilen Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist} schriftlich mit, gern per E-Mail an {Absender-E-Mail} oder mit dem Abschnitt unten.\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}"}};
+const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',sign:'',mail:JSON.parse(JSON.stringify(MAILDEF)),ltpl:JSON.parse(JSON.stringify(LTPL)),letter:{form:'B',name:'',street:'',zip:'',city:'',tel:'',mail:'',greet:'Mit freundlichen Grüßen',slip:true},showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0},pay:{},tariffs:[],abl:{year:y,date:'',from:'10:00',to:'10:30',place:'Garagenkomplex',due:''},ablSent:{}});
+const mg=(d,x)=>{const xs=x.s||{},o={...d,...x,s:{...d.s,...xs,mail:{...d.s.mail,...(xs.mail||{})},ltpl:{...d.s.ltpl,...(xs.ltpl||{})},letter:{...d.s.letter,...(xs.letter||{})}},period:{...d.period,...x.period},abl:{...d.abl,...(x.abl||{})},ablSent:{...(x.ablSent||{})}};
  o.seq={p:0,g:0,...x.seq};o.pay=x.pay||{};o.tariffs=x.tariffs||[];
  if(o.s.price===0.3731&&o.s.base===209.7){o.s.price=0.2353;o.s.base=100.84}
  o.people=(o.people||[]).map(p=>({...p,ln:p.ln??p.name??'',fn:p.fn??'',street:p.street??p.addr??'',nr:p.nr??'',zip:p.zip??'',city:p.city??'',tel:p.tel??''}));
@@ -323,13 +326,16 @@ function calc(){
  return{main,rows,docs,sum,diff,n,s,pf,days,pend,badP}
 }
 
-const PHS=['Anrede','Signatur','Bankverbindung','Nutzer','Vorname','Nachname','Nutzer.ID','Straße','PLZ','Ort','Telefon','E-Mail','Garage','Garage.ID','Zähler','Zeitraum','Jahr','Verbrauch','Netto','MwSt','Brutto','Betrag','Rechnungsdatum','Fällig','Mahnstufe','Mahngebühr','Titel','Verwendungszweck'];
+const PHS=['Anrede','Signatur','Bankverbindung','Nutzer','Vorname','Nachname','Nutzer.ID','Straße','PLZ','Ort','Telefon','E-Mail','Garage','Garage.ID','Zähler','Zeitraum','Jahr','Verbrauch','Netto','MwSt','Brutto','Betrag','Rechnungsdatum','Fällig','Mahnstufe','Mahngebühr','Titel','Verwendungszweck','Ablesedatum','Ablesezeit','Ableseort','Ablesefrist','Abrechnungsjahr','LetzterStand','Absender','Absender-Telefon','Absender-E-Mail'];
 function phMap(d,c,due,amt){
- const s=c.s,p=d.p||{},pr=S.pay[pkey(d)]||{},nm=new Set();
+ const s=c?c.s:S.s,p=d.p||{},pr=d.abl?{}:S.pay[pkey(d)]||{},nm=new Set(),Lt=LF(),A=S.abl||{};
  d.rows.forEach(r=>r.rs&&r.rs.forEach(x=>x.m.nr&&nm.add(x.m.nr)));
  const v={nutzer:d.p?pl(p):'','vorname':p.fn||'',nachname:p.ln||'','nutzer.id':p.no||'','straße':[p.street,p.nr].filter(Boolean).join(' '),plz:p.zip||'',ort:p.city||'',telefon:p.tel||'','e-mail':p.mail||'',
   garage:d.rows.map(r=>r.g.no).join(', '),'garage.id':d.rows.map(r=>r.g.no).join(', '),'zähler':[...nm].join(', '),
-  zeitraum:fd(S.period.from)+' – '+fd(S.period.to),jahr:S.period.to.slice(0,4),verbrauch:nf(d.kwh)+' kWh',netto:eur(d.net),mwst:eur(d.vat),brutto:eur(d.gross),betrag:eur(amt),
+  zeitraum:fd(S.period.from)+' – '+fd(S.period.to),jahr:S.period.to.slice(0,4),verbrauch:d.kwh!=null?nf(d.kwh)+' kWh':'',netto:d.net!=null?eur(d.net):'',mwst:d.vat!=null?eur(d.vat):'',brutto:d.gross!=null?eur(d.gross):'',betrag:amt!=null?eur(amt):'',
+  ablesedatum:A.date?new Date(A.date+'T12:00').toLocaleDateString('de-DE',{weekday:'long'})+', '+fd(A.date):'',ablesezeit:[A.from,A.to].filter(Boolean).join(' – ')+(A.from?' Uhr':''),ableseort:A.place||'',ablesefrist:fd(A.due),abrechnungsjahr:String(A.year||''),
+  letzterstand:d.rows.flatMap(r=>(r.rs||[]).map(x=>x.m)).map(m=>{const l=last(m.id);return l?nf(l.v)+' kWh am '+fd(l.d):'noch keiner'}).join(', ')||'–',
+  absender:Lt.name||s.title,'absender-telefon':Lt.tel||'','absender-e-mail':Lt.mail||'',
   anrede:'Guten Tag'+(d.p&&(p.fn||p.ln)?' '+pl(p):''),signatur:s.sign||'',bankverbindung:s.bank||'',
   rechnungsdatum:fd(pr.inv||today()),'fällig':fd(due),mahnstufe:String(pr.lvl||0),'mahngebühr':eur(+s.dunFee||0),titel:s.title};
  return v}
@@ -363,7 +369,7 @@ function stmtMeta(d,c){
  const due=(S.pay[pkey(d)]||{}).due||addDays(today(),+s.due||14);
  const P=phMap(d,c,due,d.gross),F=z=>fill(z,P);
  return{amt:d.gross,title:F(s.title),sub:'Energieabrechnung '+fd(S.period.from)+' – '+fd(S.period.to),date:'Erstellt am '+fd(today()),
-  addr:d.p?[pl(d.p),...pa(d.p)]:['(kein Nutzer zugeordnet)'],gar:m?'':'Garage '+d.rows[0].g.no,rows:R,
+  P,addr:d.p?[pl(d.p),...pa(d.p)]:['(kein Nutzer zugeordnet)'],gar:m?'':'Garage '+d.rows[0].g.no,rows:R,
   foot:[...(s.incl?['Alle Strompreise sind Bruttopreise inklusive '+nf(s.vat,0)+' % MwSt des Energieversorgers und werden ohne Aufschlag weitergegeben.']:[]),'Bitte überweisen Sie '+eur(d.gross)+' bis zum '+fd(due)+'.',...(s.bank?[F(s.bank)]:[]),'Zahlungshinweis: '+F(s.ref)+(/\{/.test(s.ref)?'':' '+(d.p?pl(d.p):'')),...(s.note?[F(s.note)]:[])],due}
 }
 function stmtRem(d,c){
@@ -372,11 +378,23 @@ function stmtRem(d,c){
  if(fee>0)R.push({k:'l',a:'Mahngebühr',b:eur(fee)});
  R.push({k:'t',a:'Offener Betrag',b:eur(amt)});
  const P=phMap(d,c,due,amt),F=z=>fill(z,P),tx=(dun?s.dunText:s.remText)||((dun?'Trotz unserer früheren Zahlungserinnerung':'Zu der oben genannten Abrechnung')+' konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.');
- return{amt,due,title:F(s.title),sub:dun?'Mahnung':'Zahlungserinnerung',date:'Erstellt am '+fd(today()),
+ return{amt,due,P,title:F(s.title),sub:dun?'Mahnung':'Zahlungserinnerung',date:'Erstellt am '+fd(today()),
   addr:d.p?[pl(d.p),...pa(d.p)]:['(kein Nutzer zugeordnet)'],gar:'Garage '+d.rows.map(r=>r.g.no).join(', '),rows:R,
   foot:[F(tx),'Sollten Sie bereits gezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.',...(s.bank?[F(s.bank)]:[]),'Zahlungshinweis: '+F(s.ref)+(/\{/.test(s.ref)?'':' '+(d.p?pl(d.p):''))]}
 }
-function markSent(){
+const LF=()=>({form:'B',name:'',street:'',zip:'',city:'',tel:'',mail:'',greet:'Mit freundlichen Grüßen',slip:true,...(S.s.letter||{})});
+function getDoc(kind,key){kind=kind||mkind;key=key||mdl;
+ if(kind==='abl'){const p=S.people.find(x=>'abl:'+x.id===key);if(!p)return null;
+  return{kind,c:null,d:{key,p,abl:1,rows:S.garages.filter(g=>g.pid===p.id).map(g=>({g,rs:S.meters.filter(m=>m.g===g.id&&!m.out).map(m=>({m}))}))}}}
+ const c=calc(),d=c.docs.find(x=>x.key===key);return d&&!d.bad?{kind,c,d}:null}
+function stmtAbl(d){return{amt:null,due:S.abl.due||'',rows:[],P:phMap(d,null,S.abl.due||'',null),addr:[pl(d.p),...pa(d.p)],gar:'Garage '+d.rows.map(r=>r.g.no).join(', ')}}
+function metaOf(o){const om=mkind;mkind=o.kind;try{return o.kind==='abl'?stmtAbl(o.d):stmtMeta(o.d,o.c)}finally{mkind=om}}
+function ltxt(kind,P){const T=(S.s.ltpl&&S.s.ltpl[kind])||{},D=LTPL[kind],g=k=>fill((T[k]||'').trim()?T[k]:D[k],P).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();return{subj:g('subj').replace(/\s+/g,' '),intro:g('intro'),outro:g('outro')}}
+function markSent(kind,key){
+ kind=kind||mkind;key=key||mdl;
+ if(kind==='abl'){const o=getDoc(kind,key);if(o){S.ablSent=S.ablSent||{};S.ablSent[o.d.p.id]=today();save()}return}
+ const om=mkind;mkind=kind;try{markSent0(key)}finally{mkind=om}}
+function markSent0(mdl){
  const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d)return;const p=S.pay[pkey(d)]=S.pay[pkey(d)]||{st:'offen',d:''};
  if(mkind==='abr'){if(!p.due){p.inv=today();p.due=addDays(today(),+S.s.due||14)}p.sent=today()}else{p.rdate=today();p.rdue=addDays(today(),+S.s.remDays||7);p.lvl=Math.max(p.lvl||0,mkind==='rem'?1:2)}
  save()
@@ -385,35 +403,114 @@ function stmtHtml(d,c){
  const x=stmtMeta(d,c);
  return`<article class="stmt"><h2>${esc(x.title)}</h2><p><b>${esc(x.sub)}</b><br><span class="mut">${esc(x.date)}</span></p><p>${x.addr.map(esc).join('<br>')}${x.gar?`<br><span class="mut">${esc(x.gar)}</span>`:''}</p><table>${x.rows.map(r=>r.k==='h'?`<tr><td colspan="2"><b>${esc(r.a)}</b></td></tr>`:`<tr class="${r.k==='t'?'tot':r.k==='i'?'mut':''}"><td>${esc(r.a)}</td><td class="r">${esc(r.b)}</td></tr>`).join('')}</table>${x.foot.map(f=>`<p style="white-space:pre-line">${esc(f)}</p>`).join('')}</article>`
 }
-function buildPdf(){
+// ---- PDF nach DIN 5008 (Brief Hochformat, Abrechnung im Einzelnen Querformat) ----
+function sndr(L){return{name:L.name||S.s.title||'',addr:[L.street,[L.zip,L.city].filter(Boolean).join(' ')].filter(Boolean)}}
+function pdfFrame(doc,L,land){
+ const W=land?297:210,H=land?210:297,sl=sndr(L),x0=land?15:25,x1=W-(land?15:20),fy=H-13;
+ doc.setDrawColor(160);doc.setLineWidth(0.2);
+ if(!land){const B=L.form!=='A';doc.line(3,B?105:87,8,B?105:87);doc.line(3,B?210:192,8,B?210:192);doc.line(3,148.5,10,148.5)}
+ doc.line(x0,fy-4.5,x1,fy-4.5);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);
+ const cols=[[sl.name,...sl.addr],(S.s.bank||'').split('\n').filter(Boolean).slice(0,3),[L.tel?'Telefon '+L.tel:'',L.mail||''].filter(Boolean)],cw=(x1-x0)/3;
+ cols.forEach((c,i)=>{if(c.length)doc.text(c.map(s=>doc.splitTextToSize(s,cw-3)[0]),x0+i*cw,fy)});doc.setTextColor(0)}
+function drawLetter(doc,o){
+ const L=LF(),B=L.form!=='A',sl=sndr(L),ml=25,mr=190,W=mr-ml,x=o.x,tx=o.t,kind=o.kind,LH=4.9,BOT=262;let yy;
+ const brk=h=>{if(yy+h>BOT){pdfFrame(doc,L,false);doc.addPage('a4','portrait');yy=25;doc.setFontSize(8);doc.setTextColor(110);doc.text(sl.name+' · '+tx.subj,ml,15);doc.setTextColor(0);doc.setFontSize(10.5)}};
+ // Briefkopf
+ doc.setFont('helvetica','bold');doc.setFontSize(B?15:13);doc.text(sl.name,mr,B?20:12,{align:'right'});
+ doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(60);let hy=B?25.5:17;
+ (B?[...sl.addr,L.tel?'Telefon '+L.tel:'',L.mail]:[sl.addr.join(', '),[L.tel?'Tel. '+L.tel:'',L.mail].filter(Boolean).join(' · ')]).filter(Boolean).forEach(s=>{doc.text(s,mr,hy,{align:'right'});hy+=3.9});doc.setTextColor(0);
+ // Anschriftfeld (links 20 mm, 85 × 45 mm): Rücksendeangabe, dann Anschrift
+ const T=B?45:27;doc.setFontSize(7);doc.setTextColor(90);const rs=[sl.name,...sl.addr].join(' · ');doc.text(doc.splitTextToSize(rs,80)[0],ml,T+12.2);doc.setDrawColor(150);doc.setLineWidth(0.1);doc.line(ml,T+13.2,ml+Math.min(80,doc.getTextWidth(rs)),T+13.2);doc.setTextColor(0);
+ doc.setFontSize(10.5);let ay=T+17.7+4.5;x.addr.slice(0,6).forEach(s=>{doc.text(s,ml,ay);ay+=4.5});
+ // Informationsblock (rechts ab 125 mm)
+ let iy=(B?50:32)+3.5;const info=[...(o.info||[]),['Datum',fd(today())]];
+ info.forEach(([k,v])=>{doc.setFontSize(8);doc.setTextColor(100);doc.text(k,125,iy);doc.setTextColor(0);doc.setFontSize(9);doc.text(doc.splitTextToSize(String(v),40),156,iy);iy+=4.5});
+ // Betreff
+ yy=B?98.46:80.46;doc.setFont('helvetica','bold');doc.setFontSize(11);const sb=doc.splitTextToSize(tx.subj,W);doc.text(sb,ml,yy);yy+=sb.length*5+6.5;
+ doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+ const para=s=>{for(const line of String(s||'').split('\n')){if(!line.trim()){yy+=LH*0.6;continue}const ls=doc.splitTextToSize(line,W);brk(ls.length*LH);doc.text(ls,ml,yy);yy+=ls.length*LH}};
+ para(tx.intro);yy+=LH*0.8;
+ // Kasten mit Zahlungsangaben bzw. offenem Betrag
+ if(o.box&&o.box.length){const rows=o.box.map(([k,v,b])=>({k,v:doc.splitTextToSize(String(v),W-58),b}));const h=rows.reduce((a,r)=>a+r.v.length*4.8,0)+6;brk(h+4);
+  doc.setFillColor(242,241,236);doc.setDrawColor(200);doc.rect(ml,yy-4,W,h,'FD');let by=yy+0.8;
+  rows.forEach(r=>{doc.setFontSize(9);doc.setTextColor(90);doc.text(r.k,ml+4,by);doc.setTextColor(0);doc.setFontSize(10.5);doc.setFont('helvetica',r.b?'bold':'normal');doc.text(r.v,ml+52,by);doc.setFont('helvetica','normal');by+=r.v.length*4.8});
+  yy+=h+3}
+ para(tx.outro);yy+=LH*1.2;brk(22);
+ doc.text(L.greet||'Mit freundlichen Grüßen',ml,yy);yy+=LH*3.2;doc.text(sl.name,ml,yy);yy+=LH;
+ if(kind==='abr'){yy+=LH*1.5;doc.setFontSize(9);doc.text('Anlage: Abrechnung im Einzelnen',ml,yy);doc.setFontSize(10.5)}
+ // Rückmeldeabschnitt für das Ableseanschreiben
+ if(kind==='abl'&&L.slip){const ms=o.d.rows.flatMap(r=>(r.rs||[]).map(q=>({g:r.g,m:q.m}))),h=26+ms.length*9;
+  let sy=Math.max(yy+8,BOT+8-h);if(sy+h>BOT+8){pdfFrame(doc,L,false);doc.addPage('a4','portrait');sy=25}
+  doc.setDrawColor(120);doc.setLineDashPattern([1.5,1.5],0);doc.line(ml-5,sy,mr+5,sy);doc.setLineDashPattern([],0);doc.setFontSize(7.5);doc.setTextColor(110);doc.text('hier abtrennen',ml,sy-1.2);doc.setTextColor(0);
+  sy+=7;doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text('Rückmeldung Zählerstand '+(S.abl.year||'')+(S.abl.due?' (bitte bis '+fd(S.abl.due)+')':''),ml,sy);doc.setFont('helvetica','normal');sy+=5.5;
+  doc.setFontSize(9);doc.text('An: '+[sl.name,...sl.addr].join(', ')+'   ·   Von: '+pl(o.d.p),ml,sy);sy+=8;
+  ms.forEach(q=>{doc.text('Garage '+q.g.no+', Zähler '+(q.m.nr||'–'),ml,sy);doc.text('abgelesen am ______________',ml+58,sy);doc.text('Zählerstand ____________________ kWh',ml+108,sy);sy+=9});
+  doc.text('Unterschrift ________________________________',ml,sy+2)}
+ pdfFrame(doc,L,false)}
+function costRows(o){
+ const c=o.c,d=o.d,s=c.s,m=d.rows.length>1,R=[],vt=s.incl?' (inkl. MwSt)':'',pt=c.pf<1?', anteilig '+c.days+'/365 Tage':'',pr=nf(s.price,4)+' €/kWh';
+ d.rows.forEach(r=>{const g=m?'Garage '+r.g.no+': ':'',rb=r2(s.base/c.n*c.pf),rm=r2(r.base-rb);
+  if(m)R.push({k:'h',c:['Garage '+r.g.no]});
+  R.push({c:[g+'Stromverbrauch','Verbrauch laut Garagenzähler',nf(r.kwh)+' kWh',pr,eur(r.energy)]});
+  R.push({c:[g+'Grundpreis Hauptzähler','Jahresbetrag geteilt durch '+c.n+' Garagen'+pt,'1/'+c.n,eur(s.base)+' / Jahr',eur(rb)]});
+  if(s.mess)R.push({c:[g+'Messstellenbetrieb Hauptzähler','Jahresbetrag geteilt durch '+c.n+' Garagen'+pt,'1/'+c.n,eur(s.mess)+' / Jahr',eur(rm)]});
+  if(!c.main.bad)R.push({c:[g+'Differenz der Zählerstände'+(r.dk<0?' (Gutschrift)':''),'Hauptzähler minus Summe der Garagenzähler, umgelegt '+(s.diff==='equal'?'gleichmäßig':'nach Verbrauch'),nf(r.dk)+' kWh',pr,eur(r.dc)]});
+  r.fees.filter(f=>f.vat).forEach(f=>R.push({c:[g+f.n+vt,'Pauschale','1',eur(f.a),eur(f.a)]}));
+  if(m)R.push({k:'t',c:['Summe Garage '+r.g.no+(s.vatOn?' netto':''),'','','',eur(r.net)]})});
+ d.dfees.filter(f=>f.vat).forEach(f=>R.push({c:[f.n+vt,'Pauschale pro Nutzer','1',eur(f.a),eur(f.a)]}));
+ R.push({k:'t',c:[s.vatOn?'Zwischensumme netto':s.incl?'Zwischensumme Stromkosten inkl. '+nf(s.vat,0)+' % MwSt':'Zwischensumme','','','',eur(d.net)]});
+ if(s.vatOn)R.push({c:[nf(s.vat,0)+' % MwSt','auf '+eur(d.net),'','',eur(d.vat)]});
+ const nf_=[...d.rows.flatMap(r=>r.fees.filter(f=>!f.vat).map(f=>({...f,n:f.n+(m?' (Garage '+r.g.no+')':'')}))),...d.dfees.filter(f=>!f.vat)];
+ nf_.forEach(f=>R.push({c:[f.n,'Pauschale, ohne MwSt','1',eur(f.a),eur(f.a)]}));
+ R.push({k:'g',c:['Gesamtbetrag','','','',eur(d.gross)]});return R}
+function drawSheet(doc,o){
+ const L=LF(),ml=15,mr=282,W=mr-ml,c=o.c,d=o.d,s=c.s;let yy=18;
+ doc.addPage('a4','landscape');
+ const brk=h=>{if(yy+h>186){pdfFrame(doc,L,true);doc.addPage('a4','landscape');yy=18}};
+ doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Abrechnung im Einzelnen',ml,yy);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(sndr(L).name,mr,yy,{align:'right'});doc.setTextColor(0);yy+=6.5;
+ doc.setFontSize(10);doc.text(['Zeitraum '+fd(S.period.from)+' – '+fd(S.period.to),(d.p?pl(d.p):'ohne Nutzer'),'Garage '+d.rows.map(r=>r.g.no).join(', ')].join('   ·   '),ml,yy);yy+=9;
+ const table=(title,cols,rows)=>{brk(16);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(title,ml,yy);yy+=4.5;
+  const head=()=>{doc.setFillColor(232,231,225);doc.rect(ml,yy-3.6,W,6,'F');doc.setFontSize(8.5);doc.setFont('helvetica','bold');let cx=ml;cols.forEach(([n,w,al])=>{doc.text(n,al==='r'?cx+w-2:cx+2,yy+0.6,{align:al==='r'?'right':'left'});cx+=w});yy+=6.5;doc.setFont('helvetica','normal')};head();
+  rows.forEach(r=>{doc.setFontSize(9.5);const cells=r.c.map((v,i)=>r.k==='h'&&i===0?[String(v)]:doc.splitTextToSize(String(v??''),cols[i]?cols[i][1]-4:W)),h=Math.max(...cells.map(x=>x.length))*4.3+1.6;
+   if(yy+h>186){brk(h+10);head()}
+   if(r.k==='h'){doc.setFont('helvetica','bold');doc.text(cells[0],ml+2,yy+0.4);doc.setFont('helvetica','normal');yy+=h;return}
+   if(r.k==='t'||r.k==='g'){doc.setDrawColor(r.k==='g'?30:120);doc.setLineWidth(r.k==='g'?0.5:0.25);doc.line(ml,yy-3.4,mr,yy-3.4);doc.setFont('helvetica','bold')}
+   if(r.k==='g'){doc.setFontSize(11)}
+   let cx=ml;cells.forEach((v,i)=>{const [_,w,al]=cols[i];doc.text(v,al==='r'?cx+w-2:cx+2,yy+0.4,{align:al==='r'?'right':'left'});cx+=w});
+   doc.setFont('helvetica','normal');doc.setDrawColor(220);doc.setLineWidth(0.15);yy+=h;if(!r.k)doc.line(ml,yy-3.6,mr,yy-3.6)});yy+=5};
+ const mr_=d.rows.flatMap(r=>r.rs.map(q=>({c:['Garage '+r.g.no,q.m.nr||'–',fd(q.a.d)+(q.a.est?' (geschätzt)':''),nf(q.a.v)+' kWh',fd(q.b.d)+(q.b.est?' (geschätzt)':''),nf(q.b.v)+' kWh',nf(q.kwh)+' kWh']})));
+ table('Zählerstände',[['Garage',35],['Zähler',40],['Anfangsstand am',38],['Anfangsstand',40,'r'],['Endstand am',38],['Endstand',40,'r'],['Verbrauch',W-231,'r']],mr_);
+ table('Kosten',[['Position',92],['Berechnungsgrundlage',92],['Menge',24,'r'],['Einzelpreis',30,'r'],['Betrag',W-238,'r']],costRows(o));
+ const notes=[];if(s.incl)notes.push('Alle Strompreise sind Bruttopreise inklusive '+nf(s.vat,0)+' % MwSt des Energieversorgers und werden ohne Aufschlag weitergegeben.');
+ if(s.tn)notes.push('Preise laut Tarif „'+s.tn+'“, gültig ab '+fd(s.tf)+'.');
+ if(s.showShare!==false&&!c.main.bad&&c.sum>0)notes.push('Zur Information: Verbrauch Hauptzähler '+nf(c.main.kwh)+' kWh (inklusive Verluste), Summe aller Garagenzähler '+nf(c.sum)+' kWh, Ihr Verbrauch '+nf(d.kwh)+' kWh, Ihr Anteil '+nf(d.kwh/c.sum*100,1)+' %.');
+ doc.setFontSize(8.5);doc.setTextColor(70);notes.forEach(n=>{const ls=doc.splitTextToSize(n,W);brk(ls.length*4);doc.text(ls,ml,yy);yy+=ls.length*4+1});doc.setTextColor(0);
+ pdfFrame(doc,L,true)}
+function numberPages(doc,p0){const n=doc.getNumberOfPages(),m=n-p0+1;if(m<2)return;for(let i=p0;i<=n;i++){doc.setPage(i);const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();doc.setFontSize(8);doc.setTextColor(110);doc.text('Seite '+(i-p0+1)+' von '+m,W-(W>250?15:20),H-21,{align:'right'});doc.setTextColor(0)}}
+function buildPdf(kind,key,doc0){
  const J=window.jspdf&&window.jspdf.jsPDF;if(!J){st('PDF-Bibliothek nicht geladen');return null}
- const c=calc(),d=c.docs.find(x=>x.key===mdl);if(!d||d.bad)return null;
- const x=stmtMeta(d,c),doc=new J({unit:'mm',format:'a4'}),ml=18,mr=192;let y=22;
- const need=h=>{if(y+h>282){doc.addPage();y=20}};
- doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(x.title,ml,y);y+=8;
- doc.setFontSize(11);doc.text(x.sub,ml,y);y+=5.5;
- doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(x.date,ml,y);doc.setTextColor(0);y+=9;
- [...x.addr,...(x.gar?[x.gar]:[])].forEach(s=>{doc.text(s,ml,y);y+=5.5});y+=5;
- x.rows.forEach(r=>{
-  if(r.k==='h'){need(12);y+=3;doc.setFont('helvetica','bold');doc.text(r.a,ml,y);y+=6;doc.setFont('helvetica','normal');return}
-  const ls=doc.splitTextToSize(r.a,mr-ml-40);need(ls.length*5+4);
-  if(r.k==='t'){doc.setFont('helvetica','bold');doc.setDrawColor(60);doc.line(ml,y-4.3,mr,y-4.3)}
-  if(r.k==='i')doc.setTextColor(90);
-  doc.text(ls,ml,y);doc.text(r.b,mr,y,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(0);y+=ls.length*5+1.8});
- y+=6;
- x.foot.forEach(f=>{const ls=doc.splitTextToSize(f,mr-ml);need(ls.length*5+3);doc.text(ls,ml,y);y+=ls.length*5+3});
+ kind=kind||mkind;key=key||mdl;const o=getDoc(kind,key);if(!o)return null;
+ o.x=metaOf(o);o.t=ltxt(kind,o.x.P);const d=o.d,x=o.x,P=x.P,ref=fill(S.s.ref,P)+(/\{/.test(S.s.ref)?'':' '+(d.p?pl(d.p):''));
+ const bank=(S.s.bank||'').split('\n').filter(Boolean).join(', ');
+ o.info=[['Nutzer-Nr.',d.p?d.p.no||'':''],['Garage',d.rows.map(r=>r.g.no).join(', ')],...(kind!=='abl'?[['Zeitraum',fd(S.period.from)+' – '+fd(S.period.to)]]:[])];
+ if(kind==='abr')o.box=[['Abrechnungszeitraum',fd(S.period.from)+' – '+fd(S.period.to)],['Ihr Verbrauch',nf(d.kwh)+' kWh'],['Rechnungsbetrag',eur(d.gross),1],['Zahlbar bis',fd(x.due),1],...(bank?[['Bankverbindung',bank]]:[]),['Verwendungszweck',ref]];
+ else if(kind==='rem'||kind==='dun'){const pr=S.pay[S.period.from+'|'+S.period.to+'|'+d.key]||{};o.box=[['Abrechnung','Zeitraum '+fd(S.period.from)+' – '+fd(S.period.to)+(pr.inv?', vom '+fd(pr.inv):'')],['Rechnungsbetrag',eur(d.gross)],...(x.amt>d.gross?[['Mahngebühr',eur(r2(x.amt-d.gross))]]:[]),['Offener Betrag',eur(x.amt),1],['Zahlbar bis',fd(x.due),1],...(bank?[['Bankverbindung',bank]]:[]),['Verwendungszweck',ref]]}
+ else o.box=null;
+ if(kind==='abr'&&S.s.note)o.t.outro+='\n\n'+fill(S.s.note,P);
+ const doc=doc0||new J({unit:'mm',format:'a4'});if(doc0&&doc0.__used)doc.addPage('a4','portrait');doc.__used=true;
+ const p0=doc.getNumberOfPages();drawLetter(doc,o);if(kind==='abr')drawSheet(doc,o);numberPages(doc,p0);
  const nm=(d.p?pl(d.p):'Garage '+d.rows.map(r=>r.g.no).join(' ')).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'Nutzer';
- const fn=({abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'})[mkind]+'-'+nm+'-'+S.period.to.slice(0,4)+'.pdf';
- return{fn,blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'})}
+ const fn=({abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung',abl:'Ableseanschreiben'})[kind]+'-'+nm+'-'+(kind==='abl'?S.abl.year:S.period.to.slice(0,4))+'.pdf';
+ return{fn,doc,blob:doc0?null:new Blob([doc.output('arraybuffer')],{type:'application/pdf'})}
 }
 // ---- Ablage und Mailversand über den Server der App ----
 let ctab='preis',med='',mpv='',dfy='',dfk='',dfp='',dfm='',CFG={mail:false,from:'',bcc:true,ablage:''},DOCS=[],cmp=false,sending=false,draft={to:'',subj:'',body:''};
-const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung'};
+const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung',abl:'Ableseanschreiben'};
 async function loadCfg(){try{const r=await fetch('api/config',{cache:'no-store'});if(r.ok)CFG=await r.json()}catch(_){}}
 async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc')render()}}catch(_){}}
-async function docPayload(r){
- const c=calc(),d=c.docs.find(x=>x.key===mdl),x=stmtMeta(d,c),u8=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
- return{fn:r.fn,year:S.period.to.slice(0,4),pdf:btoa(s),meta:{kind:mkind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:S.period.from+'|'+S.period.to}}}
+async function docPayload(r,kind,key){
+ kind=kind||mkind;key=key||mdl;const o=getDoc(kind,key),d=o.d,x=metaOf(o),u8=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+ return{fn:r.fn,year:kind==='abl'?String(S.abl.year):S.period.to.slice(0,4),pdf:btoa(s),meta:{kind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:kind==='abl'?'':S.period.from+'|'+S.period.to}}}
 async function post(u,obj){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});let j={};try{j=await r.json()}catch(_){}if(!r.ok){const e=new Error(j.error||('Fehler '+r.status));e.doc=j.doc;throw e}return j}
 async function mkPdf(){
  const r=buildPdf();if(!r)return;st('Lege PDF ab …');let msg;
@@ -428,6 +525,34 @@ async function sendMail(){
  catch(e){msg=e.message+(e.doc?' Das PDF wurde trotzdem abgelegt.':'')}
  sending=false;await loadDocs();render();st(msg)
 }
+const ablPeople=()=>S.people.filter(p=>S.garages.some(g=>g.pid===p.id));
+let ablArm=0;
+async function ablAll(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J){st('PDF-Bibliothek nicht geladen');return}
+ const pp=ablPeople(),doc=new J({unit:'mm',format:'a4'});let ok=0,fail=0;st('Erstelle Anschreiben …');
+ for(const p of pp){const key='abl:'+p.id,r=buildPdf('abl',key);if(!r)continue;buildPdf('abl',key,doc);
+  try{await post('api/docs',await docPayload(r,'abl',key));markSent('abl',key);ok++}catch(_){fail++}}
+ await dl('Ableseanschreiben-'+S.abl.year+'-alle.pdf',new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),'application/pdf');
+ await loadDocs();render();st(pp.length+' Anschreiben als eine Datei zum Drucken heruntergeladen. '+(fail?fail+' konnten nicht abgelegt werden.':'Alle einzeln abgelegt.'))}
+async function ablMail(){
+ const pp=ablPeople().filter(p=>p.mail);let ok=0,err=[];sending=true;
+ for(const [i,p] of pp.entries()){st('Sende '+(i+1)+' von '+pp.length+' …');const key='abl:'+p.id,m=mailParts('abl',key),r=buildPdf('abl',key);if(!m||!r)continue;
+  try{await post('api/mail',{to:m.to,subj:m.subj,body:m.body,doc:await docPayload(r,'abl',key)});markSent('abl',key);ok++}catch(e){err.push(pl(p)+': '+e.message)}}
+ sending=false;await loadDocs();render();st(ok+' von '+pp.length+' E-Mails gesendet.'+(err.length?' Fehler: '+err.join('; '):''))}
+function ablHtml(){
+ const A=S.abl,pp=ablPeople(),nM=pp.filter(p=>p.mail).length;
+ return`<section class="np"><h2>Ablesung ankündigen</h2><div class="g">
+ <label>Für Abrechnungsjahr<input data-k="abl.year" data-t="n" inputmode="numeric" value="${esc(A.year)}"></label>
+ <label>Ablesetermin${dinp('abl.date',A.date,'Ablesetermin')}</label>
+ <label>Von (Uhrzeit)${inp('abl.from',A.from,{ph:'10:00'})}</label>
+ <label>Bis (Uhrzeit)${inp('abl.to',A.to,{ph:'10:30'})}</label>
+ <label>Ort${inp('abl.place',A.place)}</label>
+ <label>Rückmeldung bis${dinp('abl.due',A.due,'Rückmeldung bis')}</label></div>
+ ${A.date?'':'<p class="warn">Bitte zuerst den Ablesetermin eintragen.</p>'}
+ <div class="tw"><table><tr><th>Nutzer</th><th>Garage</th><th>E-Mail</th><th>Angeschrieben</th><th></th></tr>${pp.map(p=>`<tr><td>${esc(pl(p))}</td><td>${esc(S.garages.filter(g=>g.pid===p.id).map(g=>g.no).join(', '))}</td><td>${p.mail?esc(p.mail):'<span class="mut">keine, bitte ausdrucken</span>'}</td><td>${S.ablSent&&S.ablSent[p.id]?fd(S.ablSent[p.id]):'–'}</td><td><button class="l" data-a="open" data-kind="abl" data-v="abl:${esc(p.id)}">Anschreiben</button></td></tr>`).join('')}</table></div>
+ <div class="acts" style="margin-top:10px"><button class="b" data-a="ablAll" ${A.date&&pp.length?'':'disabled'}>Alle als ein PDF zum Drucken</button><button class="${ablArm?'b warnb':'b'}" data-a="ablMail" ${A.date&&nM&&CFG.mail?'':'disabled'}>${ablArm?'Wirklich an '+nM+' Nutzer senden?':'An alle mit E-Mail senden ('+nM+')'}</button></div>
+ ${CFG.mail?'':'<p class="mut">Für den Versand per E-Mail muss der Mailversand eingerichtet sein.</p>'}
+ ${info('Was passiert bei den beiden Knöpfen?','„Alle als ein PDF zum Drucken“ legt jedes Anschreiben einzeln ab und lädt alle zusammen als eine Datei herunter. „An alle mit E-Mail senden“ schickt jedem Nutzer mit hinterlegter Adresse das Anschreiben als PDF, mit dem Text der E-Mail-Vorlage „Ableseanschreiben“. Den Brieftext änderst du unter Einstellungen → Briefe.')}</section>`}
 function docsHtml(d){
  const L=DOCS.filter(x=>(d.p&&x.pid===d.p.id)||(!d.p&&x.key===d.key)).sort((a,b)=>a.time<b.time?1:-1).slice(0,12);
  return`<div class="dls"><div class="lbl">Verlauf${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><div><b>${esc(KN[x.kind]||'Dokument')}</b> · ${fd(x.time.slice(0,10))}<div class="mut">${x.period?esc(x.period.split('|').map(fd).join(' – '))+' · ':''}${x.amt!=null?eur(x.amt)+' · ':''}${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</div></div><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente.</div>'}</div>`}
@@ -437,8 +562,8 @@ function composeHtml(){
 function mailParts(kind,key){
  const om=mkind;mkind=kind||mkind;key=key||mdl;try{return mailParts0(key)}finally{mkind=om}}
 function mailParts0(key){
- const c=calc(),d=c.docs.find(x=>x.key===key);if(!d||d.bad)return null;
- const x=stmtMeta(d,c),p=d.p,to=p&&p.mail?p.mail.trim():'',P=phMap(d,c,x.due,x.amt),T=(S.s.mail&&S.s.mail[mkind])||{},D=MAILDEF[mkind];
+ const o=getDoc(mkind,key);if(!o)return null;const d=o.d;
+ const x=metaOf(o),p=d.p,to=p&&p.mail?p.mail.trim():'',P=x.P,T=(S.s.mail&&S.s.mail[mkind])||{},D=MAILDEF[mkind];
  const subj=fill((T.subj||'').trim()||D.subj,P).replace(/\s+/g,' ').trim();
  const body=fill((T.body||'').trim()?T.body:D.body,P).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  return{to,subj,body}
@@ -501,20 +626,14 @@ function vAbr(){
   <td><div class="acts"><button class="b" data-a="open" data-kind="abr" data-v="${esc(d.key)}" title="Abrechnung erstellen">Abrechnung</button>${p.st!=='bezahlt'&&p.due?`<button class="${p.due<today()?'b':'l'}" data-a="open" data-kind="${p.lvl?'dun':'rem'}" data-v="${esc(d.key)}" title="${p.lvl?'Mahnung erstellen':'Zahlungserinnerung erstellen'}">${p.lvl?'Mahnung':'Erinnerung'}</button>`:''}${p.lvl?`<span class="mut" title="gesendet">${p.lvl>1?'Mahnung':'Erinnerung'} ✓</span>`:''}</div></td></tr>`});
  h+=`<tr><td colspan="${nc-3}"><b>Summe aller Abrechnungen</b></td><td class="r"><b>${eur(tot)}</b></td><td colspan="4"></td></tr>
  <tr><td colspan="${nc-3}">davon noch offen</td><td class="r ${open?'warn':''}">${eur(open)}</td><td colspan="4"></td></tr></table></div></section>`;
- const md=mdl&&c.docs.find(x=>x.key===mdl&&!x.bad);
- if(md){const p=ps(md),x=stmtMeta(md,c),sd=mkind==='abr'?p.sent:p.rdate;
-  h+=`<div class="mdl" role="dialog" aria-modal="true" aria-label="${KN[mkind]}"><div class="mbox wide"><div class="mgrid${cmp?' cmpw':''}"><div class="mcol mside">
-  <div class="ovh"><h2>${KN[mkind]}</h2><button class="l" data-a="closeM" aria-label="Schließen" title="Schließen">✕</button></div>
-  <div class="mut">${esc(md.p?pl(md.p):'ohne Nutzer')} · Garage ${esc(md.rows.map(r=>r.g.no).join(', '))}</div>
-  <div class="kv"><span>Betrag</span><b>${eur(x.amt)}</b><span>Fällig am</span><b>${fd(x.due)}</b><span>Status</span><b>${p.st==='bezahlt'?'bezahlt'+(p.d?' am '+fd(p.d):''):'offen'}</b>${sd?`<span>Zuletzt erstellt</span><b>${fd(sd)}</b>`:''}</div>
-  ${cmp?composeHtml():`<div class="mact"><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose">Per E-Mail senden</button>${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet (Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration). <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}</div>`}
-  <p class="mut" id="mmsg"></p>${docsHtml(md)}</div><div class="mcol">${stmtHtml(md,c)}</div></div></div></div>`}
  return h
 }
 
 function updLast(){const m=$('#rm');if(!m)return;const l=last(m.value);$('#rl').textContent=l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d):'Für diesen Zähler gibt es noch keinen Stand.'}
 
 function vRd(){
+ return ablHtml()+vRd0()}
+function vRd0(){
  const ms=[...S.meters].sort((a,b)=>(a.out?1:0)-(b.out?1:0)||(a.g==='main'?-1:b.g==='main'?1:ml(a).localeCompare(ml(b))));
  const opt=sel=>ms.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
  let h=`<section class="np"><h2>Zählerstand erfassen</h2><div class="g">
@@ -547,7 +666,7 @@ function vSt(){
  return h+`</table></div><button class="b" data-a="addG">Garage hinzufügen</button></section>`
 }
 
-const CT=[['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['mail','E-Mail'],['daten','Daten']];
+const CT=[['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['brief','Briefe'],['mail','E-Mail'],['daten','Daten']];
 const info=(q,a)=>`<details class="inf"><summary>ⓘ ${q}</summary><p class="mut">${a}</p></details>`;
 function vCfg(){
  if(!CT.some(x=>x[0]===ctab))ctab='preis';
@@ -585,28 +704,56 @@ function vCfg(){
  <label>Bankverbindung (wird auf jeder Abrechnung gedruckt)<textarea data-k="s.bank" rows="3">${esc(s.bank)}</textarea></label>
  <label>Zahlungshinweis (Verwendungszweck)${inp('s.ref',s.ref)}</label>
  <label>Hinweistext am Ende<textarea data-k="s.note" rows="3">${esc(s.note)}</textarea></label>
- <label>Text der Zahlungserinnerung (leer = Standardtext)<textarea data-k="s.remText" rows="3" placeholder="Zu der oben genannten Abrechnung konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.">${esc(s.remText)}</textarea></label>
- <label>Text der Mahnung (leer = Standardtext)<textarea data-k="s.dunText" rows="3" placeholder="Trotz unserer früheren Zahlungserinnerung konnten wir bis heute keinen Zahlungseingang feststellen. Bitte überweisen Sie den offenen Betrag von {Betrag} bis zum {Fällig}.">${esc(s.dunText)}</textarea></label>
+
  <div class="phs"><span class="lbl">Platzhalter: erst ins Textfeld klicken, dann hier anklicken. Sie werden pro Nutzer ersetzt.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div>
- ${info('Wofür sind diese Texte?','Bankverbindung, Verwendungszweck und Hinweistext stehen auf jeder Abrechnung im PDF. Die beiden letzten Texte stehen auf Zahlungserinnerung und Mahnung im PDF. Die Texte der E-Mails selbst stellst du unter „E-Mail“ ein.')}</section>`,
+ ${info('Wofür sind diese Texte?','Bankverbindung, Verwendungszweck und Hinweistext stehen auf jeder Abrechnung im PDF. Die Brieftexte stellst du unter „Briefe“ ein, die Texte der E-Mails unter „E-Mail“.')}</section>`,
+ brief:()=>{const L=LF(),li=(k,n,o)=>`<label>${n}${inp('s.letter.'+k,L[k]||'',o||{})}</label>`;return`<section><h2>Briefe</h2>${!L.name?'<p class="warn">Bitte Absender eintragen, er steht im Briefkopf und in der Rücksendeangabe.</p>':''}<div class="g f1">
+ <label>Briefform nach DIN 5008<select data-k="s.letter.form"><option value="B" ${L.form!=='A'?'selected':''}>Form B – Briefkopf 45 mm (üblich)</option><option value="A" ${L.form==='A'?'selected':''}>Form A – Briefkopf 27 mm</option></select></label>
+ ${li('greet','Grußformel')}${li('name','Absender: Name')}${li('street','Absender: Straße und Hausnummer')}${li('zip','Absender: PLZ')}${li('city','Absender: Ort')}${li('tel','Absender: Telefon')}${li('mail','Absender: E-Mail')}
+ <label>Rückmeldeabschnitt auf dem Ableseanschreiben<select data-k="s.letter.slip" data-t="b"><option value="1" ${L.slip!==false?'selected':''}>Ja</option><option value="0" ${L.slip===false?'selected':''}>Nein</option></select></label></div>
+ <div class="mcards">${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung'],['abl','Ableseanschreiben']].map(([k,n])=>{const T=(S.s.ltpl&&S.s.ltpl[k])||LTPL[k],f=(T.intro||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^\{Anrede\}/.test(x))[0]||'';return`<div class="mcard"><span class="lbl">${n}</span><b>${esc(T.subj||'')}</b><p class="mut">${esc(f.length>150?f.slice(0,150)+' …':f)}</p><div class="acts"><button class="b" data-a="med" data-v="b:${k}">Bearbeiten</button><button class="l" data-a="ltplDef" data-v="${k}">Standardtext</button></div></div>`}).join('')}</div>
+ ${info('Wie sind die Briefe aufgebaut?','Alle Briefe folgen DIN 5008: Briefkopf mit Absender, Anschriftfeld für Fensterumschläge (DIN lang) mit Rücksendeangabe, Informationsblock rechts mit Nutzer-Nr., Garage und Datum, Betreff, Falz- und Lochmarken am linken Rand und eine Fußzeile mit Absender, Bankverbindung und Kontakt. Die Abrechnung besteht aus dem Anschreiben mit Zahlungsaufforderung im Hochformat und einer Seite „Abrechnung im Einzelnen“ im Querformat. Für jeden Brief stellst du Betreff, Einleitung und Schluss mit Platzhaltern ein, Tabelle und Zahlungsangaben setzt die App selbst ein.')}</section>`},
  mail:()=>`<section><h2>E-Mail</h2><p class="${CFG.mail?'mut':'warn'}">${CFG.mail?'Mailversand eingerichtet, Absender: '+esc(CFG.from)+(CFG.bcc?', Kopie an dich.':'.'):'Mailversand noch nicht eingerichtet. Zugangsdaten unter Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration eintragen.'}</p>
  <label>Signatur (Name, Telefon, E-Mail …)<textarea data-k="s.sign" rows="3" placeholder="Max Mustermann&#10;Verwaltung Garagenkomplex&#10;Telefon 0123 456789">${esc(s.sign)}</textarea></label>
- <div class="mcards">${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung']].map(([k,n])=>{const T=(s.mail&&s.mail[k])||{},f=(T.body||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^\{Anrede\}/.test(x))[0]||'';return`<div class="mcard"><span class="lbl">${n}</span><b>${esc(T.subj||'')}</b><p class="mut">${esc(f.length>150?f.slice(0,150)+' …':f)}</p><div class="acts"><button class="b" data-a="med" data-v="${k}">Bearbeiten</button><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button></div></div>`}).join('')}</div>
+ <div class="mcards">${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung'],['abl','Ableseanschreiben']].map(([k,n])=>{const T=(s.mail&&s.mail[k])||MAILDEF[k],f=(T.body||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^\{Anrede\}/.test(x))[0]||'';return`<div class="mcard"><span class="lbl">${n}</span><b>${esc(T.subj||'')}</b><p class="mut">${esc(f.length>150?f.slice(0,150)+' …':f)}</p><div class="acts"><button class="b" data-a="med" data-v="m:${k}">Bearbeiten</button><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button></div></div>`}).join('')}</div>
  ${info('Wie funktionieren die Platzhalter?','Platzhalter in geschweiften Klammern setzt die App pro Nutzer ein. {Anrede} wird zu „Guten Tag Vorname Nachname“, wer lieber duzt, schreibt stattdessen „Hallo {Vorname}“. Im Bearbeiten-Fenster siehst du rechts sofort, wie die Mail für einen ausgewählten Nutzer aussieht.')}</section>`,
  daten:()=>`<section><h2>Daten</h2><div class="kv"><span>Speicherort</span><b>Home-Assistant-Server (in den HA-Backups enthalten)</b><span>Tägliche Kopien</span><b>die letzten 60 Tage, im Datenordner der App</b><span>Dokumente</span><b>share/${esc(CFG.ablage||'garagenstrom/Dokumente')}/Jahr</b></div>
  <h3>Datensicherung</h3><p class="mut">Die Sicherung enthält Nutzer, Garagen, Zähler, Zählerstände, Zahlungsstatus und Einstellungen.</p><button class="b" data-a="exp">Alle Daten als JSON exportieren</button><p class="mut" id="bkmsg"></p><div id="bk"></div><label style="margin-top:14px">Sicherung wiederherstellen (ersetzt alle aktuellen Daten)<input type="file" id="rst" accept=".json"></label><label>Oder Sicherungstext einfügen<textarea id="rstt" rows="3"></textarea></label><button class="b" data-a="rstT">Aus Text wiederherstellen</button></section>`};
  return`<div class="cfgw"><div><select id="cts" aria-label="Bereich der Einstellungen">${CT.map(([k,n])=>`<option value="${k}" ${k===ctab?'selected':''}>${n}</option>`).join('')}</select><nav class="sub" aria-label="Bereiche der Einstellungen">${CT.map(([k,n])=>`<button data-a="ctab" data-v="${k}" aria-pressed="${k===ctab}">${n}</button>`).join('')}</nav></div><div class="cfgc">${sec[ctab]()}</div></div>${med?medHtml():''}`
 }
 function medHtml(){
- const k=med,T=(S.s.mail&&S.s.mail[k])||{},ds=calc().docs.filter(d=>!d.bad);
+ const [ty,k]=med.split(':'),isB=ty==='b',src=isB?'ltpl':'mail',DEF=isB?LTPL:MAILDEF;S.s[src]=S.s[src]||{};if(!S.s[src][k])S.s[src][k]={...DEF[k]};const T=S.s[src][k];
+ const ds=k==='abl'?ablPeople().map(p=>({key:'abl:'+p.id,n:pl(p)+' · '+S.garages.filter(g=>g.pid===p.id).map(g=>g.no).join(', ')})):calc().docs.filter(d=>!d.bad).map(d=>({key:d.key,n:(d.p?pl(d.p):'ohne Nutzer')+' · '+d.rows.map(r=>r.g.no).join(', ')}));
  if(!mpv||!ds.some(d=>d.key===mpv))mpv=ds[0]?ds[0].key:'';
- return`<div class="mdl" role="dialog" aria-modal="true" aria-label="E-Mail-Vorlage ${KN[k]}"><div class="mbox wide medit"><div class="ovh"><h2>E-Mail-Vorlage: ${KN[k]}</h2><div class="acts"><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button><button class="b" data-a="medX">Fertig</button></div></div>
- <div class="mgrid"><div class="mcol"><label>Betreff${inp('s.mail.'+k+'.subj',T.subj||'')}</label><label>Text<textarea data-k="s.mail.${k}.body" rows="18">${esc(T.body||'')}</textarea></label><div class="phs"><span class="lbl">Platzhalter: erst in Betreff oder Text klicken, dann hier anklicken. Sie werden pro Nutzer ersetzt.</span><div>${PHS.map(k=>`<button type="button" class="chip" data-a="ph" data-v="{${k}}">{${k}}</button>`).join('')}</div></div></div>
- <div class="mcol"><label>Vorschau für<select id="mpv">${ds.map(d=>`<option value="${esc(d.key)}" ${d.key===mpv?'selected':''}>${esc((d.p?pl(d.p):'ohne Nutzer')+' · '+d.rows.map(r=>r.g.no).join(', '))}</option>`).join('')}</select></label><div id="mprev">${prevHtml()}</div></div></div></div></div>`}
+ const chips=`<div class="phs"><span class="lbl">Platzhalter: erst in ein Textfeld klicken, dann hier anklicken.</span><div>${PHS.map(q=>`<button type="button" class="chip" data-a="ph" data-v="{${q}}">{${q}}</button>`).join('')}</div></div>`;
+ const fields=isB?`<label>Betreff${inp('s.ltpl.'+k+'.subj',T.subj||'')}</label><label>Einleitung (vor ${k==='abl'?'dem Schluss':'den Zahlungsangaben'})<textarea data-k="s.ltpl.${k}.intro" rows="9">${esc(T.intro||'')}</textarea></label><label>Schluss (vor der Grußformel)<textarea data-k="s.ltpl.${k}.outro" rows="7">${esc(T.outro||'')}</textarea></label>`
+  :`<label>Betreff${inp('s.mail.'+k+'.subj',T.subj||'')}</label><label>Text<textarea data-k="s.mail.${k}.body" rows="18">${esc(T.body||'')}</textarea></label>`;
+ return`<div class="mdl" role="dialog" aria-modal="true" aria-label="${isB?'Briefvorlage':'E-Mail-Vorlage'} ${KN[k]}"><div class="mbox wide medit"><div class="ovh"><h2>${isB?'Briefvorlage':'E-Mail-Vorlage'}: ${KN[k]}</h2><div class="acts">${isB?'<button class="l" data-a="prevPdf">PDF-Vorschau</button>':''}<button class="l" data-a="${isB?'ltplDef':'mailDef'}" data-v="${k}">Standardtext</button><button class="b" data-a="medX">Fertig</button></div></div>
+ <div class="mgrid"><div class="mcol">${fields}${chips}</div>
+ <div class="mcol"><label>Vorschau für<select id="mpv">${ds.map(d=>`<option value="${esc(d.key)}" ${d.key===mpv?'selected':''}>${esc(d.n)}</option>`).join('')}</select></label><div id="mprev">${prevHtml()}</div></div></div></div></div>`}
 function prevHtml(){
  if(!mpv)return'<p class="mut">Für die Vorschau wird im gewählten Abrechnungszeitraum eine fertige Abrechnung gebraucht.</p>';
- const m=mailParts(med,mpv);return m?`<div class="mvw"><span class="mut">An: ${esc(m.to||'(keine E-Mail-Adresse hinterlegt)')}</span>\n<b>${esc(m.subj)}</b>\n\n${esc(m.body)}</div>`:''}
-
+ const [ty,k]=med.split(':');
+ if(ty==='b'){const o=getDoc(k,mpv);if(!o)return'';const x=metaOf(o),tx=ltxt(k,x.P),L=LF();
+  return`<div class="mvw"><b>${esc(tx.subj)}</b>\n\n${esc(tx.intro)}\n\n<span class="mut">[${k==='abl'?'Termin und Ort stehen im Text oben':k==='abr'?'Kasten mit Zeitraum, Verbrauch, Betrag, Fälligkeit, Bankverbindung und Verwendungszweck':'Kasten mit offenem Betrag, Fälligkeit, Bankverbindung und Verwendungszweck'}]</span>\n\n${esc(tx.outro)}\n\n${esc(L.greet)}\n\n${esc(sndr(L).name)}${k==='abr'?'\n\n<span class="mut">[Seite 2 im Querformat: Abrechnung im Einzelnen]</span>':k==='abl'&&L.slip!==false?'\n\n<span class="mut">[Rückmeldeabschnitt zum Abtrennen]</span>':''}</div>`}
+ const m=mailParts(k,mpv);return m?`<div class="mvw"><span class="mut">An: ${esc(m.to||'(keine E-Mail-Adresse hinterlegt)')}</span>\n<b>${esc(m.subj)}</b>\n\n${esc(m.body)}</div>`:''}
+let pdfC={k:'',u:''};
+const pdfInline=(()=>{try{return !!navigator.pdfViewerEnabled&&!/iPad|iPhone|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(_){return false}})();
+function pdfUrl(){
+ const k=mkind+'|'+mdl+'|'+today()+'|'+JSON.stringify([S.s,S.abl,S.pay,S.people,S.garages,S.meters])+S.readings.length+'|'+S.upd;
+ if(pdfC.k===k)return pdfC.u;const r=window.jspdf?buildPdf():null;if(!r)return'';if(pdfC.u)URL.revokeObjectURL(pdfC.u);pdfC={k,u:URL.createObjectURL(r.blob)};return pdfC.u}
+function letterPreview(o){const x=metaOf(o),t=ltxt(o.kind,x.P),L=LF();
+ return`<article class="stmt"><p><b>${esc(t.subj)}</b></p><p style="white-space:pre-line">${esc(t.intro)}</p>${x.rows&&x.rows.length?`<table>${x.rows.map(r=>r.k==='h'?`<tr><td colspan="2"><b>${esc(r.a)}</b></td></tr>`:`<tr class="${r.k==='t'?'tot':r.k==='i'?'mut':''}"><td>${esc(r.a)}</td><td class="r">${esc(r.b)}</td></tr>`).join('')}</table>`:''}<p style="white-space:pre-line">${esc(t.outro)}</p><p>${esc(L.greet)}<br><br>${esc(sndr(L).name)}</p></article>`}
+function modalHtml(){
+ if(!mdl)return'';const o=getDoc();if(!o)return'';const md=o.d,ab=o.kind==='abl',x=metaOf(o);
+ const p=ab?{}:(S.pay[S.period.from+'|'+S.period.to+'|'+md.key]||{st:'offen'}),sd=ab?(S.ablSent||{})[md.p.id]:mkind==='abr'?p.sent:p.rdate,u=pdfUrl();
+ const kv=ab?`<span>Termin</span><b>${esc(x.P.ablesedatum||'noch nicht festgelegt')}</b><span>Zeit, Ort</span><b>${esc([x.P.ablesezeit,x.P.ableseort].filter(Boolean).join(', '))}</b>`:`<span>Betrag</span><b>${eur(x.amt)}</b><span>Fällig am</span><b>${fd(x.due)}</b><span>Status</span><b>${p.st==='bezahlt'?'bezahlt'+(p.d?' am '+fd(p.d):''):'offen'}</b>`;
+ return`<div class="mdl" role="dialog" aria-modal="true" aria-label="${KN[o.kind]}"><div class="mbox wide"><div class="mgrid${cmp?' cmpw':''}"><div class="mcol mside">
+  <div class="ovh"><h2>${KN[o.kind]}</h2><button class="l" data-a="closeM" aria-label="Schließen" title="Schließen">✕</button></div>
+  <div class="mut">${esc(md.p?pl(md.p):'ohne Nutzer')} · Garage ${esc(md.rows.map(r=>r.g.no).join(', '))}</div>
+  <div class="kv">${kv}${sd?`<span>Zuletzt erstellt</span><b>${fd(sd)}</b>`:''}</div>
+  ${cmp?composeHtml():`<div class="mact"><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose">Per E-Mail senden</button>${u?`<a class="l btnl" href="${u}" target="_blank" rel="noopener">PDF in neuem Fenster ansehen</a>`:''}${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet (Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration). <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}</div>`}
+  <p class="mut" id="mmsg"></p>${docsHtml(md)}</div><div class="mcol">${u&&pdfInline?`<iframe class="pdfv" src="${u}#view=FitH" title="Vorschau des PDF"></iframe>`:letterPreview(o)}</div></div></div></div>`}
 function vDoc(){
  const yo=x=>x.period?x.period.slice(11,15):x.time.slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  const L=DOCS.filter(x=>(!dfy||yo(x)===dfy)&&(!dfk||x.kind===dfk)&&(!dfp||x.pid===dfp)&&(!dfm||(dfm==='mail')===!!x.mail)).sort((a,b)=>a.time<b.time?1:-1);
@@ -621,7 +768,7 @@ function render(){
  bar();
  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
  if(!loaded)return;
- $('#v').innerHTML=({abr:vAbr,rd:vRd,mt:vMt,st:vSt,doc:vDoc,cfg:vCfg})[tab]();
+ $('#v').innerHTML=({abr:vAbr,rd:vRd,mt:vMt,st:vSt,doc:vDoc,cfg:vCfg})[tab]()+modalHtml();
  if(tab==='rd')updLast()
 }
 const MN=Array.from({length:12},(_,i)=>new Date(2000,i,1).toLocaleDateString('de-DE',{month:'long'}));
@@ -701,14 +848,14 @@ document.addEventListener('change',e=>{
  o[lk]=v;if(k==='year'||k==='pmode')syncP();save();
  if(isD&&tab==='mt'&&(!old||!v))render();
  if(tab==='abr')render();
- if(tab==='cfg')rerender()
+ if(tab==='cfg'||(tab==='rd'&&k.startsWith('abl.')))rerender()
 });
 function rerender(after){setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset&&a.dataset.k,s0=a&&a.selectionStart,s1=a&&a.selectionEnd;render();const n=k&&document.querySelector('[data-k="'+k+'"]');if(n){n.focus();try{if(s0!=null)n.setSelectionRange(s0,s1)}catch(_){}}if(after)after()},0)}
 
 let lastF=null;
 document.addEventListener('input',e=>{const t=e.target,k={mto:'to',msj:'subj',mbd:'body'}[t.id];if(k)draft[k]=t.value;
  if(med&&t.dataset&&t.dataset.k&&t.closest('.medit')){const ks=t.dataset.k.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();save()}});
-document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&/^s\.(ref|note|bank|remText|dunText|title|sign|mail\.\w+\.(subj|body))$/.test(t.dataset.k))lastF=t.dataset.k});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&/^s\.(ref|note|bank|title|sign|mail\.\w+\.(subj|body)|ltpl\.\w+\.(subj|intro|outro))$/.test(t.dataset.k))lastF=t.dataset.k});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-a="ph"]'))e.preventDefault()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!loaded)return;
@@ -725,13 +872,17 @@ document.addEventListener('click',e=>{
  if(a==='fromT'){const m2=gm('main'),e=effS(m2.bad?0:m2.kwh,true);if(!e.tn){st('Kein Tarif passt zum Abrechnungsjahr');return}S.s.price=e.price;S.s.base=e.base;if(e.mess!=null)S.s.mess=e.mess;save();render();st('Tarifwerte übernommen');return}
  if(a==='open'){
   mdl=b.dataset.v;mkind=b.dataset.kind||'abr';cmp=false;loadDocs();
-  const k=S.period.from+'|'+S.period.to+'|'+mdl;S.pay[k]=S.pay[k]||{st:'offen',d:''};
+  if(mkind!=='abl'){const k=S.period.from+'|'+S.period.to+'|'+mdl;S.pay[k]=S.pay[k]||{st:'offen',d:''}}
   render();return}
  if(a==='closeM'){if(sending)return;mdl='';cmp=false;render();return}
  if(a==='compose'){if(!CFG.mail){st('Der Mailversand ist noch nicht eingerichtet (Home Assistant → Apps → Garagenstrom → Konfiguration).');return}const m=mailParts();if(!m)return;draft={to:m.to,subj:m.subj,body:m.body};cmp=true;render();setTimeout(()=>{const e=$(draft.to?'#mbd':'#mto');if(e){e.focus();try{e.setSelectionRange(0,0)}catch(_){}e.scrollTop=0}},0);return}
  if(a==='cmpX'){cmp=false;render();return}
  if(a==='send'){if(!sending)sendMail();return}
  if(a==='pdf'){mkPdf();return}
+ if(a==='ablAll'){ablAll();return}
+ if(a==='ablMail'){if(sending)return;if(!ablArm){ablArm=1;render();setTimeout(()=>{if(ablArm){ablArm=0;render()}},5000);return}ablArm=0;ablMail();return}
+ if(a==='ltplDef'){const k=b.dataset.v;S.s.ltpl=S.s.ltpl||{};S.s.ltpl[k]={...LTPL[k]};save();render();st('Standardtext eingesetzt');return}
+ if(a==='prevPdf'){const [ty,k]=med.split(':'),r=buildPdf(k,mpv);if(r)window.open(URL.createObjectURL(r.blob),'_blank');return}
  if(a==='mail'){mailDoc();return}
  if(a==='exp'){exp();return}
  if(a==='fSave'){clearTimeout(tm);if(online||pend)writeAll();else sync(false);return}

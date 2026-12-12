@@ -49,3 +49,7 @@ Im Abrechnungsfenster siehst du außerdem alle Dokumente des Nutzers und kannst 
 
 Jede Mail geht zusätzlich als Blindkopie an dich, damit sie in deinem Postfach liegt
 (abschaltbar mit „Kopie an mich“).
+
+## Briefe und Ablesung
+
+Unter „Einstellungen → Briefe“ trägst du Absender, Grußformel und die Briefform nach DIN 5008 ein (Form B mit 45 mm Briefkopf ist üblich) und änderst die Texte der vier Briefe. Das Ableseanschreiben erstellst du im Reiter „Zählerstände“ unter „Ablesung ankündigen“: Termin, Uhrzeit, Ort und Rückmeldefrist eintragen, dann einzeln, als Sammel-PDF zum Drucken oder per E-Mail an alle.

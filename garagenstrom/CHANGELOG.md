@@ -1,3 +1,11 @@
+## 1.5.0
+
+- Alle Briefe nach DIN 5008 (Form A oder B): Briefkopf, Anschriftfeld mit Rücksendeangabe, Informationsblock, Falz- und Lochmarken, Fußzeile
+- Abrechnung als Anschreiben mit Zahlungsaufforderung (Hochformat) und „Abrechnung im Einzelnen“ (Querformat)
+- Briefvorlagen mit Platzhaltern unter Einstellungen → Briefe
+- Ableseanschreiben mit Termin, Rückmeldeabschnitt, Sammel-PDF zum Drucken und Sammelversand per E-Mail
+- PDF-Vorschau im Abrechnungsfenster
+
 ## 1.4.0
 
 - Einstellungen in Unterseiten: Preise & Tarife, Abrechnung, Zahlung & Mahnwesen, E-Mail, Daten
