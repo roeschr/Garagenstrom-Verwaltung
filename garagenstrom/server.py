@@ -4,7 +4,9 @@
 - legt PDFs im Freigabeordner /share/<ablage>/<Jahr>/ ab und führt eine Liste dazu
 - verschickt E-Mails mit PDF-Anhang über den eingestellten Postausgangsserver (SMTP)
 """
-import base64, hashlib, json, os, re, smtplib, socket, ssl, threading, time, unicodedata, uuid
+import base64, email, glob, hashlib, imaplib, json, os, re, smtplib, socket, ssl, threading, time, unicodedata, uuid
+from email.header import decode_header, make_header
+from email.utils import parseaddr, parsedate_to_datetime
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -20,6 +22,10 @@ BAK = os.path.join(DATA, "sicherungen")
 KEEP = 60
 MAXB = 25 * 1024 * 1024
 LOCK = threading.Lock()
+INBOX = os.path.join(DATA, "posteingang.json")
+DONE_FOLDER = "Garagenstrom-Zaehlerstaende"
+IMAP_LOCK = threading.Lock()
+IMAP_STATE = {"last": "", "error": "", "running": False}
 MAIL_RE = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 
 
@@ -144,7 +150,7 @@ def mail_config():
     return o, user, sender, ok
 
 
-def send_mail(to_list, subject, body, pdf, fn):
+def send_mail(to_list, subject, body, pdf, fn, reply_to=""):
     o, user, sender, ok = mail_config()
     if not ok:
         raise RuntimeError("Der Mailversand ist noch nicht eingerichtet (Home Assistant → Apps → Garagenstrom → Konfiguration).")
@@ -157,6 +163,8 @@ def send_mail(to_list, subject, body, pdf, fn):
     msg["Subject"] = subject
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=sender.split("@", 1)[1])
+    if reply_to and MAIL_RE.match(reply_to):
+        msg["Reply-To"] = reply_to
     msg.set_content(body)
     msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=fn)
     rcpt = list(to_list) + ([sender] if o.get("kopie_an_mich", True) and sender not in to_list else [])
@@ -186,6 +194,184 @@ def send_mail(to_list, subject, body, pdf, fn):
             raise RuntimeError("Fehler beim Senden: %s" % e)
         raise RuntimeError("Mailserver %s:%d nicht erreichbar (%s)." % (host, port, e.__class__.__name__))
     return sender, rcpt
+
+
+# ---------- Zählerstand-Postfach (IMAP) ----------
+def zaddr():
+    return str(options().get("zaehlerstand_adresse") or "").strip().lower()
+
+
+def inbox_load():
+    try:
+        with open(INBOX, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"items": [], "seen": []}
+
+
+def inbox_save(box):
+    write_atomic(INBOX, json.dumps(box, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
+def photo_dir():
+    return os.path.join(ablage_dir(), "Zaehlerstand-Fotos")
+
+
+def dh(v):
+    try:
+        return str(make_header(decode_header(v or "")))
+    except Exception:
+        return v or ""
+
+
+def parse_message(raw, uid):
+    """Zerlegt eine Mail in Absender, Betreff, Text und Fotos."""
+    msg = email.message_from_bytes(raw)
+    name, addr = parseaddr(dh(msg.get("From")))
+    try:
+        date = parsedate_to_datetime(msg.get("Date")).astimezone().strftime("%Y-%m-%d")
+    except Exception:
+        date = time.strftime("%Y-%m-%d")
+    text, html, photos = "", "", []
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        ct = part.get_content_type()
+        fn = part.get_filename()
+        payload = part.get_payload(decode=True) or b""
+        if ct.startswith("image/") and payload and len(photos) < 4:
+            ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/heif": ".heic", "image/webp": ".webp"}.get(ct, ".jpg")
+            d = os.path.join(photo_dir(), date[:4])
+            os.makedirs(d, exist_ok=True)
+            p = os.path.join(d, "%s-%d%s" % (uid, len(photos) + 1, ext))
+            write_atomic(p, payload)
+            photos.append({"path": os.path.relpath(p, SHARE), "type": ct})
+        elif ct == "text/plain" and not fn and not text:
+            text = payload.decode(part.get_content_charset() or "utf-8", "replace")
+        elif ct == "text/html" and not fn and not html:
+            html = payload.decode(part.get_content_charset() or "utf-8", "replace")
+    if not text and html:
+        text = re.sub(r"<br\s*/?>|</p>|</div>", "\n", html, flags=re.I)
+        text = re.sub(r"<[^>]+>", " ", text)
+        text = re.sub(r"&nbsp;", " ", text)
+    # zitierte Antwort und Signaturen abschneiden
+    lines = []
+    for l in text.replace("\r", "").split("\n"):
+        if l.startswith(">") or re.match(r"^\s*(Am .+ schrieb|On .+ wrote|-----\s*Original|Von:\s)", l):
+            break
+        lines.append(l)
+    return {"id": str(uid), "from": addr.lower(), "name": name, "subject": dh(msg.get("Subject")), "date": date,
+            "text": "\n".join(lines).strip()[:4000], "photos": photos, "status": "neu", "got": time.strftime("%Y-%m-%dT%H:%M:%S")}
+
+
+def fetch_inbox():
+    """Holt neue Mails an die Zählerstand-Adresse. Testbetrieb: GS_IMAP_DIR mit .eml-Dateien."""
+    target = zaddr()
+    if not target:
+        IMAP_STATE.update(error="Keine Adresse für Zählerstände eingestellt.", last=time.strftime("%Y-%m-%dT%H:%M:%S"))
+        return 0
+    if not IMAP_LOCK.acquire(blocking=False):
+        return 0
+    new = 0
+    try:
+        IMAP_STATE["running"] = True
+        box = inbox_load()
+        seen = set(box.get("seen", []))
+        test_dir = os.environ.get("GS_IMAP_DIR")
+        if test_dir:
+            for f in sorted(glob.glob(os.path.join(test_dir, "*.eml"))):
+                uid = "t" + os.path.splitext(os.path.basename(f))[0]
+                if uid in seen:
+                    continue
+                with open(f, "rb") as fh:
+                    raw = fh.read()
+                m = email.message_from_bytes(raw)
+                rc = " ".join([m.get("To", ""), m.get("Cc", ""), m.get("Delivered-To", "")]).lower()
+                seen.add(uid)
+                if target not in rc:
+                    continue
+                box["items"].append(parse_message(raw, uid))
+                new += 1
+        else:
+            o, user, sender, ok = mail_config()
+            if not ok:
+                raise RuntimeError("Mail-Zugangsdaten fehlen (Konfiguration).")
+            host = str(o.get("imap_server") or "imap.mail.me.com").strip()
+            port = int(o.get("imap_port") or 993)
+            im = imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=30)
+            try:
+                im.login(user, str(o.get("smtp_passwort")))
+                im.select("INBOX")
+                g = time.gmtime(time.time() - 120 * 86400)
+                since = "%02d-%s-%d" % (g.tm_mday, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][g.tm_mon - 1], g.tm_year)
+                typ, data = im.uid("SEARCH", None, "SINCE", since, "OR", "TO", '"%s"' % target, "CC", '"%s"' % target)
+                uids = (data[0] or b"").decode().split() if typ == "OK" else []
+                for u in uids:
+                    if u in seen:
+                        continue
+                    typ, msgdata = im.uid("FETCH", u, "(BODY.PEEK[])")
+                    raw = next((x[1] for x in msgdata if isinstance(x, tuple)), None)
+                    seen.add(u)
+                    if raw:
+                        box["items"].append(parse_message(raw, u))
+                        new += 1
+            finally:
+                try:
+                    im.logout()
+                except Exception:
+                    pass
+        box["seen"] = sorted(seen)[-5000:]
+        box["items"] = box["items"][-500:]
+        inbox_save(box)
+        IMAP_STATE.update(error="", last=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    except imaplib.IMAP4.error as e:
+        IMAP_STATE.update(error="Anmeldung oder Abruf beim Postfach fehlgeschlagen (%s)." % e, last=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    except Exception as e:
+        IMAP_STATE.update(error="Postfach nicht erreichbar (%s: %s)." % (e.__class__.__name__, e), last=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    finally:
+        IMAP_STATE["running"] = False
+        IMAP_LOCK.release()
+    return new
+
+
+def file_away(uid):
+    """Verschiebt eine erledigte Mail im Postfach in den Ordner Garagenstrom-Zaehlerstaende."""
+    if os.environ.get("GS_IMAP_DIR") or uid.startswith("t"):
+        return
+    o, user, sender, ok = mail_config()
+    if not ok:
+        return
+    try:
+        im = imaplib.IMAP4_SSL(str(o.get("imap_server") or "imap.mail.me.com"), int(o.get("imap_port") or 993), ssl_context=ssl.create_default_context(), timeout=30)
+        try:
+            im.login(user, str(o.get("smtp_passwort")))
+            im.create(DONE_FOLDER)
+            im.select("INBOX")
+            try:
+                typ, _ = im.uid("MOVE", uid, DONE_FOLDER)
+            except imaplib.IMAP4.error:
+                typ = "NO"
+            if typ != "OK":
+                if im.uid("COPY", uid, DONE_FOLDER)[0] == "OK":
+                    im.uid("STORE", uid, "+FLAGS", r"(\Deleted)")
+                    im.expunge()
+        finally:
+            im.logout()
+    except Exception as e:
+        print("Verschieben im Postfach fehlgeschlagen: %s" % e, flush=True)
+
+
+def inbox_loop():
+    while True:
+        try:
+            mins = int(options().get("abruf_minuten", 10) or 0)
+        except Exception:
+            mins = 10
+        if mins > 0 and zaddr():
+            n = fetch_inbox()
+            if n:
+                print("%d neue Zählerstand-Mail(s)" % n, flush=True)
+        time.sleep(max(mins, 1) * 60)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -224,7 +410,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"rev": rev, "data": json.loads(raw) if raw else None})
         if p == "/api/config":
             o, user, sender, ok = mail_config()
-            return self.send_json(200, {"mail": ok, "from": sender, "bcc": bool(o.get("kopie_an_mich", True)),
+            return self.send_json(200, {"mail": ok, "from": sender, "bcc": bool(o.get("kopie_an_mich", True)), "zaddr": zaddr(),
                                         "ablage": os.path.relpath(ablage_dir(), SHARE), "share": os.path.isdir(SHARE)})
         if p == "/api/docs":
             return self.send_json(200, docs_load())
@@ -243,8 +429,26 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
-        if p in ("/", "/index.html"):
-            self.path = "/index.html"
+        if p == "/api/inbox":
+            box = inbox_load()
+            return self.send_json(200, {"items": box.get("items", []), "state": IMAP_STATE, "addr": zaddr()})
+        m = re.fullmatch(r"/api/inbox/photo/([A-Za-z0-9]+)/(\d)", p)
+        if m:
+            it = next((x for x in inbox_load().get("items", []) if x["id"] == m.group(1)), None)
+            ph = it and it["photos"][int(m.group(2))] if it and int(m.group(2)) < len(it["photos"]) else None
+            path = ph and os.path.normpath(os.path.join(SHARE, ph["path"]))
+            if not ph or not path.startswith(os.path.normpath(SHARE) + os.sep) or not os.path.isfile(path):
+                return self.send_error(404)
+            with open(path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ph.get("type") or "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if p in ("/", "/index.html", "/qrcode.js"):
+            self.path = "/index.html" if p == "/" else p
             return super().do_GET()
         self.send_error(404)
 
@@ -257,6 +461,25 @@ class Handler(SimpleHTTPRequestHandler):
             req = self.body_json()
         except Exception:
             return self.send_json(400, {"error": "Ungültige Anfrage"})
+        if p == "/api/inbox/fetch":
+            n = fetch_inbox()
+            return self.send_json(200, {"new": n, "state": IMAP_STATE})
+        m = re.fullmatch(r"/api/inbox/([A-Za-z0-9]+)", p)
+        if m:
+            st = str(req.get("status") or "")
+            if st not in ("übernommen", "verworfen", "neu"):
+                return self.send_json(400, {"error": "Status unbekannt"})
+            with LOCK:
+                box = inbox_load()
+                it = next((x for x in box["items"] if x["id"] == m.group(1)), None)
+                if not it:
+                    return self.send_json(404, {"error": "nicht gefunden"})
+                it["status"] = st
+                it["done"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+                inbox_save(box)
+            if st != "neu":
+                threading.Thread(target=file_away, args=(it["id"],), daemon=True).start()
+            return self.send_json(200, it)
         if p == "/api/docs":
             try:
                 entry, _, _ = store_doc(req)
@@ -276,7 +499,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 return self.send_json(500, {"error": "Ablage fehlgeschlagen: %s" % e})
             try:
-                sender, rcpt = send_mail(to, subj, body, pdf, att)
+                sender, rcpt = send_mail(to, subj, body, pdf, att, str(req.get("reply_to") or ""))
             except RuntimeError as e:
                 return self.send_json(502, {"error": str(e), "doc": entry})
             with LOCK:
@@ -317,4 +540,5 @@ if __name__ == "__main__":
     os.makedirs(DATA, exist_ok=True)
     print("Garagenstrom läuft auf Port %d. Daten: %s, Ablage: %s, Mail: %s" % (
         PORT, FILE, ablage_dir(), "eingerichtet" if mail_config()[3] else "nicht eingerichtet"), flush=True)
+    threading.Thread(target=inbox_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

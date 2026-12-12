@@ -1,5 +1,5 @@
 name: Garagenstrom
-version: "1.5.0"
+version: "1.6.0"
 slug: garagenstrom
 description: Stromabrechnung für die Garagengemeinschaft – Zählerstände, Abrechnungen, Zahlungen
 arch:
@@ -27,6 +27,10 @@ options:
   absender_name: ""
   absender_adresse: ""
   kopie_an_mich: true
+  zaehlerstand_adresse: ""
+  imap_server: imap.mail.me.com
+  imap_port: 993
+  abruf_minuten: 10
 schema:
   ablage: str
   smtp_server: str
@@ -36,3 +40,7 @@ schema:
   absender_name: str?
   absender_adresse: str?
   kopie_an_mich: bool
+  zaehlerstand_adresse: str?
+  imap_server: str
+  imap_port: port
+  abruf_minuten: int(0,1440)

@@ -53,3 +53,15 @@ Jede Mail geht zusätzlich als Blindkopie an dich, damit sie in deinem Postfach 
 ## Briefe und Ablesung
 
 Unter „Einstellungen → Briefe“ trägst du Absender, Grußformel und die Briefform nach DIN 5008 ein (Form B mit 45 mm Briefkopf ist üblich) und änderst die Texte der vier Briefe. Das Ableseanschreiben erstellst du im Reiter „Zählerstände“ unter „Ablesung ankündigen“: Termin, Uhrzeit, Ort und Rückmeldefrist eintragen, dann einzeln, als Sammel-PDF zum Drucken oder per E-Mail an alle.
+
+## Bezahlwege
+
+Unter „Einstellungen → Zahlung & Mahnwesen“ Kontoinhaber und IBAN eintragen. Dann erscheint auf Abrechnung, Zahlungserinnerung und Mahnung ein GiroCode, den jede gängige Banking-App scannen kann. PayPal.me-Name und Wero sind freiwillig.
+
+## Zählerstände per E-Mail
+
+Unter „Konfiguration“ die Adresse für Zählerstände eintragen (z. B. ein iCloud-Alias wie zaehlerstand.mab@icloud.com). Die App
+- druckt dafür einen QR-Code ins Ableseanschreiben,
+- setzt sie als Antwortadresse der Ablese-Mail,
+- holt Mails an diese Adresse alle „abruf_minuten“ aus dem Postfach (Anmeldung wie beim Versand) und zeigt sie im Reiter „Zählerstände“ zum Übernehmen an.
+Erledigte Mails werden im Postfach in den Ordner „Garagenstrom-Zaehlerstaende“ verschoben.

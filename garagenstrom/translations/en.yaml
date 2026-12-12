@@ -23,5 +23,17 @@ configuration:
   kopie_an_mich:
     name: Kopie an mich
     description: Jede Mail geht zusätzlich als Blindkopie an die Absenderadresse, damit sie in deinem Postfach liegt.
+  zaehlerstand_adresse:
+    name: Adresse für Zählerstände
+    description: z. B. zaehlerstand.mab@icloud.com. Steht als QR-Code im Ableseanschreiben, ist Antwortadresse der Ablese-Mail, und die App liest Mails an diese Adresse aus dem Postfach. Leer = aus.
+  imap_server:
+    name: Posteingangsserver (IMAP)
+    description: Bei iCloud Mail imap.mail.me.com. Anmeldung wie beim Versand.
+  imap_port:
+    name: IMAP-Port
+    description: Bei iCloud Mail 993
+  abruf_minuten:
+    name: Postfach abrufen alle … Minuten
+    description: 0 = nur auf Knopfdruck in der App
 network:
   8099/tcp: Direkter Zugriff im Heimnetz ohne Home-Assistant-Anmeldung (leer lassen = aus)

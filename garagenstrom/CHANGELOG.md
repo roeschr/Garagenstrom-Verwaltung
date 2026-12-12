@@ -1,3 +1,11 @@
+## 1.6.0
+
+- GiroCode (QR-Code für Banking-Apps) auf Abrechnung, Zahlungserinnerung und Mahnung; Kontoinhaber/IBAN/BIC mit IBAN-Prüfung
+- Optional PayPal.me (mit QR-Code und Betrag) und Wero (Hinweis mit Nummer oder E-Mail)
+- Ableseanschreiben mit QR-Codes „Per E-Mail“ und „Per WhatsApp“; Ablese-Mails mit Antwortadresse für Zählerstände
+- Zählerstand-Postfach: Die App liest Mails an die Zählerstand-Adresse per IMAP, erkennt Zähler und Stand, Übernahme nach Bestätigung, Fotos werden abgelegt
+- Standardtexte für Briefe und Mails um die neuen Bezahl- und Rückmeldewege ergänzt (unveränderte alte Standardtexte werden automatisch ersetzt)
+
 ## 1.5.0
 
 - Alle Briefe nach DIN 5008 (Form A oder B): Briefkopf, Anschriftfeld mit Rücksendeangabe, Informationsblock, Falz- und Lochmarken, Fußzeile
