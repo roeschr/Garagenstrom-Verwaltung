@@ -1,3 +1,9 @@
+## 1.7.0
+
+- Neue Einstellungsseite „Absender & Konto“: Absender, Telefon, E-Mail, WhatsApp, Konto mit Bankname, PayPal und Wero an einer Stelle für Briefe, E-Mails und QR-Codes
+- Signatur unter E-Mails automatisch aus Absender oder als eigener Text
+- Texte der Rückmelde-QR-Codes (E-Mail und WhatsApp) einstellbar, Platzhalter {Zählerliste}
+
 ## 1.6.0
 
 - GiroCode (QR-Code für Banking-Apps) auf Abrechnung, Zahlungserinnerung und Mahnung; Kontoinhaber/IBAN/BIC mit IBAN-Prüfung
