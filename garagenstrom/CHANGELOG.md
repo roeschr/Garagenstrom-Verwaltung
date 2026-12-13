@@ -1,3 +1,7 @@
+## 1.8.1
+
+- Eingegangene Zählerstände: Ist die Zahl kleiner als der letzte bekannte Stand, wird sie trotzdem vorgeschlagen und rot mit „bitte prüfen“ markiert statt „nicht erkannt“ anzuzeigen
+
 ## 1.8.0
 
 - Neuer Reiter „Stammdaten“ mit den Unterseiten Nutzer, Garagen und Zähler (ersetzt „Zähler“ und „Garagen & Nutzer“)
