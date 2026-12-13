@@ -1,3 +1,9 @@
+## 1.8.5
+
+- {Zählerliste} untereinander: je Zähler „Garage“, „Zähler-Nr.“ und „Stand:“ in eigenen Zeilen, Leerzeile zwischen mehreren Zählern; in E-Mails mit Zeilenumbrüchen, die alle Mail-Apps verstehen
+- Einstellungen → Briefe: Platzhalter zum Anklicken auch für die QR-Code-Texte, Vorschau von E-Mail und WhatsApp für einen wählbaren Nutzer und eine Übersicht, was in jedem Platzhalter steht
+- Eingegangene Zählerstände: eine selbst eingetragene Zählernummer wird nicht mehr für den Stand gehalten
+
 ## 1.8.4
 
 - Dokumente löschen: im Reiter „Dokumente“ einzeln („Löschen“) oder mehrere auf einmal (ankreuzen, „Ausgewählte löschen“), jeweils mit Bestätigung; die PDF-Datei wird aus der Ablage entfernt
