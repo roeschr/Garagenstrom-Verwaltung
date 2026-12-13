@@ -52,11 +52,11 @@ Jede Mail geht zusätzlich als Blindkopie an dich, damit sie in deinem Postfach 
 
 ## Briefe und Ablesung
 
-Unter „Einstellungen → Briefe“ trägst du Absender, Grußformel und die Briefform nach DIN 5008 ein (Form B mit 45 mm Briefkopf ist üblich) und änderst die Texte der vier Briefe. Das Ableseanschreiben erstellst du im Reiter „Zählerstände“ unter „Ablesung ankündigen“: Termin, Uhrzeit, Ort und Rückmeldefrist eintragen, dann einzeln, als Sammel-PDF zum Drucken oder per E-Mail an alle.
+Unter „Einstellungen → Briefe“ trägst du Absender, Grußformel und die Briefform nach DIN 5008 ein (Form B mit 45 mm Briefkopf ist üblich) und änderst die Texte der vier Briefe. Das Ableseanschreiben erstellst du im Reiter „Zählerstände“ unter „Ablesung ankündigen“: Termin, Uhrzeit, Ort und Rückmeldefrist eintragen, dann einzeln, als Sammel-PDF zum Drucken oder per E-Mail an alle. Der Brief passt auf eine Seite, der Rückmeldeabschnitt mit den QR-Codes steht unten. Fehlt bei einer Garage noch die Zählernummer, fragt der Brief danach, und für einen Zählerwechsel gibt es im Abschnitt eine eigene Zeile.
 
 ## Bezahlwege
 
-Unter „Einstellungen → Zahlung & Mahnwesen“ Kontoinhaber und IBAN eintragen. Dann erscheint auf Abrechnung, Zahlungserinnerung und Mahnung ein GiroCode, den jede gängige Banking-App scannen kann. PayPal.me-Name und Wero sind freiwillig.
+Unter „Einstellungen → Absender & Konto“ Kontoinhaber, IBAN und Bank eintragen. Dann erscheint auf Abrechnung, Zahlungserinnerung und Mahnung ein GiroCode, den jede gängige Banking-App scannen kann. PayPal.me-Name und Wero sind freiwillig.
 
 ## Zählerstände per E-Mail
 
@@ -65,3 +65,11 @@ Unter „Konfiguration“ die Adresse für Zählerstände eintragen (z. B. ein i
 - setzt sie als Antwortadresse der Ablese-Mail,
 - holt Mails an diese Adresse alle „abruf_minuten“ aus dem Postfach (Anmeldung wie beim Versand) und zeigt sie im Reiter „Zählerstände“ zum Übernehmen an.
 Erledigte Mails werden im Postfach in den Ordner „Garagenstrom-Zaehlerstaende“ verschoben.
+
+## Stammdaten
+
+Nutzer, Garagen und Zähler pflegst du im Reiter „Stammdaten“, jeweils auf einer eigenen Unterseite. Einen Zählerwechsel trägst du unter „Stammdaten → Zähler“ ein: beim alten Zähler Ausbaudatum und Endstand, beim neuen Zähler Einbaudatum und Anfangsstand.
+
+## Version und Neuerungen
+
+Die installierte Version steht oben neben dem Titel und unter „Einstellungen → Über die App“, dort auch alle Versionshinweise. Nach einem Update zeigt die App einmal ein Fenster „Was ist neu“.

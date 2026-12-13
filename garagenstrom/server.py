@@ -13,6 +13,23 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 DATA = os.environ.get("GS_DATA", "/data")
 WEB = os.environ.get("GS_WEB", "/app/www")
+CHANGELOG = os.environ.get("GS_CHANGELOG") or next((p for p in ("/app/CHANGELOG.md", os.path.join(os.path.dirname(os.path.abspath(__file__)), "CHANGELOG.md")) if os.path.isfile(p)), "")
+
+
+def changelog():
+    try:
+        with open(CHANGELOG, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def app_version():
+    v = (os.environ.get("GS_VERSION") or "").strip()
+    if v and v not in ("null", "latest", "dev"):
+        return v
+    m = re.search(r"^##\s+(\d+\.\d+\.\d+)", changelog(), re.M)
+    return m.group(1) if m else ""
 SHARE = os.environ.get("GS_SHARE", "/share")
 OPTS = os.environ.get("GS_OPTIONS", os.path.join(DATA, "options.json"))
 PORT = int(os.environ.get("GS_PORT", "8099"))
@@ -411,7 +428,17 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/config":
             o, user, sender, ok = mail_config()
             return self.send_json(200, {"mail": ok, "from": sender, "bcc": bool(o.get("kopie_an_mich", True)), "zaddr": zaddr(),
-                                        "ablage": os.path.relpath(ablage_dir(), SHARE), "share": os.path.isdir(SHARE)})
+                                        "ablage": os.path.relpath(ablage_dir(), SHARE), "share": os.path.isdir(SHARE),
+                                        "version": app_version()})
+        if p == "/api/changelog":
+            data = changelog().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/markdown; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if p == "/api/docs":
             return self.send_json(200, docs_load())
         m = re.fullmatch(r"/api/docs/([0-9a-f]{12})", p)

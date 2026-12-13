@@ -1,3 +1,12 @@
+## 1.8.0
+
+- Neuer Reiter „Stammdaten“ mit den Unterseiten Nutzer, Garagen und Zähler (ersetzt „Zähler“ und „Garagen & Nutzer“)
+- Ableseanschreiben auf einer Seite: Rückmeldeabschnitt unten auf Seite 1, QR-Codes direkt im Abschnitt, letzter Stand je Zähler zur Kontrolle
+- Fehlt bei einer Garage die Zählernummer, fragen Brief, Mail und Abschnitt danach (Platzhalter {Zählernummer-Hinweis})
+- Zählerwechsel: Hinweis im Brief und in der Mail, eigene Zeile im Abschnitt für neue Zählernummer, Endstand alt und Anfangsstand neu
+- Kürzerer Standardtext im E-Mail-QR-Code, damit er sich auch auf schlechten Ausdrucken sicher scannen lässt
+- Neue Einstellungsseite „Über die App“ mit Version, Datenbestand und Versionshinweisen; nach einem Update zeigt die App einmal „Was ist neu“
+
 ## 1.7.0
 
 - Neue Einstellungsseite „Absender & Konto“: Absender, Telefon, E-Mail, WhatsApp, Konto mit Bankname, PayPal und Wero an einer Stelle für Briefe, E-Mails und QR-Codes

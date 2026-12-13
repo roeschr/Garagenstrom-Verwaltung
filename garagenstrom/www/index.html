@@ -41,6 +41,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .inc input,.inc select{min-width:0}
 .pdfv{width:100%;height:80vh;border:1px solid var(--ln);background:#fff;border-radius:4px}
 .btnl{display:inline-block;text-align:center;padding:8px 12px;text-decoration:none}
+.subh{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.subh button{flex:none}
+#ver{color:var(--mut);font-size:12px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted}
+.cl h3{margin:14px 0 4px}.cl ul{margin:0;padding-left:20px}.cl li{margin:3px 0}
 .cfgw{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
 .sub{display:flex;flex-direction:column;gap:4px;margin:0;position:sticky;top:12px}
 .sub button{flex:none;text-align:left}
@@ -144,7 +148,7 @@ button.l{padding:5px 9px;border:1px solid var(--ln);background:transparent;color
 </head>
 <body>
 <main>
-<header class="np"><h1>⚡ Garagenstrom</h1><span id="st"></span><span id="fbar"></span></header>
+<header class="np"><h1>⚡ Garagenstrom</h1><button id="ver" data-a="about" title="Über die App" hidden></button><span id="st"></span><span id="fbar"></span></header>
 <nav class="np" id="nav"></nav>
 <div id="v"><p class="mut">Lade Daten …</p></div>
 </main>
@@ -159,13 +163,15 @@ const fd=d=>d?d.split('-').reverse().join('.'):'';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pnum=v=>{v=String(v??'').trim().replace(/\s/g,'');if(!v)return NaN;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return /^-?\d*\.?\d+$/.test(v)?parseFloat(v):NaN};
 const y=new Date().getFullYear();
-const MAILDEF={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, antworten Sie mir bitte bis zum {Ablesefrist} einfach auf diese E-Mail mit Ihrem Zählerstand, gern mit einem Foto des Zählers. {WhatsApp-Hinweis}\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
-const LTPL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "intro": "{Anrede},\n\nanbei erhalten Sie die Abrechnung des Garagenstroms für den Zeitraum {Zeitraum}. Die Berechnung im Einzelnen finden Sie auf der folgenden Seite.", "outro": "Bitte überweisen Sie den Rechnungsbetrag bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nBei Fragen zur Abrechnung erreichen Sie mich unter {Absender-Telefon} oder {Absender-E-Mail}."}, "rem": {"subj": "Zahlungserinnerung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\nfür die Stromabrechnung {Zeitraum} (Garage {Garage}) vom {Rechnungsdatum} konnte ich bis heute keinen Zahlungseingang feststellen. Vielleicht ist es im Alltag untergegangen.", "outro": "Bitte überweisen Sie den offenen Betrag bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nSollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos."}, "dun": {"subj": "Mahnung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für die Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht eingegangen.", "outro": "Bitte überweisen Sie den offenen Betrag spätestens bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nSollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an."}, "abl": {"subj": "Ablesung der Zählerstände für die Garagenstromabrechnung {Abrechnungsjahr}", "intro": "{Anrede},\n\nfür die jährliche Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie herzlich zum gemeinsamen Ablesen der Zählerstände ein.\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}", "outro": "Sollten Sie an diesem Termin verhindert sein, teilen Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist} mit. {Rückmeldewege}\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}"}};
+const MAILDEF={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, antworten Sie mir bitte bis zum {Ablesefrist} einfach auf diese E-Mail mit Ihrem Zählerstand, gern mit einem Foto des Zählers. {WhatsApp-Hinweis}\n\n{Zählernummer-Hinweis}\n\nWurde Ihr Zähler gewechselt, schreiben Sie mir bitte zusätzlich die neue Zählernummer, den Endstand des alten und den Anfangsstand des neuen Zählers.\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
+const LTPL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "intro": "{Anrede},\n\nanbei erhalten Sie die Abrechnung des Garagenstroms für den Zeitraum {Zeitraum}. Die Berechnung im Einzelnen finden Sie auf der folgenden Seite.", "outro": "Bitte überweisen Sie den Rechnungsbetrag bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nBei Fragen zur Abrechnung erreichen Sie mich unter {Absender-Telefon} oder {Absender-E-Mail}."}, "rem": {"subj": "Zahlungserinnerung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\nfür die Stromabrechnung {Zeitraum} (Garage {Garage}) vom {Rechnungsdatum} konnte ich bis heute keinen Zahlungseingang feststellen. Vielleicht ist es im Alltag untergegangen.", "outro": "Bitte überweisen Sie den offenen Betrag bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nSollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos."}, "dun": {"subj": "Mahnung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für die Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht eingegangen.", "outro": "Bitte überweisen Sie den offenen Betrag spätestens bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nSollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an."}, "abl": {"subj": "Ablesung der Zählerstände für die Garagenstromabrechnung {Abrechnungsjahr}", "intro": "{Anrede},\n\nfür die jährliche Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie herzlich zum gemeinsamen Ablesen der Zählerstände ein.\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}", "outro": "Falls Sie verhindert sind, teilen Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist} mit. {Rückmeldewege} {Zählernummer-Hinweis}\n\nWurde Ihr Zähler gewechselt, geben Sie bitte zusätzlich die neue Zählernummer und die Stände von altem und neuem Zähler an."}};
+const OLD_LTPL16={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "intro": "{Anrede},\n\nanbei erhalten Sie die Abrechnung des Garagenstroms für den Zeitraum {Zeitraum}. Die Berechnung im Einzelnen finden Sie auf der folgenden Seite.", "outro": "Bitte überweisen Sie den Rechnungsbetrag bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nBei Fragen zur Abrechnung erreichen Sie mich unter {Absender-Telefon} oder {Absender-E-Mail}."}, "rem": {"subj": "Zahlungserinnerung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\nfür die Stromabrechnung {Zeitraum} (Garage {Garage}) vom {Rechnungsdatum} konnte ich bis heute keinen Zahlungseingang feststellen. Vielleicht ist es im Alltag untergegangen.", "outro": "Bitte überweisen Sie den offenen Betrag bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nSollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos."}, "dun": {"subj": "Mahnung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für die Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht eingegangen.", "outro": "Bitte überweisen Sie den offenen Betrag spätestens bis zum {Fällig} auf das oben genannte Konto. {QR-Hinweis} {Weitere Zahlungswege}\n\nSollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an."}, "abl": {"subj": "Ablesung der Zählerstände für die Garagenstromabrechnung {Abrechnungsjahr}", "intro": "{Anrede},\n\nfür die jährliche Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie herzlich zum gemeinsamen Ablesen der Zählerstände ein.\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}", "outro": "Sollten Sie an diesem Termin verhindert sein, teilen Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist} mit. {Rückmeldewege}\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}"}};
+const OLD_MAIL16={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, antworten Sie mir bitte bis zum {Ablesefrist} einfach auf diese E-Mail mit Ihrem Zählerstand, gern mit einem Foto des Zählers. {WhatsApp-Hinweis}\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
 const OLD_LTPL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "intro": "{Anrede},\n\nanbei erhalten Sie die Abrechnung des Garagenstroms für den Zeitraum {Zeitraum}. Die Berechnung im Einzelnen finden Sie auf der folgenden Seite.", "outro": "Bitte überweisen Sie den Rechnungsbetrag bis zum {Fällig} auf das oben genannte Konto. Bei Fragen zur Abrechnung erreichen Sie mich unter {Absender-Telefon} oder {Absender-E-Mail}."}, "rem": {"subj": "Zahlungserinnerung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\nfür die Stromabrechnung {Zeitraum} (Garage {Garage}) vom {Rechnungsdatum} konnte ich bis heute keinen Zahlungseingang feststellen. Vielleicht ist es im Alltag untergegangen.", "outro": "Bitte überweisen Sie den offenen Betrag bis zum {Fällig} auf das oben genannte Konto. Sollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos."}, "dun": {"subj": "Mahnung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für die Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht eingegangen.", "outro": "Bitte überweisen Sie den offenen Betrag spätestens bis zum {Fällig} auf das oben genannte Konto. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an."}, "abl": {"subj": "Ablesung der Zählerstände für die Garagenstromabrechnung {Abrechnungsjahr}", "intro": "{Anrede},\n\nfür die jährliche Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie herzlich zum gemeinsamen Ablesen der Zählerstände ein.\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}", "outro": "Sollten Sie an diesem Termin verhindert sein, teilen Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist} schriftlich mit, gern per E-Mail an {Absender-E-Mail} oder mit dem Abschnitt unten.\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}"}};
 const OLD_MAIL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, schicken Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist}, am einfachsten als Antwort auf diese E-Mail, gern mit einem Foto des Zählers.\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
-const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',sign:'',mail:JSON.parse(JSON.stringify(MAILDEF)),ltpl:JSON.parse(JSON.stringify(LTPL)),letter:{form:'B',name:'',street:'',zip:'',city:'',tel:'',mail:'',greet:'Mit freundlichen Grüßen',slip:true,qr:true,wa:''},acct:{holder:'',iban:'',bic:'',bank:'',gc:true,paypal:'',wero:''},signMode:'',qrt:{mailSubj:'Zählerstand {Garage}',mailBody:'Zählerstand {Abrechnungsjahr}\n{Zählerliste}\n\n(Foto des Zählers gern anhängen)',wa:'Zählerstand {Abrechnungsjahr} von {Nutzer}\n{Zählerliste}'},showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0},pay:{},tariffs:[],abl:{year:y,date:'',from:'10:00',to:'10:30',place:'Garagenkomplex',due:''},ablSent:{}});
+const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',sign:'',mail:JSON.parse(JSON.stringify(MAILDEF)),ltpl:JSON.parse(JSON.stringify(LTPL)),letter:{form:'B',name:'',street:'',zip:'',city:'',tel:'',mail:'',greet:'Mit freundlichen Grüßen',slip:true,qr:true,wa:''},acct:{holder:'',iban:'',bic:'',bank:'',gc:true,paypal:'',wero:''},signMode:'',qrt:{mailSubj:'Zählerstand {Garage}',mailBody:'{Zählerliste}\n\nFoto des Zählers gern anhängen.',wa:'Zählerstand {Abrechnungsjahr} von {Nutzer}\n{Zählerliste}'},showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0},pay:{},tariffs:[],abl:{year:y,date:'',from:'10:00',to:'10:30',place:'Garagenkomplex',due:''},ablSent:{}});
 const mg=(d,x)=>{const xs=x.s||{},o={...d,...x,s:{...d.s,...xs,mail:{...d.s.mail,...(xs.mail||{})},ltpl:{...d.s.ltpl,...(xs.ltpl||{})},letter:{...d.s.letter,...(xs.letter||{})},acct:{...d.s.acct,...(xs.acct||{})},qrt:{...d.s.qrt,...(xs.qrt||{})}},period:{...d.period,...x.period},abl:{...d.abl,...(x.abl||{})},ablSent:{...(x.ablSent||{})}};
- const mig=(cur,old,neu)=>{for(const k in neu)if(cur[k]&&old[k]&&JSON.stringify(cur[k])===JSON.stringify(old[k]))cur[k]=JSON.parse(JSON.stringify(neu[k]))};mig(o.s.ltpl,OLD_LTPL,LTPL);mig(o.s.mail,OLD_MAIL,MAILDEF);
+ const mig=(cur,old,neu)=>{for(const k in neu)if(cur[k]&&old[k]&&JSON.stringify(cur[k])===JSON.stringify(old[k]))cur[k]=JSON.parse(JSON.stringify(neu[k]))};mig(o.s.ltpl,OLD_LTPL,LTPL);mig(o.s.mail,OLD_MAIL,MAILDEF);mig(o.s.ltpl,OLD_LTPL16,LTPL);mig(o.s.mail,OLD_MAIL16,MAILDEF);if(JSON.stringify(o.s.qrt)==='{"mailSubj": "Zählerstand {Garage}", "mailBody": "Zählerstand {Abrechnungsjahr}\\n{Zählerliste}\\n\\n(Foto des Zählers gern anhängen)", "wa": "Zählerstand {Abrechnungsjahr} von {Nutzer}\\n{Zählerliste}"}')o.s.qrt={...d.s.qrt};
  o.seq={p:0,g:0,...x.seq};o.pay=x.pay||{};o.tariffs=x.tariffs||[];
  if(o.s.price===0.3731&&o.s.base===209.7){o.s.price=0.2353;o.s.base=100.84}
  o.people=(o.people||[]).map(p=>({...p,ln:p.ln??p.name??'',fn:p.fn??'',street:p.street??p.addr??'',nr:p.nr??'',zip:p.zip??'',city:p.city??'',tel:p.tel??''}));
@@ -175,7 +181,8 @@ const mg=(d,x)=>{const xs=x.s||{},o={...d,...x,s:{...d.s,...xs,mail:{...d.s.mail
  if(!x.pmode){const m=String(o.period.from).match(/^(\d{4})-01-01$/);o.pmode=m&&o.period.to===m[1]+'-12-31'?'year':'custom';o.year=m?+m[1]:y-1}
  return o};
 let S=def(),tab='abr',loaded=false,tm=null;
-const TABS=[['abr','Abrechnung'],['rd','Zählerstände'],['mt','Zähler'],['st','Garagen & Nutzer'],['doc','Dokumente'],['cfg','Einstellungen']];
+const TABS=[['abr','Abrechnung'],['rd','Zählerstände'],['st','Stammdaten'],['doc','Dokumente'],['cfg','Einstellungen']];
+const STT=[['p','Nutzer'],['g','Garagen'],['m','Zähler']];let stab='p';
 
 function st(t){$('#st').textContent=t;$('#st').title=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
 // ---- Datenspeicherung: Server der Home-Assistant-App (api/data), Browser nur als Zwischenspeicher ----
@@ -305,7 +312,7 @@ function cons(m){
 }
 const gm=id=>{const rs=S.meters.filter(m=>m.g===id).map(cons).filter(x=>!x.skip);const bad=!rs.length||rs.some(x=>x.kwh==null||x.kwh<0);return{rs,bad,kwh:bad?null:rs.reduce((t,x)=>t+x.kwh,0)}};
 
-const badMsg=r=>{if(r.rs.some(x=>x.kwh<0))return'Stand prüfen: neuer Stand kleiner als alter';const x=r.rs.find(x=>x.miss);return x?esc(x.miss)+' von Zähler '+esc(x.m.nr||'ohne Nr.')+' fehlt (im Tab „'+(x.mt?'Zähler':'Zählerstände')+'“ eintragen)':'Kein Zähler zugeordnet'};
+const badMsg=r=>{if(r.rs.some(x=>x.kwh<0))return'Stand prüfen: neuer Stand kleiner als alter';const x=r.rs.find(x=>x.miss);return x?esc(x.miss)+' von Zähler '+esc(x.m.nr||'ohne Nr.')+' fehlt (unter „'+(x.mt?'Stammdaten → Zähler':'Zählerstände')+'“ eintragen)':'Kein Zähler zugeordnet'};
 
 function calc(){
  const n=S.garages.length,main=gm('main'),s0=effS(main.kwh),pc=s0.group==='contact',inc=s0.vatOn&&s0.vatMode==='incl',fx=1+(+s0.vat||0)/100;
@@ -334,20 +341,20 @@ function calc(){
  return{main,rows,docs,sum,diff,n,s,pf,days,pend,badP}
 }
 
-const PHS=['Anrede','Signatur','Bankverbindung','Nutzer','Vorname','Nachname','Nutzer.ID','Straße','PLZ','Ort','Telefon','E-Mail','Garage','Garage.ID','Zähler','Zeitraum','Jahr','Verbrauch','Netto','MwSt','Brutto','Betrag','Rechnungsdatum','Fällig','Mahnstufe','Mahngebühr','Titel','Verwendungszweck','Ablesedatum','Ablesezeit','Ableseort','Ablesefrist','Abrechnungsjahr','LetzterStand','Absender','Absender-Telefon','Absender-E-Mail','QR-Hinweis','QR-Hinweis-PDF','Weitere Zahlungswege','PayPal-Link','Wero','Rückmeldewege','Zählerstand-E-Mail','WhatsApp','WhatsApp-Hinweis','Zählerliste'];
+const PHS=['Anrede','Signatur','Bankverbindung','Nutzer','Vorname','Nachname','Nutzer.ID','Straße','PLZ','Ort','Telefon','E-Mail','Garage','Garage.ID','Zähler','Zeitraum','Jahr','Verbrauch','Netto','MwSt','Brutto','Betrag','Rechnungsdatum','Fällig','Mahnstufe','Mahngebühr','Titel','Verwendungszweck','Ablesedatum','Ablesezeit','Ableseort','Ablesefrist','Abrechnungsjahr','LetzterStand','Absender','Absender-Telefon','Absender-E-Mail','QR-Hinweis','QR-Hinweis-PDF','Weitere Zahlungswege','PayPal-Link','Wero','Rückmeldewege','Zählerstand-E-Mail','WhatsApp','WhatsApp-Hinweis','Zählerliste','Zählernummer-Hinweis'];
 function phMap(d,c,due,amt){
  const s=c?c.s:S.s,p=d.p||{},pr=d.abl?{}:S.pay[pkey(d)]||{},nm=new Set(),Lt=LF(),A=S.abl||{};
  d.rows.forEach(r=>r.rs&&r.rs.forEach(x=>x.m.nr&&nm.add(x.m.nr)));
  const v={nutzer:d.p?pl(p):'','vorname':p.fn||'',nachname:p.ln||'','nutzer.id':p.no||'','straße':[p.street,p.nr].filter(Boolean).join(' '),plz:p.zip||'',ort:p.city||'',telefon:p.tel||'','e-mail':p.mail||'',
-  garage:d.rows.map(r=>r.g.no).join(', '),'garage.id':d.rows.map(r=>r.g.no).join(', '),'zähler':[...nm].join(', '),
+  garage:d.rows.map(r=>r.g.no).join(', '),'garage.id':d.rows.map(r=>r.g.no).join(', '),'zähler':[...nm].join(', ')||'Nummer noch nicht hinterlegt',
   zeitraum:fd(S.period.from)+' – '+fd(S.period.to),jahr:S.period.to.slice(0,4),verbrauch:d.kwh!=null?nf(d.kwh)+' kWh':'',netto:d.net!=null?eur(d.net):'',mwst:d.vat!=null?eur(d.vat):'',brutto:d.gross!=null?eur(d.gross):'',betrag:amt!=null?eur(amt):'',
   ablesedatum:A.date?new Date(A.date+'T12:00').toLocaleDateString('de-DE',{weekday:'long'})+', '+fd(A.date):'',ablesezeit:[A.from,A.to].filter(Boolean).join(' – ')+(A.from?' Uhr':''),ableseort:A.place||'',ablesefrist:fd(A.due),abrechnungsjahr:String(A.year||''),
   letzterstand:d.rows.flatMap(r=>(r.rs||[]).map(x=>x.m)).map(m=>{const l=last(m.id);return l?nf(l.v)+' kWh am '+fd(l.d):'noch keiner'}).join(', ')||'–',
-  absender:Lt.name||s.title,'zählerliste':d.abl?zList(d):'',...(()=>{const ok=!!epc(amt||1,'x'),pp=ppLink(amt),we=String(ACC().wero||'').trim(),wl=[pp?'per PayPal ('+pp+')':'',we?'per Wero an '+we:''].filter(Boolean),Lq=LF(),al=d.abl&&Lq.qr!==false?{mail:!!CFG.zaddr,wa:!!waNum()}:{},w=waNum();
+  absender:Lt.name||s.title,'zählerliste':d.abl?zList(d):'','zählernummer-hinweis':(()=>{const g=[...new Set(meterList(d).filter(q=>!q.m||!q.m.nr).map(q=>q.g.no))];return g.length?'Für '+(g.length>1?'Ihre Garagen ':'Ihre Garage ')+g.join(', ')+' ist noch keine Zählernummer hinterlegt, bitte geben Sie diese mit an (sie steht auf dem Zähler).':''})(),...(()=>{const ok=!!epc(amt||1,'x'),pp=ppLink(amt),we=String(ACC().wero||'').trim(),wl=[pp?'per PayPal ('+pp+')':'',we?'per Wero an '+we:''].filter(Boolean),Lq=LF(),al=d.abl&&Lq.qr!==false?{mail:!!CFG.zaddr,wa:!!waNum()}:{},w=waNum();
    return{'qr-hinweis':ok?'Am einfachsten scannen Sie dazu den QR-Code mit Ihrer Banking-App, dann sind alle Angaben schon ausgefüllt.':'','qr-hinweis-pdf':ok?'Im angehängten PDF finden Sie dazu einen QR-Code für Ihre Banking-App.':'',
    'weitere zahlungswege':wl.length?'Sie können auch '+wl.join(' oder ')+' bezahlen.':'','paypal-link':pp,wero:we,'zählerstand-e-mail':CFG.zaddr||'',whatsapp:w?'+'+w:'',
    'whatsapp-hinweis':w?'Per WhatsApp geht es auch: https://wa.me/'+w:'',
-   'rückmeldewege':(al.mail||al.wa?'Am schnellsten geht das mit '+(al.mail&&al.wa?'einem der QR-Codes':'dem QR-Code')+' unten: mit dem Handy scannen, Zählerstand eintragen und absenden. Ein Foto des Zählers hilft mir beim Prüfen.':'')+(LF().slip!==false?' Sie können auch den Abschnitt unten ausfüllen und mir zukommen lassen.':'')}})(),'absender-telefon':Lt.tel||'','absender-e-mail':Lt.mail||'',
+   'rückmeldewege':(()=>{const sl=LF().slip!==false,q=al.mail||al.wa;return(q?'Am schnellsten per QR-Code'+(sl?' im Abschnitt unten':' unten')+': mit dem Handy scannen, Stand eintragen, absenden, gern mit Foto des Zählers.':'')+(sl?(q?' Oder Sie füllen den Abschnitt aus und geben ihn mir.':' Sie können dazu auch den Abschnitt unten ausfüllen und mir geben.'):'')})()}})(),'absender-telefon':Lt.tel||'','absender-e-mail':Lt.mail||'',
   anrede:'Guten Tag'+(d.p&&(p.fn||p.ln)?' '+pl(p):''),signatur:sigText(),bankverbindung:bankLines().join('\n'),
   rechnungsdatum:fd(pr.inv||today()),'fällig':fd(due),mahnstufe:String(pr.lvl||0),'mahngebühr':eur(+s.dunFee||0),titel:s.title};
  return v}
@@ -405,8 +412,8 @@ function bankLines(){const A=ACC();return ibanOk(A.iban)&&A.holder?[A.holder,'IB
 function epc(amt,ref){const A=ACC();if(A.gc===false||!ibanOk(A.iban)||!A.holder||!(amt>0))return'';return['BCD','002','1','SCT',(A.bic||'').replace(/\s/g,'').toUpperCase(),A.holder.trim().slice(0,70),ibanClean(A.iban),'EUR'+amt.toFixed(2),'','',String(ref||'').replace(/\s+/g,' ').trim().slice(0,140)].join('\n')}
 function ppLink(amt){const n=String(ACC().paypal||'').trim().replace(/^https?:\/\/(www\.)?paypal\.me\//i,'').replace(/^paypal\.me\//i,'').replace(/[\/?#].*$/,'');return n?'https://paypal.me/'+encodeURIComponent(n)+(amt>0?'/'+amt.toFixed(2)+'EUR':''):''}
 function waNum(){let n=String((S.s.letter||{}).wa||'').replace(/[^\d+]/g,'');if(!n)return'';if(n.startsWith('+'))n=n.slice(1);else if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='49'+n.slice(1);return n.length>=8?n:''}
-function meterList(d){return d.rows.flatMap(r=>(r.rs||[]).map(x=>({g:r.g,m:x.m})))}
-function zList(d){return meterList(d).map(q=>'Garage '+q.g.no+' (Zähler '+(q.m.nr||'–')+'): ').join('\n')}
+function meterList(d){return d.rows.flatMap(r=>(r.rs||[]).length?(r.rs||[]).map(x=>({g:r.g,m:x.m})):[{g:r.g,m:null}])}
+function zList(d){return meterList(d).map(q=>q.m&&q.m.nr?'Garage '+q.g.no+' (Zähler '+q.m.nr+'): ':'Garage '+q.g.no+', Zählernummer: , Stand: ').join('\n')}
 function ablLinks(d,P){const L=LF();if(L.qr===false)return{};const Q={mailSubj:'Zählerstand {Garage}',mailBody:'',wa:'',...(S.s.qrt||{})},F=x=>fill(x,P).replace(/\n{3,}/g,'\n\n').replace(/^\s+|\n+$/g,''),z=CFG.zaddr||'',w=waNum();
  return{mail:z?'mailto:'+z+'?subject='+encodeURIComponent(F(Q.mailSubj).replace(/\s+/g,' '))+'&body='+encodeURIComponent(F(Q.mailBody)+'\n'):'',wa:w?'https://wa.me/'+w+'?text='+encodeURIComponent(F(Q.wa)+'\n'):''}}
 function qrDraw(doc,text,x,y,size,ec){if(!window.qrcode||!text)return false;window.qrcode.stringToBytes=window.qrcode.stringToBytesFuncs['UTF-8'];const q=window.qrcode(0,ec||'M');q.addData(text);q.make();const n=q.getModuleCount(),m=size/(n+8);
@@ -467,20 +474,25 @@ function drawLetter(doc,o){
   rows.forEach(r=>{doc.setFontSize(9);doc.setTextColor(90);doc.text(r.k,ml+4,by);doc.setTextColor(0);doc.setFontSize(10.5);doc.setFont('helvetica',r.b?'bold':'normal');doc.text(r.v,ml+38,by);doc.setFont('helvetica','normal');by+=r.v.length*4.8});
   yy+=h+3}
  para(tx.outro);yy+=LH*1.2;
- if(kind==='abl'&&o.aq&&(o.aq.mail||o.aq.wa)){const Q=[o.aq.mail?{t:o.aq.mail,a:'Per E-Mail',b:'an '+(CFG.zaddr||'')}:null,o.aq.wa?{t:o.aq.wa,a:'Per WhatsApp',b:'an +'+waNum()}:null].filter(Boolean);brk(36);
+ if(kind==='abl'&&!L.slip&&o.aq&&(o.aq.mail||o.aq.wa)){const Q=[o.aq.mail?{t:o.aq.mail,a:'Per E-Mail',b:'an '+(CFG.zaddr||'')}:null,o.aq.wa?{t:o.aq.wa,a:'Per WhatsApp',b:'an +'+waNum()}:null].filter(Boolean);brk(36);
   Q.forEach((q,i)=>{const qx=ml+i*84;qrDraw(doc,q.t,qx,yy-3,31,'L');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(q.a,qx+34,yy+6);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(doc.splitTextToSize(q.b,48),qx+34,yy+11);doc.setTextColor(90);doc.text(doc.splitTextToSize('Code mit der Handykamera scannen, Stand eintragen, absenden. Das Datum nehme ich vom Versand.',48),qx+34,yy+16);doc.setTextColor(0)});
   doc.setFontSize(10.5);yy+=33}
  brk(22);
- doc.text(L.greet||'Mit freundlichen Grüßen',ml,yy);yy+=LH*3.2;doc.text(sl.name,ml,yy);yy+=LH;
+ doc.text(L.greet||'Mit freundlichen Grüßen',ml,yy);yy+=LH*(kind==='abl'?2.4:3.2);doc.text(sl.name,ml,yy);yy+=LH;
  if(kind==='abr'){yy+=LH*1.5;doc.setFontSize(9);doc.text('Anlage: Abrechnung im Einzelnen',ml,yy);doc.setFontSize(10.5)}
- // Rückmeldeabschnitt für das Ableseanschreiben
- if(kind==='abl'&&L.slip){const ms=o.d.rows.flatMap(r=>(r.rs||[]).map(q=>({g:r.g,m:q.m}))),h=26+ms.length*9;
-  let sy=Math.max(yy+8,BOT+8-h);if(sy+h>BOT+8){pdfFrame(doc,L,false);doc.addPage('a4','portrait');sy=25}
-  doc.setDrawColor(120);doc.setLineDashPattern([1.5,1.5],0);doc.line(ml-5,sy,mr+5,sy);doc.setLineDashPattern([],0);doc.setFontSize(7.5);doc.setTextColor(110);doc.text('hier abtrennen',ml,sy-1.2);doc.setTextColor(0);
-  sy+=7;doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text('Rückmeldung Zählerstand '+(S.abl.year||'')+(S.abl.due?' (bitte bis '+fd(S.abl.due)+')':''),ml,sy);doc.setFont('helvetica','normal');sy+=5.5;
-  doc.setFontSize(9);doc.text('An: '+[sl.name,...sl.addr].join(', ')+'   ·   Von: '+pl(o.d.p),ml,sy);sy+=8;
-  ms.forEach(q=>{doc.text('Garage '+q.g.no+', Zähler '+(q.m.nr||'–'),ml,sy);doc.text('abgelesen am ______________',ml+58,sy);doc.text('Zählerstand ____________________ kWh',ml+108,sy);sy+=9});
-  doc.text('Unterschrift ________________________________',ml,sy+2)}
+ // Rückmeldeabschnitt (mit QR-Codes rechts), möglichst unten auf Seite 1
+ if(kind==='abl'&&L.slip){const it=meterList(o.d),Q=o.aq?[o.aq.mail?{t:o.aq.mail,a:'Per E-Mail'}:null,o.aq.wa?{t:o.aq.wa,a:'Per WhatsApp'}:null].filter(Boolean):[],qw=Q.length?Q.length*29+2:0,lw=W-qw,ih=11,h=19+it.length*ih+10+8;
+  let sy=BOT+7-Math.max(h,Q.length?44:0);
+  if(yy+4>sy){pdfFrame(doc,L,false);doc.addPage('a4','portrait');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Rückmeldung zur Ablesung '+(S.abl.year||''),ml,25);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(doc.splitTextToSize('Bitte bis '+(S.abl.due?fd(S.abl.due):'zum Ablesetermin')+' zurückgeben, per QR-Code, per E-Mail an '+(CFG.zaddr||sndr(L).name)+' oder ausgefüllt an die Anschrift unten.',W),ml,31);sy=45}
+  doc.setDrawColor(120);doc.setLineWidth(0.2);doc.setLineDashPattern([1.5,1.5],0);doc.line(ml-5,sy,mr+5,sy);doc.setLineDashPattern([],0);doc.setFontSize(7);doc.setTextColor(110);doc.text('hier abtrennen',mr,sy-1.2,{align:'right'});doc.setTextColor(0);
+  let y=sy+7;doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text('Rückmeldung Zählerstand '+(S.abl.year||'')+(S.abl.due?' (bitte bis '+fd(S.abl.due)+')':''),ml,y);doc.setFont('helvetica','normal');y+=5;
+  doc.setFontSize(8.5);doc.setTextColor(70);doc.text(doc.splitTextToSize('Von: '+pl(o.d.p)+'   ·   An: '+[sndr(L).name,...sndr(L).addr].join(', '),lw-2)[0],ml,y);doc.setTextColor(0);y+=6.5;
+  doc.setFontSize(9);it.forEach(q=>{const l=q.m?last(q.m.id):null;doc.setFont('helvetica','bold');doc.text('Garage '+q.g.no,ml,y);doc.setFont('helvetica','normal');const zt=q.m&&q.m.nr?'Zähler-Nr. '+q.m.nr:'Zähler-Nr. ____________________';doc.text(zt,ml+22,y);if(l){doc.setFontSize(7.5);doc.setTextColor(90);doc.text('(zuletzt '+nf(l.v)+' kWh am '+fd(l.d)+')',ml+22+doc.getTextWidth(zt)*9/7.5+3,y);doc.setFontSize(9);doc.setTextColor(0)}
+   y+=6;doc.text('abgelesen am ___________   Zählerstand _______________ kWh',ml,y);y+=ih-6});
+  y+=0.5;doc.rect(ml,y-2.8,2.8,2.8);doc.text(doc.splitTextToSize('Zähler gewechselt: neue Zähler-Nr. ______________, Endstand alt ____________ kWh, Anfangsstand neu ____________ kWh',lw-7),ml+4.5,y);y+=10;
+  doc.text('Unterschrift ______________________________',ml,y);
+  Q.forEach((q,i)=>{const qx=mr-qw+2+i*29,qy=sy+4;qrDraw(doc,q.t,qx,qy,27,'L');doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.text(q.a,qx+13.5,qy+30.5,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(90);doc.text('scannen, Stand eintragen,',qx+13.5,qy+33.5,{align:'center'});doc.text('absenden',qx+13.5,qy+36,{align:'center'});doc.setTextColor(0)});
+  doc.setFontSize(10.5)}
  pdfFrame(doc,L,false)}
 function costRows(o){
  const c=o.c,d=o.d,s=c.s,m=d.rows.length>1,R=[],vt=s.incl?' (inkl. MwSt)':'',pt=c.pf<1?', anteilig '+c.days+'/365 Tage':'',pr=nf(s.price,4)+' €/kWh';
@@ -544,7 +556,7 @@ function buildPdf(kind,key,doc0){
 let ctab='abs',med='',mpv='',dfy='',dfk='',dfp='',dfm='',CFG={mail:false,from:'',bcc:true,ablage:''},DOCS=[],cmp=false,sending=false,draft={to:'',subj:'',body:''};
 const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung',abl:'Ableseanschreiben'};
 async function loadCfg(){try{const r=await fetch('api/config',{cache:'no-store'});if(r.ok)CFG=await r.json()}catch(_){}}
-async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc')render()}}catch(_){}}
+async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc'||(tab==='cfg'&&ctab==='info'))render()}}catch(_){}}
 async function docPayload(r,kind,key){
  kind=kind||mkind;key=key||mdl;const o=getDoc(kind,key),d=o.d,x=metaOf(o),u8=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
  return{fn:r.fn,year:kind==='abl'?String(S.abl.year):S.period.to.slice(0,4),pdf:btoa(s),meta:{kind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:kind==='abl'?'':S.period.from+'|'+S.period.to}}}
@@ -632,7 +644,7 @@ async function mailPdf(){
 
 function vAbr(){
  const c=calc(),s=c.s;
- if(!S.garages.length)return`<section><h2>Noch keine Garagen</h2><p>Lege zuerst unter „Garagen & Nutzer“ Garagen und Nutzer an und trage dann Zählerstände ein.</p></section>`;
+ if(!S.garages.length)return`<section><h2>Noch keine Garagen</h2><p>Lege zuerst unter „Stammdaten“ Nutzer und Garagen an und trage dann Zählerstände ein.</p></section>`;
  const cu=S.pmode==='custom',yrs=(()=>{const a=Math.min(+S.year||y,y-3,...S.readings.map(r=>+r.d.slice(0,4))),b=Math.max(+S.year||y,y+1);let o='';for(let v=a;v<=b;v++)o+=`<option value="${v}" ${v===+S.year?'selected':''}>${v}</option>`;return o})();
  const hm=det&&(s.mess||0)>0,mid=['Verbrauch',...(det?['Strom','Grundpreis',...(hm?['Messstellen&shy;betrieb']:[]),'Differenz','Pauschalen']:[]),...(s.vatOn?['MwSt']:[]),'Gesamt'],nc=mid.length+4,mo=!c.main.bad,pk=d=>S.period.from+'|'+S.period.to+'|'+d.key,ps=d=>S.pay[pk(d)]||{st:'offen',d:''};
  let h=`<section class="np"><h2>Abrechnungszeitraum</h2><div class="g">
@@ -644,7 +656,7 @@ function vAbr(){
  ${c.badP?'<p class="warn">Das Von-Datum liegt nach dem Bis-Datum. Bitte den Zeitraum korrigieren.</p>':''}
  ${info('Welche Zählerstände zählen?',`Als Anfangs- und Endstand nimmt die App je Zähler den Stand, der dem Stichtag am nächsten liegt (höchstens ${cu?'die halbe Zeitraumlänge, maximal ':''}60 Tage entfernt). Ein am 10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und Ausbaustände eines Zählerwechsels gelten immer exakt.${cu?' Bei einem freien Zeitraum werden Grundpreis und Messstellenbetrieb anteilig nach Tagen berechnet. Bei einem Nutzerwechsel: erst die Abrechnung für den alten Nutzer erstellen und speichern, dann die Garage dem neuen Nutzer zuordnen und dessen Zeitraum abrechnen.':''}`)}
  <p class="mut">${s.tn?`Tarif „${esc(s.tn)}“, gültig ab ${fd(s.tf)}: ${nf(s.price,4)} €/kWh, Grundpreis ${eur(s.base)}, Messstellenbetrieb ${eur(s.mess)} (${esc(s.mn)}), ${s.incl?'alles inkl. '+nf(s.vat,0)+' % MwSt':'alles netto'}.`:`Manuelle Preise: ${nf(s.price,4)} €/kWh, Grundpreis ${eur(s.base)}, Messstellenbetrieb ${eur(s.mess||0)}, ${s.incl?'alles inkl. '+nf(s.vat,0)+' % MwSt':'alles netto'}.`+(s.tnote?' '+esc(s.tnote):'')}</p>
- ${S.readings.some(r=>r.est)?'<p class="warn">Hinweis: Die Abrechnung enthält geschätzte Zählerstände. Sobald du den echten Stand hast, trage ihn im Tab „Zähler“ ein.</p>':''}
+ ${S.readings.some(r=>r.est)?'<p class="warn">Hinweis: Die Abrechnung enthält geschätzte Zählerstände. Sobald du den echten Stand hast, trage ihn unter „Zählerstände“ ein (bei Ein- oder Ausbau unter „Stammdaten → Zähler“).</p>':''}
  <div class="kpi"><div class="mut">Hauptzähler<b>${mo?nf(c.main.kwh)+' kWh':'Stand fehlt'}</b></div>
  <div class="mut">Summe Unterzähler<b>${nf(c.sum)} kWh</b></div>
  <div class="mut">Differenz (Verluste)<b class="${c.diff<0?'warn':''}">${mo?nf(c.diff)+' kWh':'–'}</b></div>
@@ -723,18 +735,48 @@ function vMt(){
  return h+`</table></div><button class="b" data-a="addM">Zähler hinzufügen</button></section>`
 }
 
-function vSt(){
+function vSt0(){
  let h=`<section><h2>Nutzer</h2><div class="tw"><table><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Straße</th><th>Nr.</th><th>PLZ</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th></th></tr>`;
  S.people.forEach((p,i)=>{const f=(k,al)=>`<td>${inp('people.'+i+'.'+k,p[k]||'',{al})}</td>`;h+=`<tr><td>${esc(p.no)}</td>${f('ln','Nachname')}${f('fn','Vorname')}${f('street','Straße')}${f('nr','Hausnummer')}${f('zip','PLZ')}${f('city','Ort')}${f('tel','Telefon')}${f('mail','E-Mail')}<td><button class="l" data-a="delP" data-i="${i}">Löschen</button></td></tr>`});
  h+=`</table></div><button class="b" data-a="addP">Nutzer hinzufügen</button>
- <label style="margin-top:14px">Import aus CSV oder Excel: erste Zeile mit Überschriften wie Nachname, Vorname, Straße, Hausnummer, PLZ, Ort, Telefon, E-Mail. Importierte Nutzer werden ergänzt.<input type="file" id="imp" accept=".csv,.xlsx,.xls"></label></section>
- <section><h2>Garagen</h2>${info('Was passiert bei einem Nutzerwechsel?','Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten. Vorher am besten eine Zwischenabrechnung für den alten Nutzer erstellen.')}<div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
+ <label style="margin-top:14px">Import aus CSV oder Excel: erste Zeile mit Überschriften wie Nachname, Vorname, Straße, Hausnummer, PLZ, Ort, Telefon, E-Mail. Importierte Nutzer werden ergänzt.<input type="file" id="imp" accept=".csv,.xlsx,.xls"></label></section><!--teil--><section><h2>Garagen</h2>${info('Was passiert bei einem Nutzerwechsel?','Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten. Vorher am besten eine Zwischenabrechnung für den alten Nutzer erstellen.')}<div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
  S.garages.forEach((g,i)=>{h+=`<tr><td>${esc(g.no)}</td><td><select data-k="garages.${i}.pid" aria-label="Nutzer"><option value="">– niemand –</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===g.pid?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></td><td>${inp('garages.'+i+'.note',g.note||'',{al:'Notiz'})}</td><td><button class="l" data-a="delG" data-i="${i}">Löschen</button></td></tr>`});
  return h+`</table></div><button class="b" data-a="addG">Garage hinzufügen</button></section>`
 }
+function vSt(){
+ if(!STT.some(x=>x[0]===stab))stab='p';
+ const n={p:S.people.length,g:S.garages.length,m:S.meters.length},[a,b]=vSt0().split('<!--teil-->');
+ return`<nav class="subh" aria-label="Bereiche der Stammdaten">${STT.map(([k,t])=>`<button data-a="stab" data-v="${k}" aria-pressed="${k===stab}">${t} (${n[k]})</button>`).join('')}</nav>`+(stab==='p'?a:stab==='g'?b:vMt())
+}
 
-const CT=[['abs','Absender & Konto'],['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['brief','Briefe'],['mail','E-Mail'],['daten','Daten']];
+const CT=[['abs','Absender & Konto'],['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['brief','Briefe'],['mail','E-Mail'],['daten','Daten'],['info','Über die App']];
 const info=(q,a)=>`<details class="inf"><summary>ⓘ ${q}</summary><p class="mut">${a}</p></details>`;
+let CL=[],wn=null;
+const vcmp=(a,b)=>{const x=String(a||'0').split('.').map(Number),y=String(b||'0').split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+function parseCL(t){const o=[];let c=null;String(t||'').split('\n').forEach(l=>{const m=l.match(/^##\s+(\d+\.\d+\.\d+)\s*(.*)$/);if(m){c={v:m[1],t:m[2].replace(/^[–-]\s*/,''),it:[]};o.push(c)}else if(c&&/^\s*[-*]\s+/.test(l))c.it.push(l.replace(/^\s*[-*]\s+/,''));else if(c&&c.it.length&&/^\s{2,}\S/.test(l))c.it[c.it.length-1]+=' '+l.trim()});return o}
+const clHtml=L=>L.map(e=>`<h3>Version ${esc(e.v)}${e.t?' · '+esc(e.t):''}</h3><ul>${e.it.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('');
+async function loadCL(){try{const r=await fetch('api/changelog',{cache:'no-store'});if(r.ok)CL=parseCL(await r.text())}catch(_){}}
+function seenVer(){try{localStorage.setItem('gs_seen_ver',CFG.version||'')}catch(_){}}
+function checkNew(){
+ if(!CFG.version)return;let sv=null;try{sv=localStorage.getItem('gs_seen_ver')}catch(_){return}
+ if(sv===CFG.version)return;
+ const fresh=!S.people.length&&!S.garages.length;
+ if(fresh){seenVer();return}
+ const L=CL.filter(e=>vcmp(e.v,CFG.version)<=0&&(sv?vcmp(e.v,sv)>0:e.v===CFG.version));
+ if(!L.length){seenVer();return}
+ wn=L;render()
+}
+function wnHtml(){if(!wn)return'';return`<div class="mdl" role="dialog" aria-modal="true" aria-label="Was ist neu"><div class="mbox"><div class="ovh"><h2>Was ist neu in Version ${esc(CFG.version)}</h2><button class="l" data-a="wnClose" aria-label="Schließen" title="Schließen">✕</button></div><div class="cl">${clHtml(wn)}</div><div class="mbar" style="margin-top:14px"><button class="b" data-a="wnClose">Alles klar</button><button class="l" data-a="wnAbout">Über die App</button></div></div></div>`}
+function aboutHtml(){
+ const yrs=[...new Set(S.readings.map(r=>r.d.slice(0,4)))].sort(),nd=DOCS.length;
+ return`<section><h2>Über die App</h2><div class="kv"><span>Version</span><b>${esc(CFG.version||'unbekannt')}</b><span>Läuft als</span><b>Home-Assistant-App, Daten auf deinem Server</b>
+ <span>Datenbestand</span><b>${S.people.length} Nutzer, ${S.garages.length} Garagen, ${S.meters.length} Zähler, ${S.readings.length} Zählerstände${yrs.length?' ('+yrs[0]+(yrs.length>1?'–'+yrs[yrs.length-1]:'')+')':''}</b>
+ <span>Dokumente</span><b>${nd?nd+' im Archiv, ':''}share/${esc(CFG.ablage||'garagenstrom/Dokumente')}</b>
+ <span>Mailversand</span><b>${CFG.mail?'eingerichtet, '+esc(CFG.from):'nicht eingerichtet'}</b>
+ <span>Zählerstand-Postfach</span><b>${CFG.zaddr?esc(CFG.zaddr):'nicht eingerichtet'}</b></div>
+ ${info('Wie bekomme ich Updates?','Home Assistant prüft dein GitHub-Repository regelmäßig. Ist dort eine neue Version, erscheint unter Einstellungen → Apps → Garagenstrom ein Update-Hinweis. Deine Daten bleiben bei einem Update erhalten. Nach dem Update zeigt die App einmal, was neu ist.')}</section>
+ <section><h2>Was ist neu</h2><div class="cl">${CL.length?clHtml(CL.slice(0,6)):'<p class="mut">Versionshinweise konnten nicht geladen werden.</p>'}</div>${CL.length>6?`<details class="inf"><summary>Ältere Versionen</summary><div class="cl">${clHtml(CL.slice(6))}</div></details>`:''}</section>`
+}
 function vCfg(){
  if(!CT.some(x=>x[0]===ctab))ctab='abs';
  const s=S.s,mk=gm('main'),kk=mk.bad?0:mk.kwh,eT=effS(kk,true),tOn=s.psrc!=='manual'&&!!eT.tn;
@@ -807,6 +849,7 @@ function vCfg(){
 
  <div class="mcards">${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung'],['abl','Ableseanschreiben']].map(([k,n])=>{const T=(s.mail&&s.mail[k])||MAILDEF[k],f=(T.body||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^\{Anrede\}/.test(x))[0]||'';return`<div class="mcard"><span class="lbl">${n}</span><b>${esc(T.subj||'')}</b><p class="mut">${esc(f.length>150?f.slice(0,150)+' …':f)}</p><div class="acts"><button class="b" data-a="med" data-v="m:${k}">Bearbeiten</button><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button></div></div>`}).join('')}</div>
  ${info('Wie funktionieren die Platzhalter?','Platzhalter in geschweiften Klammern setzt die App pro Nutzer ein. {Anrede} wird zu „Guten Tag Vorname Nachname“, wer lieber duzt, schreibt stattdessen „Hallo {Vorname}“. Im Bearbeiten-Fenster siehst du rechts sofort, wie die Mail für einen ausgewählten Nutzer aussieht.')}</section>`,
+ info:aboutHtml,
  daten:()=>`<section><h2>Daten</h2><div class="kv"><span>Speicherort</span><b>Home-Assistant-Server (in den HA-Backups enthalten)</b><span>Tägliche Kopien</span><b>die letzten 60 Tage, im Datenordner der App</b><span>Dokumente</span><b>share/${esc(CFG.ablage||'garagenstrom/Dokumente')}/Jahr</b></div>
  <h3>Datensicherung</h3><p class="mut">Die Sicherung enthält Nutzer, Garagen, Zähler, Zählerstände, Zahlungsstatus und Einstellungen.</p><button class="b" data-a="exp">Alle Daten als JSON exportieren</button><p class="mut" id="bkmsg"></p><div id="bk"></div><label style="margin-top:14px">Sicherung wiederherstellen (ersetzt alle aktuellen Daten)<input type="file" id="rst" accept=".json"></label><label>Oder Sicherungstext einfügen<textarea id="rstt" rows="3"></textarea></label><button class="b" data-a="rstT">Aus Text wiederherstellen</button></section>`};
  return`<div class="cfgw"><div><select id="cts" aria-label="Bereich der Einstellungen">${CT.map(([k,n])=>`<option value="${k}" ${k===ctab?'selected':''}>${n}</option>`).join('')}</select><nav class="sub" aria-label="Bereiche der Einstellungen">${CT.map(([k,n])=>`<button data-a="ctab" data-v="${k}" aria-pressed="${k===ctab}">${n}</button>`).join('')}</nav></div><div class="cfgc">${sec[ctab]()}</div></div>${med?medHtml():''}`
@@ -858,7 +901,8 @@ function render(){
  bar();
  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
  if(!loaded)return;
- $('#v').innerHTML=({abr:vAbr,rd:vRd,mt:vMt,st:vSt,doc:vDoc,cfg:vCfg})[tab]()+modalHtml();
+ $('#v').innerHTML=({abr:vAbr,rd:vRd,st:vSt,doc:vDoc,cfg:vCfg})[tab]()+modalHtml()+wnHtml();
+ const vb=$('#ver');if(vb&&CFG.version){vb.hidden=false;vb.textContent='v'+CFG.version}
  if(tab==='rd')updLast()
 }
 const MN=Array.from({length:12},(_,i)=>new Date(2000,i,1).toLocaleDateString('de-DE',{month:'long'}));
@@ -888,7 +932,7 @@ function openCal(inp){
 const DQ='[data-t="d"],[data-f="d"],[data-f="due"],#rdd';
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(DQ))openCal(t);else if(cal&&!cal.el.contains(t))closeCal()});
 document.addEventListener('click',e=>{const t=e.target,d=t.closest&&t.closest(DQ);if(d)openCal(d);else if(cal&&!cal.el.contains(t))closeCal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cal)closeCal();else if(med){med='';render()}else if(mdl&&!sending){if(cmp)cmp=false;else mdl='';render()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cal)closeCal();else if(wn){seenVer();wn=null;render()}else if(med){med='';render()}else if(mdl&&!sending){if(cmp)cmp=false;else mdl='';render()}}});
 addEventListener('scroll',e=>{if(cal&&!cal.el.contains(e.target))cal.place()},true);
 
 async function imp(f){
@@ -916,7 +960,7 @@ async function rst(f,msg){
 document.addEventListener('change',e=>{
  const t=e.target;if(!loaded)return;
  if(t.id==='rm'){lm=t.value;updLast();return}
- if(t.id==='cts'){ctab=t.value;render();return}
+ if(t.id==='cts'){ctab=t.value;render();if(ctab==='info')loadDocs();return}
  if(t.id==='mpv'){mpv=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();return}
  if(['dfy','dfk','dfp','dfm'].includes(t.id)){({dfy:v=>dfy=v,dfk:v=>dfk=v,dfp:v=>dfp=v,dfm:v=>dfm=v})[t.id](t.value);render();return}
  if(t.id==='rf'){rf=t.value;render();return}
@@ -936,7 +980,7 @@ document.addEventListener('change',e=>{
  const lk=ks[ks.length-1],old=o[lk],isD=ks[0]==='meters'&&(lk==='in'||lk==='out');
  if(isD&&v&&old)S.readings.forEach(r=>{if(r.m===o.id&&r.src===lk&&r.d===old)r.d=v});
  o[lk]=v;if(k==='year'||k==='pmode')syncP();save();
- if(isD&&tab==='mt'&&(!old||!v))render();
+ if(isD&&tab==='st'&&stab==='m'&&(!old||!v))render();
  if(tab==='abr')render();
  if(tab==='cfg'||(tab==='rd'&&k.startsWith('abl.')))rerender()
 });
@@ -951,7 +995,11 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!loaded)return;
  const a=b.dataset.a,i=+b.dataset.i;
  if(a==='tab'){tab=b.dataset.i;mdl='';med='';cmp=false;render();if(tab==='doc')loadDocs();if(tab==='rd')loadInbox();return}
- if(a==='ctab'){ctab=b.dataset.v;render();scrollTo(0,0);return}
+ if(a==='ctab'){ctab=b.dataset.v;render();scrollTo(0,0);if(ctab==='info')loadDocs();return}
+ if(a==='stab'){stab=b.dataset.v;render();scrollTo(0,0);return}
+ if(a==='about'){tab='cfg';ctab='info';mdl='';med='';wn=null;render();scrollTo(0,0);return}
+ if(a==='wnClose'){seenVer();wn=null;render();return}
+ if(a==='wnAbout'){seenVer();wn=null;tab='cfg';ctab='info';render();scrollTo(0,0);return}
  if(a==='med'){med=b.dataset.v;render();return}
  if(a==='medX'){med='';render();return}
  if(a==='ph'){const el=lastF&&document.querySelector('[data-k="'+lastF+'"]');if(!el){st('Bitte zuerst in ein Textfeld klicken');return}
@@ -1013,7 +1061,7 @@ document.addEventListener('click',e=>{
  let c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch(_){}
  if(c&&c.S){S=mg(def(),c.S);rev=c.rev??null;pend=!!c.pend}
  loaded=true;render();bar('Verbinde mit dem Server …');
- await Promise.all([sync(true),loadCfg()]);render();loadInbox();setInterval(()=>{if(tab==='rd'&&!mdl&&!document.querySelector('.inc input:focus,.inc select:focus'))loadInbox()},120000)
+ await Promise.all([sync(true),loadCfg(),loadCL()]);render();checkNew();loadInbox();setInterval(()=>{if(tab==='rd'&&!mdl&&!document.querySelector('.inc input:focus,.inc select:focus'))loadInbox()},120000)
 })();
 </script>
 </body>
