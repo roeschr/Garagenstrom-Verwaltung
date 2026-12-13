@@ -73,3 +73,7 @@ Nutzer, Garagen und Zähler pflegst du im Reiter „Stammdaten“, jeweils auf e
 ## Version und Neuerungen
 
 Die installierte Version steht oben neben dem Titel und unter „Einstellungen → Über die App“, dort auch alle Versionshinweise. Nach einem Update zeigt die App einmal ein Fenster „Was ist neu“.
+
+## Dokumente löschen
+
+Im Reiter „Dokumente“ lässt sich jedes Dokument mit „Löschen“ entfernen, mehrere über die Kästchen links und „Ausgewählte löschen“. Die Datei verschwindet aus der Ablage, und Verlauf, Mahnstufe und Versanddaten des Nutzers werden aus den verbliebenen Dokumenten neu bestimmt. Eine bereits verschickte E-Mail holt das Löschen natürlich nicht zurück.

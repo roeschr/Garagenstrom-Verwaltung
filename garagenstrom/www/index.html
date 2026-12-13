@@ -83,6 +83,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stat{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:4px;background:var(--bg);font-size:14px}
 .stat.warnb{border-left-color:var(--bad)}
+.b.warnb{background:var(--bad);border-color:var(--bad);color:#fff}
 .tcard{border:1px solid var(--ln);border-radius:6px;padding:12px;margin:10px 0}
 .tcard .g{margin-bottom:8px}
 .g.f1{grid-template-columns:1fr 1fr;gap:12px 24px;max-width:1000px}
@@ -96,6 +97,8 @@ td input,td select{min-width:110px}
 td input,td select,td button{height:34px;box-sizing:border-box}
 td button.b,td button.l{padding:0 12px;white-space:nowrap}
 .ov{font-size:14px}
+.ov input.dck{width:18px;height:18px;min-width:18px;padding:0;margin:0;vertical-align:middle}
+.dbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 8px;min-height:38px}
 .ov td.nu{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .ov td{white-space:nowrap}
 .ovh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -903,6 +906,19 @@ function modalHtml(){
   <div class="kv">${kv}${sd?`<span>Zuletzt erstellt</span><b>${fd(sd)}</b>`:''}</div>
   ${cmp?composeHtml():`<div class="mact"><button class="b" data-a="prt">Drucken</button><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose">Per E-Mail senden</button>${u?`<a class="l btnl" href="${u}" target="_blank" rel="noopener">PDF in neuem Fenster ansehen</a>`:''}${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet (Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration). <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}</div>`}
   <p class="mut" id="mmsg"></p>${docsHtml(md)}</div><div class="mcol">${u&&pdfInline?`<iframe class="pdfv" src="${u}#view=FitH" title="Vorschau des PDF"></iframe>`:letterPreview(o)}</div></div></div></div>`}
+let dsel=new Set(),dArm='';
+function armDel(v){dArm=v;render();setTimeout(()=>{if(dArm===v){dArm='';render()}},5000)}
+function fixMarks(gone){
+ const lt=L=>L.map(x=>x.time.slice(0,10)).sort().pop();
+ gone.forEach(g=>{
+  if(g.kind==='abl'){if(!g.pid)return;const d=lt(DOCS.filter(x=>x.kind==='abl'&&x.pid===g.pid));S.ablSent=S.ablSent||{};if(d)S.ablSent[g.pid]=d;else delete S.ablSent[g.pid];return}
+  if(!g.period||!g.key)return;const p=S.pay[g.period+'|'+g.key];if(!p)return;const same=x=>x.period===g.period&&x.key===g.key;
+  if(g.kind==='abr'){const d=lt(DOCS.filter(x=>x.kind==='abr'&&same(x)));if(d)p.sent=d;else{delete p.sent;if(p.st!=='bezahlt'&&p.inv&&gone.some(x=>x.kind==='abr'&&same(x)&&x.time.slice(0,10)===p.inv)){delete p.inv;delete p.due}}return}
+  if(g.kind==='rem'||g.kind==='dun'){const R=DOCS.filter(x=>(x.kind==='rem'||x.kind==='dun')&&same(x)),d=lt(R);if(d){p.rdate=d;p.rdue=addDays(d,+S.s.remDays||7);p.lvl=R.some(x=>x.kind==='dun')?2:1}else{delete p.rdate;delete p.rdue;p.lvl=0}}})}
+async function delDocs(ids){
+ ids=[...ids];if(!ids.length)return;st('Lösche '+ids.length+(ids.length===1?' Dokument':' Dokumente')+' …');
+ try{const j=await post('api/docs/delete',{ids});const gone=j.deleted||[],gi=new Set(gone.map(x=>x.id));DOCS=DOCS.filter(x=>!gi.has(x.id));ids.forEach(i=>dsel.delete(i));fixMarks(gone);save();render();st(gone.length+(gone.length===1?' Dokument':' Dokumente')+' gelöscht, Verlauf aktualisiert.')}
+ catch(e){st('Löschen nicht möglich: '+e.message)}}
 function vDoc(){
  const yo=x=>x.period?x.period.slice(11,15):x.time.slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  const L=DOCS.filter(x=>(!dfy||yo(x)===dfy)&&(!dfk||x.kind===dfk)&&(!dfp||x.pid===dfp)&&(!dfm||(dfm==='mail')===!!x.mail)).sort((a,b)=>a.time<b.time?1:-1);
@@ -910,7 +926,9 @@ function vDoc(){
  let h=`<section><h2>Dokumente</h2><div class="g" style="max-width:900px"><label>Jahr<select id="dfy">${o('','Alle Jahre',dfy)}${ys.map(y=>o(y,y,dfy)).join('')}</select></label><label>Art<select id="dfk">${o('','Alle Arten',dfk)}${Object.entries(KN).map(([k,n])=>o(k,n,dfk)).join('')}</select></label><label>Nutzer<select id="dfp">${o('','Alle Nutzer',dfp)}${pp.map(([k,n])=>o(k,n,dfp)).join('')}</select></label><label>Versand<select id="dfm">${o('','Alle',dfm)}${o('mail','per Mail verschickt',dfm)}${o('abl','nur abgelegt',dfm)}</select></label></div>
  ${info('Wo liegen die Dateien?','Alle PDFs liegen auf dem Home-Assistant-Server im Freigabeordner share unter '+esc(CFG.ablage||'garagenstrom/Dokumente')+', je Jahr ein Unterordner. Am Mac: Finder → ⌘K → smb://homeassistant.local → share. Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“.')}`;
  if(!L.length)return h+`<p class="mut">${DOCS.length?'Keine Dokumente für diese Auswahl.':'Noch keine Dokumente. Sie entstehen, wenn du im Abrechnungsfenster „PDF ablegen“ oder „Per E-Mail senden“ wählst.'}</p></section>`;
- return h+`<div class="tw"><table class="ov"><tr><th>Erstellt</th><th>Art</th><th>Zeitraum</th><th>Nutzer</th><th>Garage</th><th class="r">Betrag</th><th>Versand</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.time.slice(0,10))}</td><td>${esc(KN[x.kind]||'Dokument')}</td><td>${x.period?esc(x.period.split('|').map(fd).join(' – ')):''}</td><td class="nu" title="${esc(x.name||'')}">${esc(x.name||'–')}</td><td>${esc(x.gar||'')}</td><td class="r">${x.amt!=null?eur(x.amt):''}</td><td>${x.mail?'per Mail am '+fd(x.mail.time.slice(0,10))+' an '+esc(x.mail.to.join(', ')):'<span class="mut">abgelegt</span>'}</td><td><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></td></tr>`).join('')}</table></div><p class="mut">${L.length} ${L.length===1?'Dokument':'Dokumente'}</p></section>`
+ const vis=new Set(L.map(x=>x.id));[...dsel].forEach(i=>{if(!vis.has(i))dsel.delete(i)});const all=L.every(x=>dsel.has(x.id)),n=dsel.size;
+ h+=`<div class="dbar np">${n?`<button class="${dArm==='sel'?'b warnb':'b'}" data-a="docDelSel">${dArm==='sel'?'Wirklich '+n+(n===1?' Dokument':' Dokumente')+' löschen?':'Ausgewählte löschen ('+n+')'}</button><button class="l" data-a="docSelNone">Auswahl aufheben</button>`:'<span class="mut">Zum Löschen Dokumente links ankreuzen oder in der Zeile „Löschen“ wählen.</span>'}</div>`;
+ return h+`<div class="tw"><table class="ov"><tr><th><input type="checkbox" class="dck" id="dall" ${all?'checked':''} aria-label="Alle angezeigten auswählen"></th><th>Erstellt</th><th>Art</th><th>Zeitraum</th><th>Nutzer</th><th>Garage</th><th class="r">Betrag</th><th>Versand</th><th></th></tr>${L.map(x=>`<tr><td><input type="checkbox" class="dck" data-did="${esc(x.id)}" ${dsel.has(x.id)?'checked':''} aria-label="Dokument auswählen"></td><td>${fd(x.time.slice(0,10))}</td><td>${esc(KN[x.kind]||'Dokument')}</td><td>${x.period?esc(x.period.split('|').map(fd).join(' – ')):''}</td><td class="nu" title="${esc(x.name||'')}">${esc(x.name||'–')}</td><td>${esc(x.gar||'')}</td><td class="r">${x.amt!=null?eur(x.amt):''}</td><td>${x.mail?'per Mail am '+fd(x.mail.time.slice(0,10))+' an '+esc(x.mail.to.join(', ')):'<span class="mut">abgelegt</span>'}</td><td><div class="acts"><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a><button class="${dArm===x.id?'b warnb':'l'}" data-a="docDel" data-v="${esc(x.id)}">${dArm===x.id?'Wirklich löschen?':'Löschen'}</button></div></td></tr>`).join('')}</table></div><p class="mut">${L.length} ${L.length===1?'Dokument':'Dokumente'}</p></section>`
 }
 
 function render(){
@@ -978,6 +996,8 @@ document.addEventListener('change',e=>{
  if(t.id==='rm'){lm=t.value;updLast();return}
  if(t.id==='cts'){ctab=t.value;render();if(ctab==='info')loadDocs();return}
  if(t.id==='mpv'){mpv=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();return}
+ if(t.id==='dall'){const ids=[...document.querySelectorAll('.dck[data-did]')].map(x=>x.dataset.did);ids.forEach(i=>t.checked?dsel.add(i):dsel.delete(i));dArm='';render();return}
+ if(t.dataset&&t.dataset.did){t.checked?dsel.add(t.dataset.did):dsel.delete(t.dataset.did);dArm='';render();return}
  if(['dfy','dfk','dfp','dfm'].includes(t.id)){({dfy:v=>dfy=v,dfk:v=>dfk=v,dfp:v=>dfp=v,dfm:v=>dfm=v})[t.id](t.value);render();return}
  if(t.id==='rf'){rf=t.value;render();return}
  if(t.id==='rp'){rp=t.value;render();return}
@@ -1038,6 +1058,9 @@ document.addEventListener('click',e=>{
  if(a==='inNo'){inAct(b.dataset.v,false);return}
  if(a==='inFetch'){st('Rufe Postfach ab …');post('api/inbox/fetch',{}).then(j=>{INB.state=j.state;return loadInbox().then(()=>{render();st(j.state.error||(j.new?j.new+' neue Mail(s)':'Keine neuen Mails'))})}).catch(e=>st(e.message));return}
  if(a==='ablAll'){ablAll(b.dataset.v==='prt');return}
+ if(a==='docDel'){const v=b.dataset.v;if(dArm!==v){armDel(v);return}dArm='';delDocs([v]);return}
+ if(a==='docDelSel'){if(dArm!=='sel'){armDel('sel');return}dArm='';delDocs(dsel);return}
+ if(a==='docSelNone'){dsel.clear();dArm='';render();return}
  if(a==='ablMail'){if(sending)return;if(!ablArm){ablArm=1;render();setTimeout(()=>{if(ablArm){ablArm=0;render()}},5000);return}ablArm=0;ablMail();return}
  if(a==='ltplDef'){const k=b.dataset.v;S.s.ltpl=S.s.ltpl||{};S.s.ltpl[k]={...LTPL[k]};save();render();st('Standardtext eingesetzt');return}
  if(a==='prevPdf'){const [ty,k]=med.split(':'),r=buildPdf(k,mpv);if(r)window.open(URL.createObjectURL(r.blob),'_blank');return}

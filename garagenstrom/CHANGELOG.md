@@ -1,3 +1,8 @@
+## 1.8.4
+
+- Dokumente löschen: im Reiter „Dokumente“ einzeln („Löschen“) oder mehrere auf einmal (ankreuzen, „Ausgewählte löschen“), jeweils mit Bestätigung; die PDF-Datei wird aus der Ablage entfernt
+- Nach dem Löschen passt die App den Stand an: „Zuletzt erstellt“, Rechnungs- und Fälligkeitsdatum, Mahnstufe und „Angeschrieben“ richten sich nach den verbliebenen Dokumenten
+
 ## 1.8.3
 
 - Drucken: Knopf „Drucken“ im Fenster jeder Abrechnung, Zahlungserinnerung, Mahnung und jedes Ableseanschreibens; das Dokument wird dabei auch abgelegt

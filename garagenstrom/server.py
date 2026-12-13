@@ -118,6 +118,26 @@ def docs_load():
         return []
 
 
+def delete_docs(ids):
+    """Entfernt Einträge aus dem Dokumentindex und löscht die Dateien, sofern kein anderer Eintrag sie noch nutzt."""
+    ids = {str(i) for i in ids if re.fullmatch(r"[0-9a-f]{12}", str(i))}
+    root = os.path.normpath(SHARE) + os.sep
+    with LOCK:
+        lst = docs_load()
+        gone = [x for x in lst if x.get("id") in ids]
+        keep = [x for x in lst if x.get("id") not in ids]
+        used = {x.get("path") for x in keep}
+        for x in gone:
+            path = os.path.normpath(os.path.join(SHARE, x.get("path", "")))
+            if x.get("path") not in used and path.startswith(root) and os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+        write_atomic(docs_file(), json.dumps(keep, ensure_ascii=False, indent=1).encode("utf-8"))
+    return gone
+
+
 def store_doc(doc):
     """Legt ein PDF ab. doc = {fn, year, pdf (base64), meta{...}}. Gibt den Listeneintrag zurück."""
     pdf = base64.b64decode(doc.get("pdf") or "", validate=False)
@@ -507,6 +527,9 @@ class Handler(SimpleHTTPRequestHandler):
             if st != "neu":
                 threading.Thread(target=file_away, args=(it["id"],), daemon=True).start()
             return self.send_json(200, it)
+        if p == "/api/docs/delete":
+            gone = delete_docs(req.get("ids") or [])
+            return self.send_json(200, {"deleted": gone})
         if p == "/api/docs":
             try:
                 entry, _, _ = store_doc(req)
