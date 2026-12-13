@@ -1,3 +1,7 @@
+## 1.8.6
+
+- Neuer Abschnitt „Verbrauch bisher“ im Reiter Abrechnung: Zwischenstand je Nutzer im gewählten Zeitraum, nur aus den Garagenzählern (ohne Hauptzähler, Differenz, Grundpreis und Pauschalen), mit Stromkosten bisher und grober Hochrechnung auf den Zeitraum
+
 ## 1.8.5
 
 - {Zählerliste} untereinander: je Zähler „Garage“, „Zähler-Nr.“ und „Stand:“ in eigenen Zeilen, Leerzeile zwischen mehreren Zählern; in E-Mails mit Zeilenumbrüchen, die alle Mail-Apps verstehen

@@ -241,7 +241,7 @@ const pa=p=>[[p.street,p.nr].filter(Boolean).join(' '),[p.zip,p.city].filter(Boo
 const nxt=k=>(k==='p'?'K':'G')+String(++S.seq[k]).padStart(3,'0');
 const gg=id=>S.garages.find(g=>g.id===id);
 const ml=m=>{const g=gg(m.g),p=g&&pn(g.pid);return(m.g==='main'?'Hauptzähler':'Garage '+(g?g.no:'?')+(p?' ('+pl(p)+')':''))+' (Zähler '+(m.nr||'ohne Nr.')+')'+(m.out?' – ausgebaut':'')};
-let rf='',rp='',lm='',mdl='',mkind='abr',det=true;try{det=localStorage.getItem('gs_det')!=='0'}catch(_){}
+let rf='',rp='',lm='',mdl='',mkind='abr',det=true,vb=false;try{det=localStorage.getItem('gs_det')!=='0';vb=localStorage.getItem('gs_vb')==='1'}catch(_){}
 function syncP(){if(S.pmode!=='custom'){S.year=+S.year||y-1;S.period={from:S.year+'-01-01',to:S.year+'-12-31'}}}
 const addDays=(iso,n)=>new Date(Date.parse(iso)+n*864e5).toISOString().slice(0,10);
 const pkey=d=>S.period.from+'|'+S.period.to+'|'+d.key;
@@ -314,6 +314,33 @@ function cons(m){
  const miss=oIn&&!b?'Ausbaustand':iIn&&!a?'Einbaustand':!a?'Anfangsstand um den '+fd(from):!b?'Endstand um den '+fd(to):a===b||a.d>=b.d?'Zweiter Zählerstand im Zeitraum':'';
  return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:b.v-a.v}
 }
+function sofar(m){
+ const{from,to}=S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
+ if(m.out&&m.out<=from||m.in&&m.in>to)return{skip:1};
+ const rs=S.readings.filter(r=>r.m===m.id&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out)).sort((x,y)=>x.d<y.d?-1:1);
+ const near=dt=>{let b=null,bd=1e9;const z=Date.parse(dt);for(const r of rs){const x=Math.abs(Date.parse(r.d)-z)/864e5;if(x<bd){b=r;bd=x}}return bd<=W?b:null},at=dt=>rs.find(r=>r.d===dt);
+ const iIn=m.in&&m.in>from&&m.in<=to,oIn=m.out&&m.out>from&&m.out<=to,a=iIn?at(m.in):near(from);
+ if(!a)return{m,miss:'Anfangsstand'};
+ let b=oIn?at(m.out):near(end);if(!b||b.d<=a.d)b=rs.filter(r=>r.d>a.d&&r.d<=end).pop();
+ if(!b)return{m,a,miss:'neuer Stand'};
+ return{m,a,b,kwh:b.v-a.v}}
+function vSofar(c){
+ const s=c.s,fx=1+(+s.vat||0)/100,pb=s.vatTax?s.price*fx:s.price,brutto=s.incl||s.vatTax,map={},L=[];
+ S.garages.forEach(g=>{const k=g.pid||'g:'+g.id;let u=map[k];if(!u){u=map[k]={p:pn(g.pid),gs:[],it:[]};L.push(u)}u.gs.push(g.no);S.meters.filter(m=>m.g===g.id).map(sofar).filter(x=>!x.skip).forEach(x=>u.it.push({...x,g}))});
+ const pd0=c.days;let tk=0,tc=0;
+ const rows=L.map(u=>{const ok=u.it.filter(x=>x.kwh!=null),ms=u.it.filter(x=>x.kwh==null),kwh=ok.reduce((t,x)=>t+x.kwh,0);
+  const d0=ok.map(x=>x.a.d).sort()[0],d1=ok.map(x=>x.b.d).sort().pop(),days=d0&&d1?Math.round((Date.parse(d1)-Date.parse(d0))/864e5):0;
+  const full=d1&&d1>=addDays(S.period.to,-14),neg=ok.some(x=>x.kwh<0),hr=ok.length&&!neg&&!full&&days>=14?kwh/days*pd0:null;
+  if(ok.length&&!neg){tk+=kwh;tc+=kwh*pb}
+  return`<tr><td>${esc(u.gs.join(', '))}</td><td class="nu" title="${esc(u.p?pl(u.p):'')}">${esc(u.p?pl(u.p):'–')}</td>
+  <td>${ok.length?fd(d0)+' – '+fd(d1):'–'}</td><td class="r ${neg?'warn':''}">${ok.length?nf(kwh)+' kWh':'–'}</td><td class="r">${ok.length&&!neg?eur(kwh*pb):'–'}</td>
+  <td class="r mut">${hr!=null?'≈ '+nf(Math.round(hr),0)+' kWh':full&&ok.length?'Zeitraum komplett':'–'}</td>
+  <td class="${ms.length||neg?'warn':'mut'}">${neg?'Stand prüfen: neuer Stand kleiner als alter':ms.map(x=>(u.it.length>1?esc(x.g.no)+': ':'')+(x.miss==='Anfangsstand'?'Anfangsstand fehlt':'noch kein Stand nach dem '+fd(x.a.d))).join('; ')}</td></tr>`}).join('');
+ return`<section class="np"><div class="ovh"><h2>Verbrauch bisher</h2><button class="l" data-a="vbT" aria-expanded="${vb}">${vb?'Ausblenden':'Anzeigen'}</button></div>
+ <p class="mut">Zwischenstand je Nutzer im Abrechnungszeitraum ${fd(S.period.from)} – ${fd(S.period.to)}: Verbrauch vom Anfangsstand bis zum letzten eingetragenen Stand, nur aus den Garagenzählern. Ohne Hauptzähler, ohne Differenz (Verluste), ohne Grundpreis und Pauschalen.</p>
+ ${vb?`<div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th><th>Abgelesen</th><th class="r">Verbrauch bisher</th><th class="r">Strom bisher</th><th class="r">Hochrechnung Zeitraum</th><th></th></tr>${rows}
+ <tr><td colspan="3"><b>Summe</b></td><td class="r"><b>${nf(tk)} kWh</b></td><td class="r"><b>${eur(tc)}</b></td><td colspan="2"></td></tr></table></div>
+ ${info('Wie wird gerechnet?','Anfangsstand ist wie bei der Abrechnung der Stand am nächsten zum Beginn des Zeitraums (bei einem Zählerwechsel der Einbaustand), Endstand der letzte eingetragene Stand im Zeitraum. „Strom bisher“ ist Verbrauch mal Arbeitspreis ('+nf(pb,4)+' €/kWh'+(brutto?' inkl. MwSt':' netto')+'). Die Hochrechnung rechnet den Tagesdurchschnitt auf den ganzen Zeitraum hoch und ist nur ein grober Anhaltspunkt, im Winter wird oft mehr verbraucht.')}`:''}</section>`}
 const gm=id=>{const rs=S.meters.filter(m=>m.g===id).map(cons).filter(x=>!x.skip);const bad=!rs.length||rs.some(x=>x.kwh==null||x.kwh<0);return{rs,bad,kwh:bad?null:rs.reduce((t,x)=>t+x.kwh,0)}};
 
 const badMsg=r=>{if(r.rs.some(x=>x.kwh<0))return'Stand prüfen: neuer Stand kleiner als alter';const x=r.rs.find(x=>x.miss);return x?esc(x.miss)+' von Zähler '+esc(x.m.nr||'ohne Nr.')+' fehlt (unter „'+(x.mt?'Stammdaten → Zähler':'Zählerstände')+'“ eintragen)':'Kein Zähler zugeordnet'};
@@ -682,7 +709,7 @@ function vAbr(){
  <div class="mut">Kosten der Differenz<b>${mo?eur(c.diff*s.price):'–'}</b></div></div>
  ${!mo&&!c.badP?'<p class="warn">Für den Hauptzähler fehlt ein Stand. Ohne ihn wird keine Differenz (Verluste) umgelegt.</p>':''}${c.pend.length?'<p class="warn">Bei '+esc(c.pend.join(', '))+' fehlt ein Stand. Bis er eingetragen ist, können keine Abrechnungen erstellt werden, weil sonst deren Verbrauch als Verlust auf die anderen Garagen verteilt würde.</p>':''}${mo&&c.diff<0?'<p class="warn">Die Garagenzähler zeigen zusammen mehr als der Hauptzähler. Bei kleinen Werten ist das Messtoleranz und wird als Gutschrift verteilt. Bei großen Werten bitte Zählerstände und Ablesedaten prüfen.</p>':''}</section>
  <section><div class="ovh"><h2>Abrechnungen</h2><label class="mut"><input type="checkbox" id="det" ${det?'checked':''}> Kosten einzeln anzeigen</label></div><div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th>${mid.map(x=>`<th class="r">${x}</th>`).join('')}<th>Status</th><th>Bezahlt am</th><th>Fällig am</th><th></th></tr>`;
- let tot=0,open=0;
+ let tot=0,open=0;const sf=vSofar(c);
  c.docs.forEach(d=>{
   const a=`<td>${esc(d.rows.map(r=>r.g.no).join(', '))}</td><td class="nu" title="${esc(d.p?pl(d.p):'')}">${esc(d.p?pl(d.p):'–')}</td>`;
   if(d.bad){h+=`<tr>${a}<td colspan="${nc}" class="warn">${c.badP?'Zeitraum prüfen':d.wait?'Wartet auf fehlende Stände von '+esc(d.wait.join(', '))+', weil die Differenz davon abhängt':d.rows.filter(r=>r.bad).map(r=>(d.rows.length>1?esc(r.g.no)+': ':'')+badMsg(r)).join('; ')}</td></tr>`;return}
@@ -694,7 +721,7 @@ function vAbr(){
   <td><div class="acts"><button class="b" data-a="open" data-kind="abr" data-v="${esc(d.key)}" title="Abrechnung erstellen">Abrechnung</button>${p.st!=='bezahlt'&&p.due?`<button class="${p.due<today()?'b':'l'}" data-a="open" data-kind="${p.lvl?'dun':'rem'}" data-v="${esc(d.key)}" title="${p.lvl?'Mahnung erstellen':'Zahlungserinnerung erstellen'}">${p.lvl?'Mahnung':'Erinnerung'}</button>`:''}${p.lvl?`<span class="mut" title="gesendet">${p.lvl>1?'Mahnung':'Erinnerung'} ✓</span>`:''}</div></td></tr>`});
  h+=`<tr><td colspan="${nc-3}"><b>Summe aller Abrechnungen</b></td><td class="r"><b>${eur(tot)}</b></td><td colspan="4"></td></tr>
  <tr><td colspan="${nc-3}">davon noch offen</td><td class="r ${open?'warn':''}">${eur(open)}</td><td colspan="4"></td></tr></table></div></section>`;
- return h
+ return h+sf
 }
 
 function updLast(){const m=$('#rm');if(!m)return;const l=last(m.value);$('#rl').textContent=l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d):'Für diesen Zähler gibt es noch keinen Stand.'}
@@ -1071,6 +1098,7 @@ document.addEventListener('click',e=>{
  if(a==='ablAll'){ablAll(b.dataset.v==='prt');return}
  if(a==='docDel'){const v=b.dataset.v;if(dArm!==v){armDel(v);return}dArm='';delDocs([v]);return}
  if(a==='docDelSel'){if(dArm!=='sel'){armDel('sel');return}dArm='';delDocs(dsel);return}
+ if(a==='vbT'){vb=!vb;try{localStorage.setItem('gs_vb',vb?'1':'0')}catch(_){}render();return}
  if(a==='docSelNone'){dsel.clear();dArm='';render();return}
  if(a==='ablMail'){if(sending)return;if(!ablArm){ablArm=1;render();setTimeout(()=>{if(ablArm){ablArm=0;render()}},5000);return}ablArm=0;ablMail();return}
  if(a==='ltplDef'){const k=b.dataset.v;S.s.ltpl=S.s.ltpl||{};S.s.ltpl[k]={...LTPL[k]};save();render();st('Standardtext eingesetzt');return}
