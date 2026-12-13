@@ -1,3 +1,8 @@
+## 1.8.2
+
+- Ableseanschreiben: Ist beim Nutzer keine E-Mail-Adresse hinterlegt, bietet der Brief die Post per E-Mail an (Platzhalter {E-Mail-Hinweis}), und der Abschnitt hat eine Zeile „Post künftig per E-Mail an“
+- Der gekürzte Text im E-Mail-QR-Code wird jetzt auch bei bestehenden Daten übernommen (sofern nicht selbst geändert)
+
 ## 1.8.1
 
 - Eingegangene Zählerstände: Ist die Zahl kleiner als der letzte bekannte Stand, wird sie trotzdem vorgeschlagen und rot mit „bitte prüfen“ markiert statt „nicht erkannt“ anzuzeigen
