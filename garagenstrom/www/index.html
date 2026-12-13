@@ -324,7 +324,7 @@ function cons(m){
  return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:b.v-a.v}
 }
 function sofar(m,P){
- const{from,to}=P||S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
+ const{from,to}=P&&P.from?P:S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
  if(m.out&&m.out<=from||m.in&&m.in>to)return{skip:1};
  const rs=S.readings.filter(r=>r.m===m.id&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out)).sort((x,y)=>x.d<y.d?-1:1);
  const near=dt=>{let b=null,bd=1e9;const z=Date.parse(dt);for(const r of rs){const x=Math.abs(Date.parse(r.d)-z)/864e5;if(x<bd){b=r;bd=x}}return bd<=W?b:null},at=dt=>rs.find(r=>r.d===dt);
@@ -335,7 +335,7 @@ function sofar(m,P){
  return{m,a,b,kwh:b.v-a.v}}
 function vSofar(c){
  const s=c.s,fx=1+(+s.vat||0)/100,pb=s.vatTax?s.price*fx:s.price,brutto=s.incl||s.vatTax,map={},L=[];
- S.garages.forEach(g=>{const k=g.pid||'g:'+g.id;let u=map[k];if(!u){u=map[k]={p:pn(g.pid),gs:[],it:[]};L.push(u)}u.gs.push(g.no);S.meters.filter(m=>m.g===g.id).map(sofar).filter(x=>!x.skip).forEach(x=>u.it.push({...x,g}))});
+ S.garages.forEach(g=>{const k=g.pid||'g:'+g.id;let u=map[k];if(!u){u=map[k]={p:pn(g.pid),gs:[],it:[]};L.push(u)}u.gs.push(g.no);S.meters.filter(m=>m.g===g.id).map(m=>sofar(m)).filter(x=>!x.skip).forEach(x=>u.it.push({...x,g}))});
  const pd0=c.days;let tk=0,tc=0;
  const rows=L.map(u=>{const ok=u.it.filter(x=>x.kwh!=null),ms=u.it.filter(x=>x.kwh==null),kwh=ok.reduce((t,x)=>t+x.kwh,0);
   const d0=ok.map(x=>x.a.d).sort()[0],d1=ok.map(x=>x.b.d).sort().pop(),days=d0&&d1?Math.round((Date.parse(d1)-Date.parse(d0))/864e5):0;
@@ -1046,7 +1046,8 @@ function render(){
  bar();
  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
  if(!loaded)return;
- $('#v').innerHTML=({home:vHome,abr:vAbr,rd:vRd,st:vSt,doc:vDoc,cfg:vCfg})[tab]()+modalHtml()+wnHtml();
+ let vh;try{vh=({home:vHome,abr:vAbr,rd:vRd,st:vSt,doc:vDoc,cfg:vCfg})[tab]()}catch(e){console.error(e);vh=`<section><h2>Diese Seite konnte nicht angezeigt werden</h2><p class="warn">${esc(e.message||String(e))}</p><p class="mut">Bitte einen Screenshot davon an den Entwickler schicken. Deine Daten sind nicht betroffen.</p><pre class="mut" style="white-space:pre-wrap;font-size:12px">${esc(String(e.stack||'').split('\n').slice(0,4).join('\n'))}</pre></section>`}
+ $('#v').innerHTML=vh+modalHtml()+wnHtml();
  const vb=$('#ver');if(vb&&CFG.version){vb.hidden=false;vb.textContent='v'+CFG.version}
  if(tab==='rd')updLast()
 }

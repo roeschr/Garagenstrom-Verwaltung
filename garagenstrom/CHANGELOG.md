@@ -1,3 +1,8 @@
+## 1.10.1
+
+- Behoben: Der Reiter „Abrechnung“ ging nicht mehr auf, wenn eine Garage nach einem Zählerwechsel mehrere Zähler hat
+- Tritt beim Anzeigen einer Seite ein Fehler auf, erscheint jetzt eine Meldung statt einer leeren Seite
+
 ## 1.10.0
 
 - Neue Startseite „Übersicht“: offene und überfällige Beträge, Ablesefortschritt, neue Mails, eine Liste „Als Nächstes“ mit Knöpfen direkt zur richtigen Stelle, Ablesestand und Verbrauch bisher im laufenden Jahr

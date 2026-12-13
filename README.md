@@ -1,0 +1,147 @@
+# ⚡ Garagenstrom
+
+![Version](https://img.shields.io/badge/Version-1.10.1-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+
+Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
+
+**Aktuelle Version: 1.10.1**
+
+## Neu in Version 1.10.1
+
+- Behoben: Der Reiter „Abrechnung“ ging nicht mehr auf, wenn eine Garage nach einem Zählerwechsel mehrere Zähler hat
+- Tritt beim Anzeigen einer Seite ein Fehler auf, erscheint jetzt eine Meldung statt einer leeren Seite
+
+## Funktionen
+
+- **Übersicht** als Startseite: offene und überfällige Beträge, Ablesefortschritt und eine Liste „Als Nächstes“
+- **Abrechnung** pro Garage oder pro Nutzer, mit Hauptzähler und Umlage der Verluste, Zwischenabrechnungen, Tarife mit MwSt, Zwischenstand „Verbrauch bisher“
+- **Briefe nach DIN 5008**: Abrechnung, Zahlungserinnerung, Mahnung und Ableseanschreiben mit Rückmeldeabschnitt, alle Texte mit Platzhaltern anpassbar
+- **Bezahlen per GiroCode**, optional PayPal und Wero
+- **Zählerstände per QR-Code**: Nutzer scannen, schreiben die Zahl dazu und schicken sie per Mail oder WhatsApp; die App liest Mails aus dem Postfach und schlägt Zähler und Stand vor
+- **Versand per E-Mail** (z. B. iCloud Mail) mit PDF im Anhang, **Drucken** einzeln oder gesammelt
+- **Dokumentenablage** im Home-Assistant-Ordner „share“, mit Verlauf je Nutzer
+- **Push-Mitteilungen** über die Home-Assistant-App bei überfälligen Zahlungen oder fehlenden Ständen
+- Daten liegen auf deinem Home-Assistant-Server und sind in den Home-Assistant-Backups enthalten
+
+## Installation
+
+1. In Home Assistant: Einstellungen → Apps → App-Store → ⋮ (oben rechts) → Repositorys.
+2. Die Adresse dieses GitHub-Repositorys eintragen und hinzufügen.
+3. „Garagenstrom“ im App-Store auswählen, installieren, starten, „In Seitenleiste anzeigen“ einschalten.
+4. Unter „Konfiguration“ Mailversand, Zählerstand-Postfach und Push-Dienst eintragen (alles optional). Die Anleitung dazu steht im Reiter „Dokumentation“ der App.
+
+## Update
+
+Neue Versionen erscheinen in Home Assistant unter Einstellungen → Apps → Garagenstrom als Update. Deine Daten bleiben dabei erhalten. Nach dem Update zeigt die App einmal, was neu ist.
+
+## Versionsverlauf
+
+### Version 1.10.0
+
+- Neue Startseite „Übersicht“: offene und überfällige Beträge, Ablesefortschritt, neue Mails, eine Liste „Als Nächstes“ mit Knöpfen direkt zur richtigen Stelle, Ablesestand und Verbrauch bisher im laufenden Jahr
+- Push-Mitteilungen über die Home-Assistant-App (abschaltbar): einmal am Tag ab einer einstellbaren Uhrzeit, nur bei überfälligen Zahlungen, fehlenden Zählerständen nach der Ablesefrist oder anhaltenden Postfach-Problemen; dieselbe Meldung höchstens einmal pro Woche
+- Neue Einstellungsseite „Benachrichtigungen“ mit Status, aktuellen Meldungen und Test-Mitteilung
+
+### Version 1.9.0
+
+- Reiter „Zählerstände“ mit Unterseiten: Eingang, Erfassen, Erfasste Stände und Ablesung ankündigen; bei neuen Mails öffnet sich der Eingang
+- Eingegangene Zählerstände: Steht in der Mail eine Zählernummer und ist beim Zähler noch keine hinterlegt, wird sie beim Übernehmen mit eingetragen (abwählbar)
+- Hat eine Garage noch gar keinen Zähler, legt „Übernehmen“ ihn mit Nummer und Stand an
+- Nennt die Mail eine andere Zählernummer als hinterlegt, weist die App auf einen möglichen Zählerwechsel hin
+- Erkennung mehrerer Garagen in einer Mail verbessert, Garagennummern werden nicht mehr als Stand gelesen
+
+### Version 1.8.6
+
+- Neuer Abschnitt „Verbrauch bisher“ im Reiter Abrechnung: Zwischenstand je Nutzer im gewählten Zeitraum, nur aus den Garagenzählern (ohne Hauptzähler, Differenz, Grundpreis und Pauschalen), mit Stromkosten bisher und grober Hochrechnung auf den Zeitraum
+
+<details>
+<summary>Ältere Versionen</summary>
+
+#### Version 1.8.5
+
+- {Zählerliste} untereinander: je Zähler „Garage“, „Zähler-Nr.“ und „Stand:“ in eigenen Zeilen, Leerzeile zwischen mehreren Zählern; in E-Mails mit Zeilenumbrüchen, die alle Mail-Apps verstehen
+- Einstellungen → Briefe: Platzhalter zum Anklicken auch für die QR-Code-Texte, Vorschau von E-Mail und WhatsApp für einen wählbaren Nutzer und eine Übersicht, was in jedem Platzhalter steht
+- Eingegangene Zählerstände: eine selbst eingetragene Zählernummer wird nicht mehr für den Stand gehalten
+
+#### Version 1.8.4
+
+- Dokumente löschen: im Reiter „Dokumente“ einzeln („Löschen“) oder mehrere auf einmal (ankreuzen, „Ausgewählte löschen“), jeweils mit Bestätigung; die PDF-Datei wird aus der Ablage entfernt
+- Nach dem Löschen passt die App den Stand an: „Zuletzt erstellt“, Rechnungs- und Fälligkeitsdatum, Mahnstufe und „Angeschrieben“ richten sich nach den verbliebenen Dokumenten
+
+#### Version 1.8.3
+
+- Drucken: Knopf „Drucken“ im Fenster jeder Abrechnung, Zahlungserinnerung, Mahnung und jedes Ableseanschreibens; das Dokument wird dabei auch abgelegt
+- Ableseanschreiben: „Alle drucken“ öffnet alle Anschreiben zusammen im Druckdialog, „Alle als ein PDF herunterladen“ bleibt
+- In Safari und auf dem iPhone öffnet sich das PDF in einem neuen Fenster, gedruckt wird dort über Teilen bzw. Ablage → Drucken
+
+#### Version 1.8.2
+
+- Ableseanschreiben: Ist beim Nutzer keine E-Mail-Adresse hinterlegt, bietet der Brief die Post per E-Mail an (Platzhalter {E-Mail-Hinweis}), und der Abschnitt hat eine Zeile „Post künftig per E-Mail an“
+- Der gekürzte Text im E-Mail-QR-Code wird jetzt auch bei bestehenden Daten übernommen (sofern nicht selbst geändert)
+
+#### Version 1.8.1
+
+- Eingegangene Zählerstände: Ist die Zahl kleiner als der letzte bekannte Stand, wird sie trotzdem vorgeschlagen und rot mit „bitte prüfen“ markiert statt „nicht erkannt“ anzuzeigen
+
+#### Version 1.8.0
+
+- Neuer Reiter „Stammdaten“ mit den Unterseiten Nutzer, Garagen und Zähler (ersetzt „Zähler“ und „Garagen & Nutzer“)
+- Ableseanschreiben auf einer Seite: Rückmeldeabschnitt unten auf Seite 1, QR-Codes direkt im Abschnitt, letzter Stand je Zähler zur Kontrolle
+- Fehlt bei einer Garage die Zählernummer, fragen Brief, Mail und Abschnitt danach (Platzhalter {Zählernummer-Hinweis})
+- Zählerwechsel: Hinweis im Brief und in der Mail, eigene Zeile im Abschnitt für neue Zählernummer, Endstand alt und Anfangsstand neu
+- Kürzerer Standardtext im E-Mail-QR-Code, damit er sich auch auf schlechten Ausdrucken sicher scannen lässt
+- Neue Einstellungsseite „Über die App“ mit Version, Datenbestand und Versionshinweisen; nach einem Update zeigt die App einmal „Was ist neu“
+
+#### Version 1.7.0
+
+- Neue Einstellungsseite „Absender & Konto“: Absender, Telefon, E-Mail, WhatsApp, Konto mit Bankname, PayPal und Wero an einer Stelle für Briefe, E-Mails und QR-Codes
+- Signatur unter E-Mails automatisch aus Absender oder als eigener Text
+- Texte der Rückmelde-QR-Codes (E-Mail und WhatsApp) einstellbar, Platzhalter {Zählerliste}
+
+#### Version 1.6.0
+
+- GiroCode (QR-Code für Banking-Apps) auf Abrechnung, Zahlungserinnerung und Mahnung; Kontoinhaber/IBAN/BIC mit IBAN-Prüfung
+- Optional PayPal.me (mit QR-Code und Betrag) und Wero (Hinweis mit Nummer oder E-Mail)
+- Ableseanschreiben mit QR-Codes „Per E-Mail“ und „Per WhatsApp“; Ablese-Mails mit Antwortadresse für Zählerstände
+- Zählerstand-Postfach: Die App liest Mails an die Zählerstand-Adresse per IMAP, erkennt Zähler und Stand, Übernahme nach Bestätigung, Fotos werden abgelegt
+- Standardtexte für Briefe und Mails um die neuen Bezahl- und Rückmeldewege ergänzt (unveränderte alte Standardtexte werden automatisch ersetzt)
+
+#### Version 1.5.0
+
+- Alle Briefe nach DIN 5008 (Form A oder B): Briefkopf, Anschriftfeld mit Rücksendeangabe, Informationsblock, Falz- und Lochmarken, Fußzeile
+- Abrechnung als Anschreiben mit Zahlungsaufforderung (Hochformat) und „Abrechnung im Einzelnen“ (Querformat)
+- Briefvorlagen mit Platzhaltern unter Einstellungen → Briefe
+- Ableseanschreiben mit Termin, Rückmeldeabschnitt, Sammel-PDF zum Drucken und Sammelversand per E-Mail
+- PDF-Vorschau im Abrechnungsfenster
+
+#### Version 1.4.0
+
+- Einstellungen in Unterseiten: Preise & Tarife, Abrechnung, Zahlung & Mahnwesen, E-Mail, Daten
+- E-Mail-Vorlagen im eigenen Fenster mit Live-Vorschau für einen wählbaren Nutzer
+- Abrechnungsfenster zweispaltig: Abrechnung links, Aktionen und Verlauf rechts
+- Neuer Reiter „Dokumente“ mit Filtern nach Jahr, Art, Nutzer und Versand
+- Erklärtexte einklappbar (ⓘ)
+
+#### Version 1.3.0
+
+- Updates über ein GitHub-Repository: Home Assistant meldet neue Versionen selbst
+- Die Dokumentenliste liegt jetzt neben den PDFs im Ablageordner und übersteht eine Neuinstallation
+
+#### Version 1.2.0
+
+- PDFs werden automatisch im Freigabeordner share abgelegt, Dokumentenliste pro Nutzer
+- E-Mails mit PDF-Anhang direkt aus der App versenden (SMTP, z. B. iCloud Mail), Kopie an dich
+- Teilen-Menü und .eml-Entwurf entfallen
+
+#### Version 1.1.0
+
+- E-Mail-Texte für Abrechnung, Erinnerung und Mahnung unter Einstellungen bearbeitbar
+- Signatur und neue Platzhalter {Anrede}, {Signatur}, {Bankverbindung}
+
+#### Version 1.0.0
+
+- Erste Version als Home-Assistant-App
+
+</details>
+
+Der vollständige Verlauf steht auch in [garagenstrom/CHANGELOG.md](garagenstrom/CHANGELOG.md), die Bedienungsanleitung in [garagenstrom/DOCS.md](garagenstrom/DOCS.md).
