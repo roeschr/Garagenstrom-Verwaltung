@@ -563,6 +563,19 @@ async function docPayload(r,kind,key){
  kind=kind||mkind;key=key||mdl;const o=getDoc(kind,key),d=o.d,x=metaOf(o),u8=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
  return{fn:r.fn,year:kind==='abl'?String(S.abl.year):S.period.to.slice(0,4),pdf:btoa(s),meta:{kind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:kind==='abl'?'':S.period.from+'|'+S.period.to}}}
 async function post(u,obj){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});let j={};try{j=await r.json()}catch(_){}if(!r.ok){const e=new Error(j.error||('Fehler '+r.status));e.doc=j.doc;throw e}return j}
+const noIframePrint=()=>{const u=navigator.userAgent;return/iPad|iPhone|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|Edg|Firefox/.test(u))};
+function printBlob(blob){
+ const u=URL.createObjectURL(blob);
+ if(noIframePrint()){const w=window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),600000);return w?'tab':'blocked'}
+ document.querySelectorAll('iframe.prt').forEach(f=>f.remove());
+ const f=document.createElement('iframe');f.className='prt';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+ f.onload=()=>setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(_){window.open(u,'_blank')}},300);
+ f.src=u;document.body.appendChild(f);setTimeout(()=>{f.remove();URL.revokeObjectURL(u)},600000);return'dialog'}
+const prtMsg=m=>m==='tab'?'Das PDF ist in einem neuen Fenster geöffnet, dort über Teilen bzw. Ablage → Drucken.':m==='blocked'?'Das Druckfenster wurde vom Browser blockiert. Bitte Pop-ups für diese Seite erlauben.':'Druckdialog geöffnet.';
+async function prtPdf(){
+ const r=buildPdf();if(!r)return;const m=printBlob(r.blob);let msg=prtMsg(m);
+ try{const j=await post('api/docs',await docPayload(r));markSent();await loadDocs();msg+=' Abgelegt: share/'+j.path}catch(e){msg+=' Ablage nicht möglich ('+e.message+').'}
+ render();st(msg)}
 async function mkPdf(){
  const r=buildPdf();if(!r)return;st('Lege PDF ab …');let msg;
  try{const j=await post('api/docs',await docPayload(r));markSent();await loadDocs();msg='Abgelegt: share/'+j.path}
@@ -578,13 +591,14 @@ async function sendMail(){
 }
 const ablPeople=()=>S.people.filter(p=>S.garages.some(g=>g.pid===p.id));
 let ablArm=0;
-async function ablAll(){
+async function ablAll(prt){
  const J=window.jspdf&&window.jspdf.jsPDF;if(!J){st('PDF-Bibliothek nicht geladen');return}
- const pp=ablPeople(),doc=new J({unit:'mm',format:'a4'});let ok=0,fail=0;st('Erstelle Anschreiben …');
+ const pp=ablPeople(),doc=new J({unit:'mm',format:'a4'});let ok=0,fail=0,pw=null;if(prt&&noIframePrint()){pw=window.open('','_blank');if(pw)pw.document.write('<p style="font:16px sans-serif;padding:20px">Anschreiben werden erstellt …</p>')}st('Erstelle Anschreiben …');
  for(const p of pp){const key='abl:'+p.id,r=buildPdf('abl',key);if(!r)continue;buildPdf('abl',key,doc);
   try{await post('api/docs',await docPayload(r,'abl',key));markSent('abl',key);ok++}catch(_){fail++}}
- await dl('Ableseanschreiben-'+S.abl.year+'-alle.pdf',new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),'application/pdf');
- await loadDocs();render();st(pp.length+' Anschreiben als eine Datei zum Drucken heruntergeladen. '+(fail?fail+' konnten nicht abgelegt werden.':'Alle einzeln abgelegt.'))}
+ const all=new Blob([doc.output('arraybuffer')],{type:'application/pdf'});let pm='';
+ if(prt){if(pw){pw.location.href=URL.createObjectURL(all);pm=prtMsg('tab')}else pm=prtMsg(printBlob(all))}else await dl('Ableseanschreiben-'+S.abl.year+'-alle.pdf',all,'application/pdf');
+ await loadDocs();render();st(pp.length+' Anschreiben '+(prt?'zum Drucken bereit. '+pm:'als eine Datei heruntergeladen.')+' '+(fail?fail+' konnten nicht abgelegt werden.':'Alle einzeln abgelegt.'))}
 async function ablMail(){
  const pp=ablPeople().filter(p=>p.mail);let ok=0,err=[];sending=true;
  for(const [i,p] of pp.entries()){st('Sende '+(i+1)+' von '+pp.length+' …');const key='abl:'+p.id,m=mailParts('abl',key),r=buildPdf('abl',key);if(!m||!r)continue;
@@ -601,9 +615,9 @@ function ablHtml(){
  <label>Rückmeldung bis${dinp('abl.due',A.due,'Rückmeldung bis')}</label></div>
  ${A.date?'':'<p class="warn">Bitte zuerst den Ablesetermin eintragen.</p>'}
  <div class="tw"><table><tr><th>Nutzer</th><th>Garage</th><th>E-Mail</th><th>Angeschrieben</th><th></th></tr>${pp.map(p=>`<tr><td>${esc(pl(p))}</td><td>${esc(S.garages.filter(g=>g.pid===p.id).map(g=>g.no).join(', '))}</td><td>${p.mail?esc(p.mail):'<span class="mut">keine, bitte ausdrucken</span>'}</td><td>${S.ablSent&&S.ablSent[p.id]?fd(S.ablSent[p.id]):'–'}</td><td><button class="l" data-a="open" data-kind="abl" data-v="abl:${esc(p.id)}">Anschreiben</button></td></tr>`).join('')}</table></div>
- <div class="acts" style="margin-top:10px"><button class="b" data-a="ablAll" ${A.date&&pp.length?'':'disabled'}>Alle als ein PDF zum Drucken</button><button class="${ablArm?'b warnb':'b'}" data-a="ablMail" ${A.date&&nM&&CFG.mail?'':'disabled'}>${ablArm?'Wirklich an '+nM+' Nutzer senden?':'An alle mit E-Mail senden ('+nM+')'}</button></div>
+ <div class="acts" style="margin-top:10px"><button class="b" data-a="ablAll" data-v="prt" ${A.date&&pp.length?'':'disabled'}>Alle drucken</button><button class="b" data-a="ablAll" ${A.date&&pp.length?'':'disabled'}>Alle als ein PDF herunterladen</button><button class="${ablArm?'b warnb':'b'}" data-a="ablMail" ${A.date&&nM&&CFG.mail?'':'disabled'}>${ablArm?'Wirklich an '+nM+' Nutzer senden?':'An alle mit E-Mail senden ('+nM+')'}</button></div>
  ${CFG.mail?'':'<p class="mut">Für den Versand per E-Mail muss der Mailversand eingerichtet sein.</p>'}
- ${info('Was passiert bei den beiden Knöpfen?','„Alle als ein PDF zum Drucken“ legt jedes Anschreiben einzeln ab und lädt alle zusammen als eine Datei herunter. „An alle mit E-Mail senden“ schickt jedem Nutzer mit hinterlegter Adresse das Anschreiben als PDF, mit dem Text der E-Mail-Vorlage „Ableseanschreiben“. Den Brieftext änderst du unter Einstellungen → Briefe.')}</section>`}
+ ${info('Was passiert bei den Knöpfen?','„Alle drucken“ legt jedes Anschreiben einzeln ab und öffnet alle zusammen im Druckdialog (in Safari und auf dem iPhone in einem neuen Fenster, dort über Teilen → Drucken). „Alle als ein PDF herunterladen“ macht dasselbe, lädt die Datei aber herunter. „An alle mit E-Mail senden“ schickt jedem Nutzer mit hinterlegter Adresse das Anschreiben als PDF, mit dem Text der E-Mail-Vorlage „Ableseanschreiben“. Den Brieftext änderst du unter Einstellungen → Briefe.')}</section>`}
 function docsHtml(d){
  const L=DOCS.filter(x=>(d.p&&x.pid===d.p.id)||(!d.p&&x.key===d.key)).sort((a,b)=>a.time<b.time?1:-1).slice(0,12);
  return`<div class="dls"><div class="lbl">Verlauf${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><div><b>${esc(KN[x.kind]||'Dokument')}</b> · ${fd(x.time.slice(0,10))}<div class="mut">${x.period?esc(x.period.split('|').map(fd).join(' – '))+' · ':''}${x.amt!=null?eur(x.amt)+' · ':''}${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</div></div><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente.</div>'}</div>`}
@@ -887,7 +901,7 @@ function modalHtml(){
   <div class="ovh"><h2>${KN[o.kind]}</h2><button class="l" data-a="closeM" aria-label="Schließen" title="Schließen">✕</button></div>
   <div class="mut">${esc(md.p?pl(md.p):'ohne Nutzer')} · Garage ${esc(md.rows.map(r=>r.g.no).join(', '))}</div>
   <div class="kv">${kv}${sd?`<span>Zuletzt erstellt</span><b>${fd(sd)}</b>`:''}</div>
-  ${cmp?composeHtml():`<div class="mact"><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose">Per E-Mail senden</button>${u?`<a class="l btnl" href="${u}" target="_blank" rel="noopener">PDF in neuem Fenster ansehen</a>`:''}${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet (Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration). <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}</div>`}
+  ${cmp?composeHtml():`<div class="mact"><button class="b" data-a="prt">Drucken</button><button class="b" data-a="pdf">PDF ablegen</button><button class="b" data-a="compose">Per E-Mail senden</button>${u?`<a class="l btnl" href="${u}" target="_blank" rel="noopener">PDF in neuem Fenster ansehen</a>`:''}${CFG.mail?'':`<p class="mut">Der Mailversand ist noch nicht eingerichtet (Home Assistant → Einstellungen → Apps → Garagenstrom → Konfiguration). <button class="l" data-a="mail">Mailprogramm öffnen (ohne Anhang)</button></p>`}</div>`}
   <p class="mut" id="mmsg"></p>${docsHtml(md)}</div><div class="mcol">${u&&pdfInline?`<iframe class="pdfv" src="${u}#view=FitH" title="Vorschau des PDF"></iframe>`:letterPreview(o)}</div></div></div></div>`}
 function vDoc(){
  const yo=x=>x.period?x.period.slice(11,15):x.time.slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
@@ -1019,10 +1033,11 @@ document.addEventListener('click',e=>{
  if(a==='cmpX'){cmp=false;render();return}
  if(a==='send'){if(!sending)sendMail();return}
  if(a==='pdf'){mkPdf();return}
+ if(a==='prt'){prtPdf();return}
  if(a==='inOk'){inAct(b.dataset.v,true);return}
  if(a==='inNo'){inAct(b.dataset.v,false);return}
  if(a==='inFetch'){st('Rufe Postfach ab …');post('api/inbox/fetch',{}).then(j=>{INB.state=j.state;return loadInbox().then(()=>{render();st(j.state.error||(j.new?j.new+' neue Mail(s)':'Keine neuen Mails'))})}).catch(e=>st(e.message));return}
- if(a==='ablAll'){ablAll();return}
+ if(a==='ablAll'){ablAll(b.dataset.v==='prt');return}
  if(a==='ablMail'){if(sending)return;if(!ablArm){ablArm=1;render();setTimeout(()=>{if(ablArm){ablArm=0;render()}},5000);return}ablArm=0;ablMail();return}
  if(a==='ltplDef'){const k=b.dataset.v;S.s.ltpl=S.s.ltpl||{};S.s.ltpl[k]={...LTPL[k]};save();render();st('Standardtext eingesetzt');return}
  if(a==='prevPdf'){const [ty,k]=med.split(':'),r=buildPdf(k,mpv);if(r)window.open(URL.createObjectURL(r.blob),'_blank');return}

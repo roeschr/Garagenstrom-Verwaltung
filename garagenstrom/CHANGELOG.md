@@ -1,3 +1,9 @@
+## 1.8.3
+
+- Drucken: Knopf „Drucken“ im Fenster jeder Abrechnung, Zahlungserinnerung, Mahnung und jedes Ableseanschreibens; das Dokument wird dabei auch abgelegt
+- Ableseanschreiben: „Alle drucken“ öffnet alle Anschreiben zusammen im Druckdialog, „Alle als ein PDF herunterladen“ bleibt
+- In Safari und auf dem iPhone öffnet sich das PDF in einem neuen Fenster, gedruckt wird dort über Teilen bzw. Ablage → Drucken
+
 ## 1.8.2
 
 - Ableseanschreiben: Ist beim Nutzer keine E-Mail-Adresse hinterlegt, bietet der Brief die Post per E-Mail an (Platzhalter {E-Mail-Hinweis}), und der Abschnitt hat eine Zeile „Post künftig per E-Mail an“
