@@ -35,5 +35,11 @@ configuration:
   abruf_minuten:
     name: Postfach abrufen alle … Minuten
     description: 0 = nur auf Knopfdruck in der App
+  push_dienst:
+    name: Push-Dienst
+    description: Benachrichtigungsdienst deines Handys aus der Home-Assistant-App, z. B. mobile_app_ronnys_iphone (zu finden unter Entwicklerwerkzeuge → Aktionen, Suche „notify.mobile_app“). Leer = keine Mitteilungen.
+  push_uhrzeit:
+    name: Uhrzeit für Mitteilungen
+    description: Ab dieser Stunde prüft die App einmal am Tag, ob etwas zu melden ist (überfällige Zahlungen, fehlende Zählerstände nach der Frist, Postfach-Probleme).
 network:
   8099/tcp: Direkter Zugriff im Heimnetz ohne Home-Assistant-Anmeldung (leer lassen = aus)

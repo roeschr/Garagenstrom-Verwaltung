@@ -43,6 +43,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .btnl{display:inline-block;text-align:center;padding:8px 12px;text-decoration:none}
 .subh{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .subh button{flex:none}
+.subh button.hot{border-color:var(--ac);box-shadow:inset 0 -3px 0 var(--ac)}
 #ver{color:var(--mut);font-size:12px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted}
 .cl h3{margin:14px 0 4px}.cl ul{margin:0;padding-left:20px}.cl li{margin:3px 0}
 .cfgw{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
@@ -117,6 +118,14 @@ button.l{padding:5px 9px;border:1px solid var(--ln);background:transparent;color
 .stmt{background:var(--sf);border:1px solid var(--ln);border-top:6px solid var(--ac);padding:18px;margin-bottom:14px}
 .stmt td.r{white-space:nowrap}
 .stmt .tot td{font-weight:600;border-top:2px solid var(--ink)}
+.dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.dk>div{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:12px 14px}
+.dk span{display:block;color:var(--mut);font-size:13px}.dk b{display:block;font-size:24px;font-weight:600;margin:2px 0}
+.todo{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}.todo:first-of-type{border-top:0}.todo>span{flex:1}
+.todo .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ac)}.todo .dot.bad{background:var(--bad)}.todo .dot.ok{background:#3b8a3e}
+.pbar{height:10px;border-radius:5px;background:var(--bg);border:1px solid var(--ln);overflow:hidden}.pbar i{display:block;height:100%;background:var(--ac)}
+.hb{display:grid;grid-template-columns:minmax(80px,170px) 1fr 90px;gap:6px 10px;align-items:center;font-size:14px}
+.dg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 .kpi{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:10px}
 .kpi b{display:block;font-size:19px;font-weight:600}
 .cal{position:fixed;z-index:50;width:262px;background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
@@ -184,8 +193,8 @@ const mg=(d,x)=>{const xs=x.s||{},o={...d,...x,s:{...d.s,...xs,mail:{...d.s.mail
  if(!x.meters)o.meters=[{id:'main',g:'main',nr:'',in:'',out:''},...o.garages.map(g=>({id:g.id,g:g.id,nr:'',in:'',out:''}))];
  if(!x.pmode){const m=String(o.period.from).match(/^(\d{4})-01-01$/);o.pmode=m&&o.period.to===m[1]+'-12-31'?'year':'custom';o.year=m?+m[1]:y-1}
  return o};
-let S=def(),tab='abr',loaded=false,tm=null;
-const TABS=[['abr','Abrechnung'],['rd','Zählerstände'],['st','Stammdaten'],['doc','Dokumente'],['cfg','Einstellungen']];
+let S=def(),tab='home',loaded=false,tm=null;
+const TABS=[['home','Übersicht'],['abr','Abrechnung'],['rd','Zählerstände'],['st','Stammdaten'],['doc','Dokumente'],['cfg','Einstellungen']];
 const STT=[['p','Nutzer'],['g','Garagen'],['m','Zähler']];let stab='p';
 
 function st(t){$('#st').textContent=t;$('#st').title=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
@@ -314,8 +323,8 @@ function cons(m){
  const miss=oIn&&!b?'Ausbaustand':iIn&&!a?'Einbaustand':!a?'Anfangsstand um den '+fd(from):!b?'Endstand um den '+fd(to):a===b||a.d>=b.d?'Zweiter Zählerstand im Zeitraum':'';
  return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:b.v-a.v}
 }
-function sofar(m){
- const{from,to}=S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
+function sofar(m,P){
+ const{from,to}=P||S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
  if(m.out&&m.out<=from||m.in&&m.in>to)return{skip:1};
  const rs=S.readings.filter(r=>r.m===m.id&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out)).sort((x,y)=>x.d<y.d?-1:1);
  const near=dt=>{let b=null,bd=1e9;const z=Date.parse(dt);for(const r of rs){const x=Math.abs(Date.parse(r.d)-z)/864e5;if(x<bd){b=r;bd=x}}return bd<=W?b:null},at=dt=>rs.find(r=>r.d===dt);
@@ -688,6 +697,43 @@ async function mailPdf(){
  if(await dl(fn.replace(/\.pdf$/,'')+'.eml',new Blob([eml],{type:'message/rfc822'}),'message/rfc822')){markSent();st('E-Mail-Entwurf mit PDF gespeichert. Datei öffnen, in Apple Mail dann „Nachricht → Erneut senden“.')}
 }
 
+function calcFor(P){const o=S.period;S.period=P;try{return calc()}finally{S.period=o}}
+function ablState(){
+ const A=S.abl||{},y=+A.year||new Date().getFullYear(),w0=y+'-11-01',w1=(y+1)+'-02-15',inW=r=>r.d>=w0&&r.d<=w1;
+ const gs=S.garages.map(g=>{const ms=S.meters.filter(m=>m.g===g.id&&!m.out);return{g,ok:ms.length&&ms.some(m=>S.readings.some(r=>r.m===m.id&&inW(r)))}});
+ const main=S.meters.filter(m=>m.g==='main'&&!m.out),mainOk=!main.length||main.some(m=>S.readings.some(r=>r.m===m.id&&inW(r)));
+ const since=A.date?addDays(A.date,-90):y+'-09-01',pp=ablPeople(),notSent=pp.filter(p=>!(S.ablSent&&S.ablSent[p.id]>=since));
+ return{A,y,gs,miss:gs.filter(x=>!x.ok),mainOk,notSent,pp}}
+function payList(){
+ const t=today(),cache={},out=[];
+ Object.entries(S.pay||{}).forEach(([k,p])=>{if(!p||p.st==='bezahlt'||!p.due)return;const[f,to,...r]=k.split('|'),key=r.join('|');if(!f||!to||!key)return;
+  const ck=f+'|'+to,c=cache[ck]=cache[ck]||calcFor({from:f,to}),d=c.docs.find(x=>x.key===key);if(!d||d.bad)return;
+  out.push({k,f,to,key,p,d,amt:d.gross,late:p.due<t})});
+ return out}
+function vHome(){
+ const t=today(),nIn=(INB.items||[]).filter(x=>x.status==='neu').length,st0=INB.state||{},ab=ablState(),PL=payList(),late=PL.filter(x=>x.late),open=PL.reduce((a,x)=>a+x.amt,0),lateSum=late.reduce((a,x)=>a+x.amt,0);
+ const c=calc(),pk=d=>S.period.from+'|'+S.period.to+'|'+d.key,unsent=S.period.to<t?c.docs.filter(d=>!d.bad&&!(S.pay[pk(d)]||{}).sent&&(S.pay[pk(d)]||{}).st!=='bezahlt'):[];
+ const T=[],nm=d=>esc(d.p?pl(d.p):'ohne Nutzer'),pr=(f,to)=>f.slice(5)==='01-01'&&to.slice(5)==='12-31'&&f.slice(0,4)===to.slice(0,4)?f.slice(0,4):fd(f)+'–'+fd(to);
+ if(nIn)T.push(['',`${nIn} ${nIn===1?'neuer Zählerstand':'neue Zählerstände'} per Mail zu prüfen`,'go','rd:in','Zum Eingang']);
+ if(st0.error)T.push(['bad','Postfach-Abruf: '+esc(st0.error),'go','rd:in','Ansehen']);
+ late.sort((a,b)=>a.p.due<b.p.due?-1:1).slice(0,6).forEach(x=>{const dd=Math.round((Date.parse(t)-Date.parse(x.p.due))/864e5);T.push(['bad',`${esc(x.d.rows.map(r=>r.g.no).join(', '))} ${nm(x.d)}: ${eur(x.amt)} seit ${dd} ${dd===1?'Tag':'Tagen'} überfällig (${pr(x.f,x.to)}${x.p.lvl?', '+(x.p.lvl>1?'Mahnung':'Erinnerung')+' am '+fd(x.p.rdate||''):''})`,'pay',x.k,x.p.lvl?'Mahnung':'Erinnerung'])});
+ if(late.length>6)T.push(['bad',`Weitere ${late.length-6} überfällige Zahlungen`,'go','abr','Abrechnung']);
+ if(unsent.length)T.push(['',`${unsent.length} ${unsent.length===1?'Abrechnung':'Abrechnungen'} für ${pr(S.period.from,S.period.to)} noch nicht erstellt oder verschickt`,'go','abr','Abrechnung']);
+ const A=ab.A;
+ if(!A.date&&new Date().getMonth()>=10)T.push(['',`Ablesetermin ${ab.y} festlegen und ankündigen`,'go','rd:abl','Ablesung']);
+ else if(A.date&&A.date>=t&&ab.notSent.length)T.push(['',`Ablesung am ${fd(A.date)}: ${ab.notSent.length} ${ab.notSent.length===1?'Nutzer':'Nutzer'} noch nicht angeschrieben`,'go','rd:abl','Anschreiben']);
+ if(A.due&&A.due<t&&ab.miss.length)T.push(['bad',`Frist ${fd(A.due)} vorbei, es fehlen noch Stände: ${esc(ab.miss.map(x=>x.g.no).join(', '))}`,'go','rd:erf','Erfassen']);
+ if(A.date&&A.date<=t&&!ab.mainOk)T.push(['',`Hauptzähler: Stand für ${ab.y} fehlt noch`,'go','rd:erf:main','Erfassen']);
+ const k=(l,v,sub,cl)=>`<div><span>${l}</span><b class="${cl||''}">${v}</b><span>${sub}</span></div>`,done=ab.gs.length-ab.miss.length;
+ const yr=new Date().getFullYear(),P={from:yr+'-01-01',to:yr+'-12-31'},U={};
+ S.garages.forEach(g=>{const key=g.pid||'g:'+g.id;S.meters.filter(m=>m.g===g.id).map(m=>sofar(m,P)).filter(x=>!x.skip&&x.kwh!=null&&x.kwh>=0).forEach(x=>{U[key]=U[key]||{n:g.pid?pl(pn(g.pid)):g.no,v:0};U[key].v+=x.kwh})});
+ const UL=Object.values(U).sort((a,b)=>b.v-a.v).slice(0,10),mx=Math.max(1,...UL.map(x=>x.v));
+ return`<div class="dk">${k('Offen',eur(open),PL.length?PL.length+(PL.length===1?' verschickte Abrechnung':' verschickte Abrechnungen'):'nichts offen')}${k('Überfällig',eur(lateSum),late.length?late.length+(late.length===1?' Zahlung':' Zahlungen'):'keine',late.length?'warn':'')}${k('Zählerstände '+ab.y,done+' von '+ab.gs.length,A.due?'Frist '+fd(A.due):'keine Frist gesetzt')}${k('Neue Mails',String(nIn),CFG.zaddr?'zu prüfen':'Postfach nicht eingerichtet')}</div>
+ <section><h2>Als Nächstes</h2>${T.length?T.map(([cl,txt,a,v,bt])=>`<div class="todo"><i class="dot ${cl}" aria-hidden="true"></i><span>${txt}</span><button class="${cl==='bad'?'b':'l'}" data-a="${a==='pay'?'goPay':'goTo'}" data-v="${esc(v)}">${bt}</button></div>`).join(''):'<div class="todo"><i class="dot ok" aria-hidden="true"></i><span>Alles erledigt. Gerade gibt es nichts zu tun.</span></div>'}</section>
+ <div class="dg2"><section><h2>Ablesung ${ab.y}</h2><div class="pbar" role="img" aria-label="${done} von ${ab.gs.length} Garagen abgelesen"><i style="width:${ab.gs.length?Math.round(done/ab.gs.length*100):0}%"></i></div>
+ <p class="mut" style="margin-top:8px">${A.date?'Termin '+fd(A.date)+(A.due?', Rückmeldung bis '+fd(A.due):'')+'. ':''}${ab.miss.length?'Fehlen noch: '+esc(ab.miss.map(x=>x.g.no+(pn(x.g.pid)?' '+pl(pn(x.g.pid)):'')).join(', '))+'.':'Alle Garagen abgelesen.'}${ab.mainOk?'':' Hauptzähler fehlt.'}</p>
+ <p class="mut">${ab.pp.length-ab.notSent.length} von ${ab.pp.length} Nutzern angeschrieben.</p></section>
+ <section><h2>Verbrauch bisher ${yr}</h2>${UL.length?`<div class="hb">${UL.map(x=>`<span class="nu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span><div class="pbar"><i style="width:${Math.max(1,Math.round(x.v/mx*100))}%"></i></div><span class="r">${nf(x.v,x.v<100?1:0)} kWh</span>`).join('')}</div>`:'<p class="mut">Noch keine Zwischenstände in diesem Jahr.</p>'}<p class="mut" style="margin-top:8px">Nur Garagenzähler, ohne Verluste. Einzelheiten unter Abrechnung → Verbrauch bisher.</p></section></div>`}
 function vAbr(){
  const c=calc(),s=c.s;
  if(!S.garages.length)return`<section><h2>Noch keine Garagen</h2><p>Lege zuerst unter „Stammdaten“ Nutzer und Garagen an und trage dann Zählerstände ein.</p></section>`;
@@ -727,16 +773,26 @@ function vAbr(){
 function updLast(){const m=$('#rm');if(!m)return;const l=last(m.value);$('#rl').textContent=l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d):'Für diesen Zähler gibt es noch keinen Stand.'}
 
 let INB={items:[],state:{},addr:''},inbShowDone=false;
-async function loadInbox(){try{const r=await fetch('api/inbox',{cache:'no-store'});if(r.ok){INB=await r.json();if(tab==='rd'&&!mdl)render()}}catch(_){}}
+async function loadInbox(){try{const r=await fetch('api/inbox',{cache:'no-store'});if(r.ok){INB=await r.json();if(!rtabU&&CFG.zaddr&&(INB.items||[]).some(x=>x.status==='neu'))rtab='in';if((tab==='rd'||tab==='home')&&!mdl)render()}}catch(_){}}
 function parseIn(it){
  const p=S.people.find(x=>x.mail&&x.mail.trim().toLowerCase()===it.from)||null,txt=(it.subject||'')+'\n'+(it.text||''),act=S.meters.filter(m=>m.g!=='main'&&!m.out),gOf=m=>S.garages.find(g=>g.id===m.g);
  let cand=act.filter(m=>m.nr&&txt.includes(m.nr));
- if(!cand.length){const gs=(txt.match(/\bG\s?-?\d{1,3}\b/gi)||[]).map(x=>'G'+x.replace(/\D/g,'').padStart(3,'0'));cand=act.filter(m=>{const g=gOf(m);return g&&gs.includes(g.no)})}
+ {const gs=(txt.match(/\bG\s?-?\d{1,3}\b/gi)||[]).map(x=>'G'+x.replace(/\D/g,'').padStart(3,'0'));cand=[...cand,...act.filter(m=>{const g=gOf(m);return g&&gs.includes(g.no)&&!cand.includes(m)})]}
  if(!cand.length&&p)cand=act.filter(m=>{const g=gOf(m);return g&&g.pid===p.id});
  const dm=(it.text||'').match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b/),date=dm?dm[3]+'-'+dm[2].padStart(2,'0')+'-'+dm[1].padStart(2,'0'):it.date;
  const skip=new Set(act.map(m=>m.nr).filter(Boolean));
- const nums=((it.text||'').replace(/Z(?:ä|ae)hler(?:-?\s?nr\.?|nummer)\s*:?[^\n,]*/gi,' ').replace(/\b\d{1,2}\.\d{1,2}\.\d{2,4}\b/g,' ').replace(/(?:\+|\b0)\d[\d \/-]{6,}\d/g,' ').match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/g)||[]).filter(x=>!skip.has(x.replace(/\D/g,''))&&!/^20\d{2}$/.test(x)&&!(cand.some(m=>{const g=gOf(m);return g&&('G'+x.padStart(3,'0'))===g.no}))).map(pnum).filter(v=>!isNaN(v));
+ const nums=((it.text||'').replace(/\bG\s?-?\d{1,3}\b/gi,' ').replace(/Z(?:ä|ae)hler(?:-?\s?nr\.?|nummer)\s*:?[^\n,]*/gi,' ').replace(/\b\d{1,2}\.\d{1,2}\.\d{2,4}\b/g,' ').replace(/(?:\+|\b0)\d[\d \/-]{6,}\d/g,' ').match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/g)||[]).filter(x=>!skip.has(x.replace(/\D/g,''))&&!/^20\d{2}$/.test(x)&&!(cand.some(m=>{const g=gOf(m);return g&&('G'+x.padStart(3,'0'))===g.no}))).map(pnum).filter(v=>!isNaN(v));
  const used=new Set(),rows=cand.map(m=>{const l=last(m.id),lv=l?l.v:null;let best=null;nums.forEach((v,i)=>{if(used.has(i))return;if(lv!=null&&(v<lv||v>lv+50000))return;if(best==null||(lv!=null&&v-lv<nums[best]-lv))best=i});if(best==null)nums.forEach((v,i)=>{if(best==null&&!used.has(i))best=i});if(best!=null)used.add(best);return{mid:m.id,v:best!=null?nums[best]:null,d:date,lv,ld:l?l.d:''}});
+ // Zählernummern aus der Mail (z. B. „Zähler-Nr.: 102133“), je Garage-Block
+ const T=it.text||'',mk=[...T.matchAll(/Garage\s*(G\s?-?\d{1,3})\b/gi)].map(x=>({no:'G'+x[1].replace(/\D/g,'').padStart(3,'0'),i:x.index}));
+ const nrIn=(gno,single)=>{let seg='';if(mk.length){const k=mk.findIndex(x=>x.no===gno);if(k<0)return'';seg=T.slice(mk[k].i,k+1<mk.length?mk[k+1].i:T.length)}else if(single)seg=T;else return'';
+  const x=seg.match(/Z(?:ä|ae)hler(?:-?\s?nr\.?|nummer)\s*:?[ \t]*([A-Za-z0-9][A-Za-z0-9.\/-]{2,24})/i);return x?x[1].replace(/[.\/-]+$/,''):''};
+ const norm=x=>String(x||'').replace(/[^A-Za-z0-9]/g,'').toLowerCase();
+ rows.forEach(q=>{const m=S.meters.find(x=>x.id===q.mid),g=m&&gOf(m);if(!g)return;const nr=nrIn(g.no,rows.length===1);if(!nr)return;if(!m.nr)q.nn=nr;else if(norm(nr)!==norm(m.nr))q.chg=nr});
+ // Garagen ohne Zähler, die in der Mail stehen (oder zum Absender gehören)
+ const gsAll=[...new Set([...(txt.match(/\bG\s?-?\d{1,3}\b/gi)||[]).map(x=>'G'+x.replace(/\D/g,'').padStart(3,'0')),...mk.map(x=>x.no)])];
+ const noM=S.garages.filter(g=>!act.some(m=>m.g===g.id)&&(gsAll.includes(g.no)||(!rows.length&&p&&g.pid===p.id)));
+ noM.forEach(g=>{const i=nums.findIndex((v,j)=>!used.has(j));if(i>=0)used.add(i);rows.push({mid:'new:'+g.id,g,nn:nrIn(g.no,!rows.length&&noM.length===1),v:i>=0?nums[i]:null,d:date,lv:null})});
  return{p,rows:rows.length?rows:[{mid:'',v:nums[0]??null,d:date,lv:null}]}}
 function inboxHtml(){
  if(!CFG.zaddr)return'';const st=INB.state||{},N=(INB.items||[]).filter(x=>x.status==='neu').sort((a,b)=>a.got<b.got?1:-1),D=(INB.items||[]).filter(x=>x.status!=='neu').sort((a,b)=>(a.done||'')<(b.done||'')?1:-1).slice(0,20);
@@ -744,20 +800,25 @@ function inboxHtml(){
  const card=it=>{const r=parseIn(it);return`<div class="inc" data-id="${esc(it.id)}"><div class="ovh"><div><b>${esc(r.p?pl(r.p):it.name||it.from)}</b> <span class="mut">${esc(it.from)} · ${fd(it.date)}${r.p?'':' · Absender keinem Nutzer zugeordnet'}</span></div><div class="acts"><button class="b" data-a="inOk" data-v="${esc(it.id)}">Übernehmen</button><button class="l" data-a="inNo" data-v="${esc(it.id)}">Verwerfen</button></div></div>
   <div class="mut">${esc(it.subject||'(ohne Betreff)')}</div><div class="intext">${esc((it.text||'').slice(0,600))}</div>
   ${it.photos&&it.photos.length?`<div class="inph">${it.photos.map((ph,i)=>`<a href="api/inbox/photo/${esc(it.id)}/${i}" target="_blank" rel="noopener"><img src="api/inbox/photo/${esc(it.id)}/${i}" alt="Foto ${i+1} zur Mail" loading="lazy"></a>`).join('')}</div>`:''}
-  <div class="tw"><table><tr><th>Zähler</th><th>Abgelesen am</th><th class="r">Stand in kWh</th><th class="r">Verbrauch seit letztem Stand</th></tr>${r.rows.map((q,i)=>`<tr><td><select data-in="${esc(it.id)}" data-f="m" data-i="${i}" aria-label="Zähler">${mo(q.mid)}</select></td><td><input data-in="${esc(it.id)}" data-f="d" data-i="${i}" inputmode="numeric" value="${esc(fd(q.d))}" aria-label="Abgelesen am"></td><td><input data-in="${esc(it.id)}" data-f="v" data-i="${i}" inputmode="decimal" value="${q.v!=null?esc(nf(q.v)):''}" placeholder="nicht erkannt" aria-label="Stand"></td><td class="r ${q.v!=null&&q.lv!=null&&(q.v<q.lv||q.v-q.lv>5000)?'warn':'mut'}">${q.v!=null&&q.lv!=null?(q.v<q.lv?'kleiner als der letzte Stand ('+nf(q.lv)+' kWh am '+fd(q.ld)+'), bitte prüfen':nf(q.v-q.lv)+' kWh seit '+fd(q.ld)):'–'}</td></tr>`).join('')}</table></div></div>`};
+  <div class="tw"><table><tr><th>Zähler</th><th>Abgelesen am</th><th class="r">Stand in kWh</th><th class="r">Verbrauch seit letztem Stand</th></tr>${r.rows.map((q,i)=>`<tr><td><select data-in="${esc(it.id)}" data-f="m" data-i="${i}" aria-label="Zähler">${q.g?`<option value="new:${esc(q.g.id)}" selected>Neuer Zähler für ${esc(q.g.no)}</option>`:''}${mo(q.g?'':q.mid)}</select>${q.nn?`<label class="mut" style="display:flex;gap:6px;align-items:center;margin-top:4px;font-weight:normal"><input type="checkbox" style="width:auto" data-in="${esc(it.id)}" data-f="nn" data-i="${i}" value="${esc(q.nn)}" checked> Zählernummer <b>${esc(q.nn)}</b> hinterlegen</label>`:''}${q.chg?`<div class="warn" style="font-size:13px;margin-top:4px">In der Mail steht Zähler-Nr. ${esc(q.chg)}, hinterlegt ist eine andere. Bei einem Zählerwechsel unter „Stammdaten → Zähler“ eintragen.</div>`:''}</td><td><input data-in="${esc(it.id)}" data-f="d" data-i="${i}" inputmode="numeric" value="${esc(fd(q.d))}" aria-label="Abgelesen am"></td><td><input data-in="${esc(it.id)}" data-f="v" data-i="${i}" inputmode="decimal" value="${q.v!=null?esc(nf(q.v)):''}" placeholder="nicht erkannt" aria-label="Stand"></td><td class="r ${q.v!=null&&q.lv!=null&&(q.v<q.lv||q.v-q.lv>5000)?'warn':'mut'}">${q.v!=null&&q.lv!=null?(q.v<q.lv?'kleiner als der letzte Stand ('+nf(q.lv)+' kWh am '+fd(q.ld)+'), bitte prüfen':nf(q.v-q.lv)+' kWh seit '+fd(q.ld)):'–'}</td></tr>`).join('')}</table></div></div>`};
  return`<section class="np"><div class="ovh"><h2>Eingegangene Zählerstände${N.length?' ('+N.length+')':''}</h2><button class="l" data-a="inFetch" ${st.running?'disabled':''}>Postfach jetzt abrufen</button></div>
  <p class="${st.error?'warn':'mut'}">${st.error?esc(st.error):'Mails an '+esc(CFG.zaddr)+(st.last?', zuletzt abgerufen '+fd(st.last.slice(0,10))+' '+st.last.slice(11,16)+' Uhr':'')+'.'}</p>
  ${N.length?N.map(card).join(''):'<p class="mut">Keine neuen Zählerstände.</p>'}
  ${D.length?`<details class="inf"${inbShowDone?' open':''}><summary>Erledigt (${D.length})</summary>${D.map(it=>`<div class="mut">${fd((it.done||'').slice(0,10))} · ${esc(it.status)} · ${esc(it.name||it.from)} · ${esc(it.subject||'')}</div>`).join('')}</details>`:''}
  ${info('Wie funktioniert das?','Die App holt Mails an die Zählerstand-Adresse aus deinem iCloud-Postfach. Sie erkennt den Nutzer an der Absenderadresse, den Zähler an Zählernummer oder Garage, und als Stand die Zahl, die zum letzten bekannten Stand passt. Nichts wird ohne dein „Übernehmen“ eingetragen. Erledigte Mails verschiebt die App im Postfach in den Ordner „Garagenstrom-Zaehlerstaende“. Fotos liegen bei den Dokumenten im Ordner „Zaehlerstand-Fotos“.')}</section>`}
 async function inAct(id,ok){
- if(ok){const rows=[...document.querySelectorAll('[data-in="'+id+'"][data-f="m"]')].map(s=>{const i=s.dataset.i,g=f=>document.querySelector('[data-in="'+id+'"][data-f="'+f+'"][data-i="'+i+'"]');return{m:s.value,d:pd(g('d').value),v:pnum(g('v').value)}});
+ if(ok){const rows=[...document.querySelectorAll('[data-in="'+id+'"][data-f="m"]')].map(s=>{const i=s.dataset.i,g=f=>document.querySelector('[data-in="'+id+'"][data-f="'+f+'"][data-i="'+i+'"]');const nn=g('nn');return{m:s.value,d:pd(g('d').value),v:pnum(g('v').value),nn:nn&&nn.checked?nn.value.trim():''}});
   const ok2=rows.filter(r=>r.m&&r.d&&!isNaN(r.v));if(!ok2.length){st('Bitte Zähler, Datum und Stand angeben');return}
-  ok2.forEach(r=>{S.readings=S.readings.filter(x=>!(x.m===r.m&&x.d===r.d));S.readings.push({m:r.m,d:r.d,v:r.v,src:'mail'})});save();
-  try{await post('api/inbox/'+id,{status:'übernommen'})}catch(e){st(e.message);return}await loadInbox();render();st(ok2.length+(ok2.length===1?' Zählerstand':' Zählerstände')+' übernommen')}
+  let nNr=0,nM=0;ok2.forEach(r=>{if(r.m.startsWith('new:')){const id=uid();S.meters.push({id,g:r.m.slice(4),nr:r.nn||'',in:'',out:''});r.m=id;nM++;if(r.nn)nNr++}else if(r.nn){const m=S.meters.find(x=>x.id===r.m);if(m&&!m.nr){m.nr=r.nn;nNr++}}
+   S.readings=S.readings.filter(x=>!(x.m===r.m&&x.d===r.d));S.readings.push({m:r.m,d:r.d,v:r.v,src:'mail'})});save();
+  try{await post('api/inbox/'+id,{status:'übernommen'})}catch(e){st(e.message);return}await loadInbox();render();st(ok2.length+(ok2.length===1?' Zählerstand':' Zählerstände')+' übernommen'+(nM?', '+nM+(nM===1?' Zähler':' Zähler')+' angelegt':'')+(nNr?', '+nNr+(nNr===1?' Zählernummer':' Zählernummern')+' hinterlegt':''))}
  else{try{await post('api/inbox/'+id,{status:'verworfen'})}catch(e){st(e.message);return}await loadInbox();render();st('Mail verworfen')}}
+let rtab='',rtabU=false;
 function vRd(){
- return inboxHtml()+ablHtml()+vRd0()}
+ const nIn=(INB.items||[]).filter(x=>x.status==='neu').length,T=[...(CFG.zaddr?[['in','Eingang'+(nIn?' ('+nIn+')':'')]]:[]),['erf','Erfassen'],['list','Erfasste Stände ('+S.readings.length+')'],['abl','Ablesung ankündigen']];
+ if(!T.some(x=>x[0]===rtab))rtab=CFG.zaddr&&nIn?'in':'erf';
+ const [a,b]=vRd0().split('<!--rteil-->');
+ return`<nav class="subh" aria-label="Bereiche der Zählerstände">${T.map(([k,t])=>`<button data-a="rtab" data-v="${k}" aria-pressed="${k===rtab}"${k==='in'&&nIn&&k!==rtab?' class="hot"':''}>${t}</button>`).join('')}</nav>`+({in:inboxHtml,erf:()=>a,list:()=>b,abl:ablHtml})[rtab]()}
 function vRd0(){
  const ms=[...S.meters].sort((a,b)=>(a.out?1:0)-(b.out?1:0)||(a.g==='main'?-1:b.g==='main'?1:ml(a).localeCompare(ml(b))));
  const opt=sel=>ms.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
@@ -766,7 +827,7 @@ function vRd0(){
  <label>Datum<input id="rdd" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}"></label>
  <label>Stand in kWh<input id="rv" inputmode="decimal" placeholder="z. B. 32591,25"></label></div>
  <p class="mut" id="rl"></p><button class="b" data-a="saveR">Zählerstand speichern</button></section>
- <section><h2>Erfasste Zählerstände</h2><div class="g" style="max-width:640px"><label>Garage<select id="rf"><option value="">Alle Garagen</option><option value="main" ${rf==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===rf?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></label><label>Nutzer<select id="rp"><option value="">Alle Nutzer</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===rp?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></label></div>`;
+ <!--rteil--><section><h2>Erfasste Zählerstände</h2><div class="g" style="max-width:640px"><label>Garage<select id="rf"><option value="">Alle Garagen</option><option value="main" ${rf==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===rf?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></label><label>Nutzer<select id="rp"><option value="">Alle Nutzer</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===rp?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></label></div>`;
  const pv=r=>{let b=null;for(const x of S.readings)if(x.m===r.m&&x.d<r.d&&(!b||x.d>b.d))b=x;return b};
  const list=S.readings.map((r,i)=>({...r,i})).filter(r=>{const m=S.meters.find(x=>x.id===r.m),g=m&&gg(m.g);return(!rf||(m&&m.g===rf))&&(!rp||(g&&g.pid===rp))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,300);
  if(!list.length)return h+'<p class="mut">Noch keine Zählerstände.</p></section>';
@@ -805,7 +866,7 @@ function qrPrev(){
  return`<h3>Vorschau</h3><label style="max-width:420px">So sieht es für diesen Nutzer aus<select id="qpv">${pp.map(p=>`<option value="${esc(p.id)}" ${p.id===qpv?'selected':''}>${esc(pl(p))}</option>`).join('')}</select></label>
  <div class="mcards">${box('E-Mail (Betreff: '+F(Q.mailSubj)+')',F(Q.mailBody))}${box('WhatsApp',F(Q.wa))}</div>
  <details class="inf"><summary>ⓘ Was steht in den Platzhaltern? (Werte für diesen Nutzer)</summary><div class="tw"><table class="ov"><tr><th>Platzhalter</th><th>Inhalt</th></tr>${ex.map(([q,v])=>`<tr><td>{${esc(q)}}</td><td style="white-space:pre-line">${esc(v.length>400?v.slice(0,400)+' …':v)}</td></tr>`).join('')}</table></div><p class="mut">Beträge und Fälligkeiten stammen aus dem aktuell gewählten Abrechnungszeitraum.</p></details>`}
-const CT=[['abs','Absender & Konto'],['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['brief','Briefe'],['mail','E-Mail'],['daten','Daten'],['info','Über die App']];
+const CT=[['abs','Absender & Konto'],['preis','Preise & Tarife'],['abr','Abrechnung'],['zahl','Zahlung & Mahnwesen'],['brief','Briefe'],['mail','E-Mail'],['push','Benachrichtigungen'],['daten','Daten'],['info','Über die App']];
 const info=(q,a)=>`<details class="inf"><summary>ⓘ ${q}</summary><p class="mut">${a}</p></details>`;
 let CL=[],wn=null;
 const vcmp=(a,b)=>{const x=String(a||'0').split('.').map(Number),y=String(b||'0').split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
@@ -823,6 +884,18 @@ function checkNew(){
  wn=L;render()
 }
 function wnHtml(){if(!wn)return'';return`<div class="mdl" role="dialog" aria-modal="true" aria-label="Was ist neu"><div class="mbox"><div class="ovh"><h2>Was ist neu in Version ${esc(CFG.version)}</h2><button class="l" data-a="wnClose" aria-label="Schließen" title="Schließen">✕</button></div><div class="cl">${clHtml(wn)}</div><div class="mbar" style="margin-top:14px"><button class="b" data-a="wnClose">Alles klar</button><button class="l" data-a="wnAbout">Über die App</button></div></div></div>`}
+let PUSH=null,pushBusy=false;
+async function loadPush(){try{const r=await fetch('api/push',{cache:'no-store'});if(r.ok){PUSH=await r.json();if(tab==='cfg'&&ctab==='push')render()}}catch(_){}}
+async function pushTest(){pushBusy=true;render();try{await post('api/push/test',{});st('Test-Mitteilung gesendet. Sie sollte gleich auf deinem Handy erscheinen.')}catch(e){st(e.message)}pushBusy=false;await loadPush();render()}
+function pushHtml(){
+ if(!PUSH){loadPush();return'<section><h2>Benachrichtigungen</h2><p class="mut">Lade …</p></section>'}
+ const P=PUSH,on=!!P.dienst;
+ return`<section><h2>Benachrichtigungen</h2><div class="kv"><span>Status</span><b class="${on?'':'warn'}">${on?'eingeschaltet, Dienst notify.'+esc(P.dienst):'aus (kein Push-Dienst eingetragen)'}</b>
+ <span>Prüfung</span><b>täglich ab ${P.uhrzeit} Uhr</b><span>Zuletzt gesendet</span><b>${P.sent?fd(P.sent)+(P.last&&P.last.length?': '+esc(P.last.join(' · ')):''):'noch nie'}</b>${P.error?`<span>Problem</span><b class="warn">${esc(P.error)}</b>`:''}</div>
+ <h3>Was gerade gemeldet würde</h3>${P.findings.length?`<ul>${P.findings.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="mut">Nichts, alles in Ordnung.</p>'}
+ <div class="acts" style="margin-top:10px"><button class="b" data-a="pushTest" ${on&&!pushBusy?'':'disabled'}>${pushBusy?'Sende …':'Test-Mitteilung senden'}</button><button class="l" data-a="pushReload">Aktualisieren</button></div>
+ ${info('Wie richte ich das ein?','1. Auf dem iPhone die Home-Assistant-App installieren und anmelden, Mitteilungen erlauben. 2. In Home Assistant unter Entwicklerwerkzeuge → Aktionen nach „notify.mobile_app“ suchen, dort steht dein Gerät, z. B. notify.mobile_app_ronnys_iphone. 3. Unter Einstellungen → Apps → Garagenstrom → Konfiguration bei „Push-Dienst“ den Teil nach „notify.“ eintragen und speichern, die App startet neu. 4. Hier „Test-Mitteilung senden“.')}
+ ${info('Wann kommt eine Mitteilung?','Einmal am Tag ab der eingestellten Uhrzeit prüft die App: überfällige Zahlungen, fehlende Zählerstände nach der Ablesefrist und ob der Abruf des Zählerstand-Postfachs seit mehr als einem Tag fehlschlägt. Nur wenn etwas davon zutrifft, kommt eine Mitteilung. Dieselbe Meldung kommt erst wieder, wenn sich etwas ändert, sonst höchstens einmal pro Woche. Antippen öffnet die App. Neue Zählerstand-Mails werden nicht gemeldet, die siehst du ja schon in deinem Postfach.')}</section>`}
 function aboutHtml(){
  const yrs=[...new Set(S.readings.map(r=>r.d.slice(0,4)))].sort(),nd=DOCS.length;
  return`<section><h2>Über die App</h2><div class="kv"><span>Version</span><b>${esc(CFG.version||'unbekannt')}</b><span>Läuft als</span><b>Home-Assistant-App, Daten auf deinem Server</b>
@@ -906,6 +979,7 @@ function vCfg(){
  <div class="mcards">${[['abr','Abrechnung'],['rem','Zahlungserinnerung'],['dun','Mahnung'],['abl','Ableseanschreiben']].map(([k,n])=>{const T=(s.mail&&s.mail[k])||MAILDEF[k],f=(T.body||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^\{Anrede\}/.test(x))[0]||'';return`<div class="mcard"><span class="lbl">${n}</span><b>${esc(T.subj||'')}</b><p class="mut">${esc(f.length>150?f.slice(0,150)+' …':f)}</p><div class="acts"><button class="b" data-a="med" data-v="m:${k}">Bearbeiten</button><button class="l" data-a="mailDef" data-v="${k}">Standardtext</button></div></div>`}).join('')}</div>
  ${info('Wie funktionieren die Platzhalter?','Platzhalter in geschweiften Klammern setzt die App pro Nutzer ein. {Anrede} wird zu „Guten Tag Vorname Nachname“, wer lieber duzt, schreibt stattdessen „Hallo {Vorname}“. Im Bearbeiten-Fenster siehst du rechts sofort, wie die Mail für einen ausgewählten Nutzer aussieht.')}</section>`,
  info:aboutHtml,
+ push:pushHtml,
  daten:()=>`<section><h2>Daten</h2><div class="kv"><span>Speicherort</span><b>Home-Assistant-Server (in den HA-Backups enthalten)</b><span>Tägliche Kopien</span><b>die letzten 60 Tage, im Datenordner der App</b><span>Dokumente</span><b>share/${esc(CFG.ablage||'garagenstrom/Dokumente')}/Jahr</b></div>
  <h3>Datensicherung</h3><p class="mut">Die Sicherung enthält Nutzer, Garagen, Zähler, Zählerstände, Zahlungsstatus und Einstellungen.</p><button class="b" data-a="exp">Alle Daten als JSON exportieren</button><p class="mut" id="bkmsg"></p><div id="bk"></div><label style="margin-top:14px">Sicherung wiederherstellen (ersetzt alle aktuellen Daten)<input type="file" id="rst" accept=".json"></label><label>Oder Sicherungstext einfügen<textarea id="rstt" rows="3"></textarea></label><button class="b" data-a="rstT">Aus Text wiederherstellen</button></section>`};
  return`<div class="cfgw"><div><select id="cts" aria-label="Bereich der Einstellungen">${CT.map(([k,n])=>`<option value="${k}" ${k===ctab?'selected':''}>${n}</option>`).join('')}</select><nav class="sub" aria-label="Bereiche der Einstellungen">${CT.map(([k,n])=>`<button data-a="ctab" data-v="${k}" aria-pressed="${k===ctab}">${n}</button>`).join('')}</nav></div><div class="cfgc">${sec[ctab]()}</div></div>${med?medHtml():''}`
@@ -972,7 +1046,7 @@ function render(){
  bar();
  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
  if(!loaded)return;
- $('#v').innerHTML=({abr:vAbr,rd:vRd,st:vSt,doc:vDoc,cfg:vCfg})[tab]()+modalHtml()+wnHtml();
+ $('#v').innerHTML=({home:vHome,abr:vAbr,rd:vRd,st:vSt,doc:vDoc,cfg:vCfg})[tab]()+modalHtml()+wnHtml();
  const vb=$('#ver');if(vb&&CFG.version){vb.hidden=false;vb.textContent='v'+CFG.version}
  if(tab==='rd')updLast()
 }
@@ -1070,6 +1144,9 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,i=+b.dataset.i;
  if(a==='tab'){tab=b.dataset.i;mdl='';med='';cmp=false;render();if(tab==='doc')loadDocs();if(tab==='rd')loadInbox();return}
  if(a==='ctab'){ctab=b.dataset.v;render();scrollTo(0,0);if(ctab==='info')loadDocs();return}
+ if(a==='goTo'){const[t1,s1,x1]=b.dataset.v.split(':');tab=t1;if(t1==='rd'&&s1){rtab=s1;rtabU=true}if(x1)lm=x1;render();scrollTo(0,0);if(tab==='rd'){updLast();loadInbox()}return}
+ if(a==='goPay'){const k=b.dataset.v,[f,to,...r]=k.split('|'),key=r.join('|'),p=S.pay[k]||{};if(f.slice(5)==='01-01'&&to===f.slice(0,4)+'-12-31'){S.pmode='year';S.year=+f.slice(0,4)}else{S.pmode='custom'}S.period={from:f,to};save();tab='abr';mkind=p.lvl?'dun':'rem';mdl=key;cmp=false;loadDocs();render();return}
+ if(a==='rtab'){rtab=b.dataset.v;rtabU=true;render();scrollTo(0,0);if(rtab==='erf')updLast();if(rtab==='in')loadInbox();return}
  if(a==='stab'){stab=b.dataset.v;render();scrollTo(0,0);return}
  if(a==='about'){tab='cfg';ctab='info';mdl='';med='';wn=null;render();scrollTo(0,0);return}
  if(a==='wnClose'){seenVer();wn=null;render();return}
@@ -1099,6 +1176,8 @@ document.addEventListener('click',e=>{
  if(a==='docDel'){const v=b.dataset.v;if(dArm!==v){armDel(v);return}dArm='';delDocs([v]);return}
  if(a==='docDelSel'){if(dArm!=='sel'){armDel('sel');return}dArm='';delDocs(dsel);return}
  if(a==='vbT'){vb=!vb;try{localStorage.setItem('gs_vb',vb?'1':'0')}catch(_){}render();return}
+ if(a==='pushTest'){pushTest();return}
+ if(a==='pushReload'){PUSH=null;render();return}
  if(a==='docSelNone'){dsel.clear();dArm='';render();return}
  if(a==='ablMail'){if(sending)return;if(!ablArm){ablArm=1;render();setTimeout(()=>{if(ablArm){ablArm=0;render()}},5000);return}ablArm=0;ablMail();return}
  if(a==='ltplDef'){const k=b.dataset.v;S.s.ltpl=S.s.ltpl||{};S.s.ltpl[k]={...LTPL[k]};save();render();st('Standardtext eingesetzt');return}

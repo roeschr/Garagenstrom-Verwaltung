@@ -4,6 +4,7 @@
 - legt PDFs im Freigabeordner /share/<ablage>/<Jahr>/ ab und führt eine Liste dazu
 - verschickt E-Mails mit PDF-Anhang über den eingestellten Postausgangsserver (SMTP)
 """
+import urllib.request, urllib.error
 import base64, email, glob, hashlib, imaplib, json, os, re, smtplib, socket, ssl, threading, time, unicodedata, uuid
 from email.header import decode_header, make_header
 from email.utils import parseaddr, parsedate_to_datetime
@@ -42,7 +43,7 @@ LOCK = threading.Lock()
 INBOX = os.path.join(DATA, "posteingang.json")
 DONE_FOLDER = "Garagenstrom-Zaehlerstaende"
 IMAP_LOCK = threading.Lock()
-IMAP_STATE = {"last": "", "error": "", "running": False}
+IMAP_STATE = {"last": "", "error": "", "running": False, "err_since": ""}
 MAIL_RE = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 
 
@@ -367,6 +368,10 @@ def fetch_inbox():
         IMAP_STATE.update(error="Postfach nicht erreichbar (%s: %s)." % (e.__class__.__name__, e), last=time.strftime("%Y-%m-%dT%H:%M:%S"))
     finally:
         IMAP_STATE["running"] = False
+        if IMAP_STATE["error"]:
+            IMAP_STATE["err_since"] = IMAP_STATE.get("err_since") or time.strftime("%Y-%m-%dT%H:%M:%S")
+        else:
+            IMAP_STATE["err_since"] = ""
         IMAP_LOCK.release()
     return new
 
@@ -461,6 +466,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if p == "/api/docs":
             return self.send_json(200, docs_load())
+        if p == "/api/push":
+            svc, hour = push_cfg()
+            st = push_load()
+            return self.send_json(200, {"dienst": svc, "uhrzeit": hour, "token": bool(os.environ.get("SUPERVISOR_TOKEN")),
+                                        "findings": push_findings(), "sent": st.get("sent", ""), "last": st.get("last", []),
+                                        "error": PUSH_STATE.get("error", "")})
         m = re.fullmatch(r"/api/docs/([0-9a-f]{12})", p)
         if m:
             e = next((x for x in docs_load() if x.get("id") == m.group(1)), None)
@@ -527,6 +538,15 @@ class Handler(SimpleHTTPRequestHandler):
             if st != "neu":
                 threading.Thread(target=file_away, args=(it["id"],), daemon=True).start()
             return self.send_json(200, it)
+        if p == "/api/push/test":
+            f = push_findings()
+            try:
+                push_send("Garagenstrom: Test", "Die Mitteilungen funktionieren." + ("\nGerade offen: " + "; ".join(f) if f else " Gerade ist nichts offen."))
+            except RuntimeError as e:
+                PUSH_STATE["error"] = str(e)
+                return self.send_json(400, {"error": str(e)})
+            PUSH_STATE["error"] = ""
+            return self.send_json(200, {"ok": True})
         if p == "/api/docs/delete":
             gone = delete_docs(req.get("ids") or [])
             return self.send_json(200, {"deleted": gone})
@@ -586,9 +606,179 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_json(200, {"rev": new_rev})
 
 
+# ---------- Push-Mitteilungen über Home Assistant ----------
+PUSH_FILE = os.path.join(DATA, "push.json")
+PUSH_STATE = {"error": ""}
+SUP = os.environ.get("GS_SUPERVISOR_URL", "http://supervisor")
+
+
+def push_cfg():
+    o = options()
+    svc = re.sub(r"^notify\.", "", str(o.get("push_dienst") or "").strip())
+    try:
+        hour = int(o.get("push_uhrzeit", 18))
+    except (TypeError, ValueError):
+        hour = 18
+    return svc, max(0, min(23, hour))
+
+
+def push_load():
+    try:
+        with open(PUSH_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def push_save(st):
+    write_atomic(PUSH_FILE, json.dumps(st, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
+def _shift(iso, days):
+    return time.strftime("%Y-%m-%d", time.localtime(time.mktime(time.strptime(iso, "%Y-%m-%d")) + days * 86400 + 7200))
+
+
+def push_findings(today=None):
+    """Was gerade gemeldet werden sollte: Liste kurzer Sätze."""
+    today = today or time.strftime("%Y-%m-%d")
+    raw, _ = current()
+    try:
+        d = json.loads(raw) if raw else {}
+    except Exception:
+        d = {}
+    out = []
+    people = {p.get("id"): p for p in d.get("people", [])}
+    gar = {g.get("id"): g for g in d.get("garages", [])}
+
+    def who(key):
+        if key.startswith("p:"):
+            p = people.get(key[2:], {})
+            gs = [g.get("no", "") for g in gar.values() if g.get("pid") == key[2:]]
+            return ("%s %s" % (", ".join(gs), p.get("ln", ""))).strip()
+        g = gar.get(key, {})
+        p = people.get(g.get("pid"), {})
+        return ("%s %s" % (g.get("no", "?"), p.get("ln", ""))).strip()
+
+    late = []
+    for k, p in (d.get("pay") or {}).items():
+        if not isinstance(p, dict) or p.get("st") == "bezahlt" or not p.get("due") or p["due"] >= today:
+            continue
+        parts = k.split("|")
+        if len(parts) >= 3:
+            late.append(who("|".join(parts[2:])))
+    if late:
+        out.append("%d %s überfällig: %s" % (len(late), "Zahlung" if len(late) == 1 else "Zahlungen", ", ".join(sorted(late)[:6]) + (" …" if len(late) > 6 else "")))
+
+    a = d.get("abl") or {}
+    if a.get("due") and a["due"] < today:
+        try:
+            y = int(a.get("year"))
+        except (TypeError, ValueError):
+            y = int(a["due"][:4])
+        w0, w1 = "%d-11-01" % y, "%d-02-15" % (y + 1)
+        rd = d.get("readings", [])
+        miss = []
+        for g in sorted(gar.values(), key=lambda x: x.get("no", "")):
+            ms = [m for m in d.get("meters", []) if m.get("g") == g.get("id") and not m.get("out")]
+            if not ms or not any(r.get("m") == m.get("id") and w0 <= r.get("d", "") <= w1 for m in ms for r in rd):
+                miss.append(g.get("no", "?"))
+        if miss:
+            out.append("Ablesefrist %s.%s.%s vorbei, es fehlen noch Stände: %s" % (a["due"][8:10], a["due"][5:7], a["due"][:4], ", ".join(miss[:10]) + (" …" if len(miss) > 10 else "")))
+
+    es = IMAP_STATE.get("err_since") or ""
+    if zaddr() and es and time.time() - time.mktime(time.strptime(es, "%Y-%m-%dT%H:%M:%S")) > 86400:
+        out.append("Der Abruf des Zählerstand-Postfachs schlägt seit %s.%s. fehl: %s" % (es[8:10], es[5:7], IMAP_STATE.get("error", "")))
+    return out
+
+
+_SELF = {}
+
+
+def self_slug():
+    if "slug" in _SELF:
+        return _SELF["slug"]
+    slug = ""
+    tok = os.environ.get("SUPERVISOR_TOKEN", "")
+    if tok:
+        try:
+            req = urllib.request.Request(SUP + "/addons/self/info", headers={"Authorization": "Bearer " + tok})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                slug = (json.loads(r.read().decode("utf-8")).get("data") or {}).get("slug", "")
+        except Exception:
+            slug = ""
+    _SELF["slug"] = slug
+    return slug
+
+
+def push_send(title, message):
+    svc, _ = push_cfg()
+    if not svc:
+        raise RuntimeError("Kein Benachrichtigungsdienst eingetragen (Home Assistant → Apps → Garagenstrom → Konfiguration → Push-Dienst).")
+    tok = os.environ.get("SUPERVISOR_TOKEN", "")
+    if not tok:
+        raise RuntimeError("Kein Zugang zu Home Assistant (SUPERVISOR_TOKEN fehlt). Läuft die App als Home-Assistant-App?")
+    if not re.fullmatch(r"[a-z0-9_]+", svc):
+        raise RuntimeError("Der Dienstname „%s“ ist ungültig. Er sieht aus wie mobile_app_ronnys_iphone." % svc)
+    body = {"title": title, "message": message}
+    slug = self_slug()
+    if slug:
+        body["data"] = {"url": "/hassio/ingress/" + slug, "clickAction": "/hassio/ingress/" + slug}
+    req = urllib.request.Request(SUP + "/core/api/services/notify/" + svc, data=json.dumps(body).encode("utf-8"),
+                                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        if e.code in (400, 404):
+            raise RuntimeError("Home Assistant kennt den Dienst notify.%s nicht (Fehler %d). Bitte den Namen prüfen." % (svc, e.code))
+        raise RuntimeError("Home Assistant hat die Mitteilung abgelehnt (Fehler %d)." % e.code)
+    except Exception as e:
+        raise RuntimeError("Home Assistant nicht erreichbar (%s)." % e)
+
+
+def push_tick(now=None):
+    """Einmal am Tag ab der eingestellten Uhrzeit prüfen; senden nur bei Neuem oder nach 7 Tagen."""
+    svc, hour = push_cfg()
+    if not svc:
+        return None
+    now = now or time.localtime()
+    today = time.strftime("%Y-%m-%d", now)
+    st = push_load()
+    if now.tm_hour < hour or st.get("checked") == today:
+        return None
+    st["checked"] = today
+    f = push_findings(today)
+    sent = None
+    if f:
+        h = hashlib.sha1("\n".join(f).encode("utf-8")).hexdigest()[:12]
+        if h != st.get("hash") or not st.get("sent") or _shift(st["sent"], 7) <= today:
+            try:
+                push_send("Garagenstrom", "\n".join(f))
+                st.update(hash=h, sent=today, last=f)
+                PUSH_STATE["error"] = ""
+                sent = f
+            except RuntimeError as e:
+                PUSH_STATE["error"] = str(e)
+                st["checked"] = ""
+    else:
+        st["hash"] = ""
+    push_save(st)
+    return sent
+
+
+def push_loop():
+    while True:
+        try:
+            push_tick()
+        except Exception as e:
+            PUSH_STATE["error"] = "Prüfung fehlgeschlagen: %s" % e
+        time.sleep(300)
+
+
 if __name__ == "__main__":
     os.makedirs(DATA, exist_ok=True)
     print("Garagenstrom läuft auf Port %d. Daten: %s, Ablage: %s, Mail: %s" % (
         PORT, FILE, ablage_dir(), "eingerichtet" if mail_config()[3] else "nicht eingerichtet"), flush=True)
     threading.Thread(target=inbox_loop, daemon=True).start()
+    threading.Thread(target=push_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -1,3 +1,17 @@
+## 1.10.0
+
+- Neue Startseite „Übersicht“: offene und überfällige Beträge, Ablesefortschritt, neue Mails, eine Liste „Als Nächstes“ mit Knöpfen direkt zur richtigen Stelle, Ablesestand und Verbrauch bisher im laufenden Jahr
+- Push-Mitteilungen über die Home-Assistant-App (abschaltbar): einmal am Tag ab einer einstellbaren Uhrzeit, nur bei überfälligen Zahlungen, fehlenden Zählerständen nach der Ablesefrist oder anhaltenden Postfach-Problemen; dieselbe Meldung höchstens einmal pro Woche
+- Neue Einstellungsseite „Benachrichtigungen“ mit Status, aktuellen Meldungen und Test-Mitteilung
+
+## 1.9.0
+
+- Reiter „Zählerstände“ mit Unterseiten: Eingang, Erfassen, Erfasste Stände und Ablesung ankündigen; bei neuen Mails öffnet sich der Eingang
+- Eingegangene Zählerstände: Steht in der Mail eine Zählernummer und ist beim Zähler noch keine hinterlegt, wird sie beim Übernehmen mit eingetragen (abwählbar)
+- Hat eine Garage noch gar keinen Zähler, legt „Übernehmen“ ihn mit Nummer und Stand an
+- Nennt die Mail eine andere Zählernummer als hinterlegt, weist die App auf einen möglichen Zählerwechsel hin
+- Erkennung mehrerer Garagen in einer Mail verbessert, Garagennummern werden nicht mehr als Stand gelesen
+
 ## 1.8.6
 
 - Neuer Abschnitt „Verbrauch bisher“ im Reiter Abrechnung: Zwischenstand je Nutzer im gewählten Zeitraum, nur aus den Garagenzählern (ohne Hauptzähler, Differenz, Grundpreis und Pauschalen), mit Stromkosten bisher und grober Hochrechnung auf den Zeitraum

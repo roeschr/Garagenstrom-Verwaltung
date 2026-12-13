@@ -77,3 +77,18 @@ Die installierte Version steht oben neben dem Titel und unter „Einstellungen �
 ## Dokumente löschen
 
 Im Reiter „Dokumente“ lässt sich jedes Dokument mit „Löschen“ entfernen, mehrere über die Kästchen links und „Ausgewählte löschen“. Die Datei verschwindet aus der Ablage, und Verlauf, Mahnstufe und Versanddaten des Nutzers werden aus den verbliebenen Dokumenten neu bestimmt. Eine bereits verschickte E-Mail holt das Löschen natürlich nicht zurück.
+
+## Übersicht
+
+Die App startet mit der „Übersicht“: oben offene und überfällige Beträge, der Ablesefortschritt und neue Mails, darunter „Als Nächstes“ mit allem, was gerade zu tun ist. Jeder Eintrag hat einen Knopf, der direkt an die passende Stelle springt, zum Beispiel zur Mahnung oder zum Posteingang.
+
+## Push-Mitteilungen
+
+Die App kann über die Home-Assistant-App auf dem Handy Bescheid geben, wenn Zahlungen überfällig sind, nach der Ablesefrist noch Stände fehlen oder der Postfach-Abruf seit über einem Tag nicht klappt. So richtest du es ein:
+
+1. Home-Assistant-App auf dem Handy installieren, anmelden und Mitteilungen erlauben.
+2. In Home Assistant unter Entwicklerwerkzeuge → Aktionen nach „notify.mobile_app“ suchen. Dort steht dein Gerät, zum Beispiel notify.mobile_app_ronnys_iphone.
+3. Unter Einstellungen → Apps → Garagenstrom → Konfiguration bei „Push-Dienst“ den Teil nach „notify.“ eintragen (mobile_app_ronnys_iphone), bei Bedarf die Uhrzeit ändern, speichern.
+4. In der App unter Einstellungen → Benachrichtigungen „Test-Mitteilung senden“.
+
+Die App prüft einmal am Tag ab der eingestellten Uhrzeit und meldet sich nur, wenn etwas anliegt. Dieselbe Meldung kommt höchstens einmal pro Woche wieder. Feld leer lassen schaltet die Mitteilungen ab.
