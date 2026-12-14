@@ -1,20 +1,14 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.11.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.11.1-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
 
-**Aktuelle Version: 1.11.0**
+**Aktuelle Version: 1.11.1**
 
-## Neu in Version 1.11.0
+## Neu in Version 1.11.1
 
-- Zähler-IDs: Jeder Zähler hat eine feste ID (Z001 …), alter und neuer Zähler einer Garage sind so auch ohne Zählernummer eindeutig; die IDs werden beim Update automatisch vergeben
-- Zählerart digital, analog oder unbekannt unter Stammdaten → Zähler, mit Zusammenfassung und Karte „Umstellung auf digital“ in der Übersicht
-- Zählerstand erfassen: nur eingebaute Zähler zur Auswahl, ausgebaute per Häkchen zur Korrektur; ein Stand außerhalb der Einbauzeit wird abgelehnt und der passende Zähler vorgeschlagen
-- Erfasste Stände: bei Garagen mit mehreren Zählern lässt sich jeder Stand per Auswahl dem richtigen Zähler zuordnen, falsch zugeordnete Stände sind markiert
-- Eingang: Karten neu angeordnet und auf dem iPhone gut bedienbar, Übernehmen und Verwerfen unten, „Ganze Mail anzeigen“ mit zitiertem Text
-- Eingang: Antworten ohne Zahl und ohne Foto (z. B. nur ein Gruß) landen in „Antworten ohne Zählerstand“ und zählen nicht als neue Mail
-- Ablesung ankündigen: kürzere, gleich große Knöpfe, auf dem iPhone untereinander
+- Zählerstand erfassen: Das Häkchen „Ausgebaute Zähler zur Korrektur anzeigen“ steht jetzt in einer eigenen Zeile, die Felder sind am Mac wieder auf einer Höhe
 
 ## Funktionen
 
@@ -41,6 +35,16 @@ Neue Versionen erscheinen in Home Assistant unter Einstellungen → Apps → Gar
 
 ## Versionsverlauf
 
+### Version 1.11.0
+
+- Zähler-IDs: Jeder Zähler hat eine feste ID (Z001 …), alter und neuer Zähler einer Garage sind so auch ohne Zählernummer eindeutig; die IDs werden beim Update automatisch vergeben
+- Zählerart digital, analog oder unbekannt unter Stammdaten → Zähler, mit Zusammenfassung und Karte „Umstellung auf digital“ in der Übersicht
+- Zählerstand erfassen: nur eingebaute Zähler zur Auswahl, ausgebaute per Häkchen zur Korrektur; ein Stand außerhalb der Einbauzeit wird abgelehnt und der passende Zähler vorgeschlagen
+- Erfasste Stände: bei Garagen mit mehreren Zählern lässt sich jeder Stand per Auswahl dem richtigen Zähler zuordnen, falsch zugeordnete Stände sind markiert
+- Eingang: Karten neu angeordnet und auf dem iPhone gut bedienbar, Übernehmen und Verwerfen unten, „Ganze Mail anzeigen“ mit zitiertem Text
+- Eingang: Antworten ohne Zahl und ohne Foto (z. B. nur ein Gruß) landen in „Antworten ohne Zählerstand“ und zählen nicht als neue Mail
+- Ablesung ankündigen: kürzere, gleich große Knöpfe, auf dem iPhone untereinander
+
 ### Version 1.10.1
 
 - Behoben: Der Reiter „Abrechnung“ ging nicht mehr auf, wenn eine Garage nach einem Zählerwechsel mehrere Zähler hat
@@ -52,16 +56,16 @@ Neue Versionen erscheinen in Home Assistant unter Einstellungen → Apps → Gar
 - Push-Mitteilungen über die Home-Assistant-App (abschaltbar): einmal am Tag ab einer einstellbaren Uhrzeit, nur bei überfälligen Zahlungen, fehlenden Zählerständen nach der Ablesefrist oder anhaltenden Postfach-Problemen; dieselbe Meldung höchstens einmal pro Woche
 - Neue Einstellungsseite „Benachrichtigungen“ mit Status, aktuellen Meldungen und Test-Mitteilung
 
-### Version 1.9.0
+<details>
+<summary>Ältere Versionen</summary>
+
+#### Version 1.9.0
 
 - Reiter „Zählerstände“ mit Unterseiten: Eingang, Erfassen, Erfasste Stände und Ablesung ankündigen; bei neuen Mails öffnet sich der Eingang
 - Eingegangene Zählerstände: Steht in der Mail eine Zählernummer und ist beim Zähler noch keine hinterlegt, wird sie beim Übernehmen mit eingetragen (abwählbar)
 - Hat eine Garage noch gar keinen Zähler, legt „Übernehmen“ ihn mit Nummer und Stand an
 - Nennt die Mail eine andere Zählernummer als hinterlegt, weist die App auf einen möglichen Zählerwechsel hin
 - Erkennung mehrerer Garagen in einer Mail verbessert, Garagennummern werden nicht mehr als Stand gelesen
-
-<details>
-<summary>Ältere Versionen</summary>
 
 #### Version 1.8.6
 

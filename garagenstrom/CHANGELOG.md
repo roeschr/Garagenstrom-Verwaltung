@@ -1,3 +1,7 @@
+## 1.11.1
+
+- Zählerstand erfassen: Das Häkchen „Ausgebaute Zähler zur Korrektur anzeigen“ steht jetzt in einer eigenen Zeile, die Felder sind am Mac wieder auf einer Höhe
+
 ## 1.11.0
 
 - Zähler-IDs: Jeder Zähler hat eine feste ID (Z001 …), alter und neuer Zähler einer Garage sind so auch ohne Zählernummer eindeutig; die IDs werden beim Update automatisch vergeben

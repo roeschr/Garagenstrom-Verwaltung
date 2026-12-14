@@ -842,9 +842,10 @@ function vRd0(){
  const lmM=S.meters.find(m=>m.id===lm);if(lmM&&lmM.out)showOut=true;
  const opt=sel=>ms.filter(m=>showOut||!m.out||m.id===sel).map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
  let h=`<section class="np"><h2>Zählerstand erfassen</h2><div class="g">
- <label>Zähler<select id="rm">${opt(lm)}</select><span style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" id="rshow" style="width:auto" ${showOut?'checked':''}> ausgebaute Zähler zur Korrektur anzeigen</span></label>
+ <label>Zähler<select id="rm">${opt(lm)}</select></label>
  <label>Datum<input id="rdd" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}"></label>
  <label>Stand in kWh<input id="rv" inputmode="decimal" placeholder="z. B. 32591,25"></label></div>
+ <div style="display:flex;gap:8px;align-items:center;margin:8px 0 2px;font-size:14px"><input type="checkbox" id="rshow" style="width:auto;margin:0" ${showOut?'checked':''}><label for="rshow" style="margin:0;display:inline">Ausgebaute Zähler zur Korrektur anzeigen</label></div>
  <p class="mut" id="rl"></p><button class="b" data-a="saveR">Zählerstand speichern</button></section>
  <!--rteil--><section><h2>Erfasste Zählerstände</h2><div class="g" style="max-width:640px"><label>Garage<select id="rf"><option value="">Alle Garagen</option><option value="main" ${rf==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===rf?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></label><label>Nutzer<select id="rp"><option value="">Alle Nutzer</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===rp?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></label></div>`;
  const pv=r=>{let b=null;for(const x of S.readings)if(x.m===r.m&&x.d<r.d&&(!b||x.d>b.d))b=x;return b};
