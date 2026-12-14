@@ -68,7 +68,7 @@ Erledigte Mails werden im Postfach in den Ordner „Garagenstrom-Zaehlerstaende�
 
 ## Stammdaten
 
-Nutzer, Garagen und Zähler pflegst du im Reiter „Stammdaten“, jeweils auf einer eigenen Unterseite. Einen Zählerwechsel trägst du unter „Stammdaten → Zähler“ ein: beim alten Zähler Ausbaudatum und Endstand, beim neuen Zähler Einbaudatum und Anfangsstand.
+Nutzer, Garagen und Zähler pflegst du im Reiter „Stammdaten“, jeweils auf einer eigenen Unterseite. Einen Zählerwechsel trägst du unter „Stammdaten → Zähler“ ein: beim alten Zähler Ausbaudatum und Endstand, beim neuen Zähler Einbaudatum und Anfangsstand. Jeder Zähler hat eine feste ID (Z001 …) und eine Art (digital, analog oder unbekannt). Beim Erfassen stehen nur eingebaute Zähler zur Auswahl; ausgebaute lassen sich per Häkchen zur Korrektur anzeigen. Unter „Erfasste Stände“ kannst du einen Stand einem anderen Zähler der Garage zuordnen, falls er beim falschen gelandet ist.
 
 ## Version und Neuerungen
 

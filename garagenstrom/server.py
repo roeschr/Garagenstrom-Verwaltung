@@ -299,7 +299,7 @@ def parse_message(raw, uid):
             break
         lines.append(l)
     return {"id": str(uid), "from": addr.lower(), "name": name, "subject": dh(msg.get("Subject")), "date": date,
-            "text": "\n".join(lines).strip()[:4000], "photos": photos, "status": "neu", "got": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            "text": "\n".join(lines).strip()[:4000], "full": text.replace("\r", "").strip()[:12000], "photos": photos, "status": "neu", "got": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
 def fetch_inbox():
@@ -525,7 +525,7 @@ class Handler(SimpleHTTPRequestHandler):
         m = re.fullmatch(r"/api/inbox/([A-Za-z0-9]+)", p)
         if m:
             st = str(req.get("status") or "")
-            if st not in ("übernommen", "verworfen", "neu"):
+            if st not in ("übernommen", "verworfen", "gelesen", "neu"):
                 return self.send_json(400, {"error": "Status unbekannt"})
             with LOCK:
                 box = inbox_load()

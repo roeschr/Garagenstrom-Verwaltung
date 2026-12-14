@@ -36,9 +36,15 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .fld{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
 .lbl{font-size:13px;color:var(--mut)}
 .inc{border:1px solid var(--ln);border-radius:6px;padding:10px 12px;margin:10px 0;background:var(--bg);display:flex;flex-direction:column;gap:6px}
-.intext{white-space:pre-wrap;font-size:13px;max-height:7.5em;overflow:auto;border-left:3px solid var(--ln);padding-left:8px}
+.intext{white-space:pre-wrap;font-size:13px;overflow-wrap:anywhere;border-left:3px solid var(--ln);padding-left:8px}
 .inph{display:flex;gap:8px;flex-wrap:wrap}.inph img{height:90px;border-radius:4px;border:1px solid var(--ln)}
 .inc input,.inc select{min-width:0}
+.inrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:end;padding:10px 0 4px;border-top:1px solid var(--ln)}
+.inrow>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);margin:0}.inrow>label select,.inrow>label input{width:100%}
+.inrow .hint{grid-column:1/-1;font-size:13px}.inrow .nnl{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.inbar{display:flex;gap:8px;margin-top:6px}.inbar button{min-height:44px;min-width:130px}
+.inhd b{font-size:16px}.inhd .mut{display:block;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px){.inrow{grid-template-columns:1fr 1fr}.inrow .msel{grid-column:1/-1}.inbar button{flex:1;min-width:0}}
 .pdfv{width:100%;height:80vh;border:1px solid var(--ln);background:#fff;border-radius:4px}
 .btnl{display:inline-block;text-align:center;padding:8px 12px;text-decoration:none}
 .subh{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
@@ -111,6 +117,8 @@ td button.b,td button.l{padding:0 12px;white-space:nowrap}
 .ov input[data-f]{width:108px;padding:7px 6px}
 .ov select{width:auto}
 .acts{display:flex;align-items:center;gap:6px}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.bgrid button{width:100%;min-height:44px}
+@media(max-width:600px){.bgrid{grid-template-columns:1fr}}
 button.b{padding:7px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;border-radius:4px;cursor:pointer}
 button.l{padding:5px 9px;border:1px solid var(--ln);background:transparent;color:var(--mut);font:inherit;border-radius:4px;cursor:pointer}
 .warn{color:var(--bad)}
@@ -182,14 +190,15 @@ const OLD_LTPL16={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage
 const OLD_MAIL16={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\n{QR-Hinweis-PDF} {Weitere Zahlungswege}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, antworten Sie mir bitte bis zum {Ablesefrist} einfach auf diese E-Mail mit Ihrem Zählerstand, gern mit einem Foto des Zählers. {WhatsApp-Hinweis}\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
 const OLD_LTPL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "intro": "{Anrede},\n\nanbei erhalten Sie die Abrechnung des Garagenstroms für den Zeitraum {Zeitraum}. Die Berechnung im Einzelnen finden Sie auf der folgenden Seite.", "outro": "Bitte überweisen Sie den Rechnungsbetrag bis zum {Fällig} auf das oben genannte Konto. Bei Fragen zur Abrechnung erreichen Sie mich unter {Absender-Telefon} oder {Absender-E-Mail}."}, "rem": {"subj": "Zahlungserinnerung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\nfür die Stromabrechnung {Zeitraum} (Garage {Garage}) vom {Rechnungsdatum} konnte ich bis heute keinen Zahlungseingang feststellen. Vielleicht ist es im Alltag untergegangen.", "outro": "Bitte überweisen Sie den offenen Betrag bis zum {Fällig} auf das oben genannte Konto. Sollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos."}, "dun": {"subj": "Mahnung – Stromabrechnung {Zeitraum}", "intro": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für die Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht eingegangen.", "outro": "Bitte überweisen Sie den offenen Betrag spätestens bis zum {Fällig} auf das oben genannte Konto. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an."}, "abl": {"subj": "Ablesung der Zählerstände für die Garagenstromabrechnung {Abrechnungsjahr}", "intro": "{Anrede},\n\nfür die jährliche Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie herzlich zum gemeinsamen Ablesen der Zählerstände ein.\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}", "outro": "Sollten Sie an diesem Termin verhindert sein, teilen Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist} schriftlich mit, gern per E-Mail an {Absender-E-Mail} oder mit dem Abschnitt unten.\n\nIhr Zähler: {Zähler} (Garage {Garage}), zuletzt bekannter Stand: {LetzterStand}"}};
 const OLD_MAIL={"abr": {"subj": "Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nanbei erhalten Sie Ihre Stromabrechnung für die Garage {Garage} über den Zeitraum {Zeitraum}.\n\nIhr Verbrauch: {Verbrauch}\nRechnungsbetrag: {Betrag}\nZahlbar bis: {Fällig}\n\nBitte überweisen Sie den Betrag auf folgendes Konto:\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie ausführliche Abrechnung finden Sie im Anhang. Wenn Sie Fragen haben, melden Sie sich gern.\n\nViele Grüße\n{Signatur}"}, "rem": {"subj": "Zahlungserinnerung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\nvielleicht ist es im Alltag untergegangen: Für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) konnte ich bisher keinen Zahlungseingang feststellen.\n\nOffener Betrag: {Betrag}\nBitte überweisen bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Abrechnung hänge ich noch einmal an. Falls Sie bereits überwiesen haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.\n\nViele Grüße\n{Signatur}"}, "dun": {"subj": "Mahnung: Stromabrechnung {Zeitraum} – Garage {Garage}", "body": "{Anrede},\n\ntrotz meiner Zahlungserinnerung ist der Betrag für Ihre Stromabrechnung {Zeitraum} (Garage {Garage}) bisher nicht bei mir eingegangen.\n\nOffener Betrag: {Betrag}\nBitte überweisen Sie ihn spätestens bis: {Fällig}\n\n{Bankverbindung}\nVerwendungszweck: {Verwendungszweck}\n\nDie Einzelheiten finden Sie im Anhang. Sollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, ist alles in Ordnung. Wenn es gerade schwierig ist, sprechen Sie mich gern an, dann finden wir eine Lösung.\n\nViele Grüße\n{Signatur}"}, "abl": {"subj": "Ablesung der Zählerstände {Abrechnungsjahr} – Garage {Garage}", "body": "{Anrede},\n\nfür die Garagenstromabrechnung {Abrechnungsjahr} lade ich Sie zum gemeinsamen Ablesen der Zählerstände ein:\n\nTermin: {Ablesedatum}\nZeit: {Ablesezeit}\nOrt: {Ableseort}\n\nWenn Sie nicht kommen können, schicken Sie mir Ihren Zählerstand bitte bis zum {Ablesefrist}, am einfachsten als Antwort auf diese E-Mail, gern mit einem Foto des Zählers.\n\nDas Anschreiben hänge ich als PDF an.\n\nViele Grüße\n{Signatur}"}};
-const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',sign:'',mail:JSON.parse(JSON.stringify(MAILDEF)),ltpl:JSON.parse(JSON.stringify(LTPL)),letter:{form:'B',name:'',street:'',zip:'',city:'',tel:'',mail:'',greet:'Mit freundlichen Grüßen',slip:true,qr:true,wa:''},acct:{holder:'',iban:'',bic:'',bank:'',gc:true,paypal:'',wero:''},signMode:'',qrt:{mailSubj:'Zählerstand {Garage}',mailBody:'{Zählerliste}\n\nFoto des Zählers gern anhängen.',wa:'Zählerstand {Abrechnungsjahr} von {Nutzer}\n\n{Zählerliste}'},showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0},pay:{},tariffs:[],abl:{year:y,date:'',from:'10:00',to:'10:30',place:'Garagenkomplex',due:''},ablSent:{}});
+const def=()=>({s:{title:'Garagenkomplex',price:0.2353,base:100.84,mess:21.01,mtype:'mod',fees:[{n:'Bearbeitung',a:4.5,per:'contact',vat:false},{n:'Eigenverbrauch Zähler',a:0.16,per:'garage',vat:true}],group:'garage',psrc:'tariff',remText:'',dunText:'',sign:'',mail:JSON.parse(JSON.stringify(MAILDEF)),ltpl:JSON.parse(JSON.stringify(LTPL)),letter:{form:'B',name:'',street:'',zip:'',city:'',tel:'',mail:'',greet:'Mit freundlichen Grüßen',slip:true,qr:true,wa:''},acct:{holder:'',iban:'',bic:'',bank:'',gc:true,paypal:'',wero:''},signMode:'',qrt:{mailSubj:'Zählerstand {Garage}',mailBody:'{Zählerliste}\n\nFoto des Zählers gern anhängen.',wa:'Zählerstand {Abrechnungsjahr} von {Nutzer}\n\n{Zählerliste}'},showShare:true,remDays:7,dunFee:0,diff:'consumption',vatOn:true,vat:19,vatMode:'sep',bank:'',ref:'Garagenstrom',due:14,note:''},people:[],garages:[],readings:[],period:{from:(y-1)+'-01-01',to:(y-1)+'-12-31'},year:y-1,pmode:'year',meters:[{id:'main',g:'main',nr:'',in:'',out:''}],seq:{p:0,g:0,m:0},pay:{},tariffs:[],abl:{year:y,date:'',from:'10:00',to:'10:30',place:'Garagenkomplex',due:''},ablSent:{}});
 const mg=(d,x)=>{const xs=x.s||{},o={...d,...x,s:{...d.s,...xs,mail:{...d.s.mail,...(xs.mail||{})},ltpl:{...d.s.ltpl,...(xs.ltpl||{})},letter:{...d.s.letter,...(xs.letter||{})},acct:{...d.s.acct,...(xs.acct||{})},qrt:{...d.s.qrt,...(xs.qrt||{})}},period:{...d.period,...x.period},abl:{...d.abl,...(x.abl||{})},ablSent:{...(x.ablSent||{})}};
  const mig=(cur,old,neu)=>{for(const k in neu)if(cur[k]&&old[k]&&JSON.stringify(cur[k])===JSON.stringify(old[k]))cur[k]=JSON.parse(JSON.stringify(neu[k]))};mig(o.s.ltpl,OLD_LTPL,LTPL);mig(o.s.mail,OLD_MAIL,MAILDEF);mig(o.s.ltpl,OLD_LTPL16,LTPL);mig(o.s.mail,OLD_MAIL16,MAILDEF);{const q=o.s.qrt||{};if(q.mailBody==='Zählerstand {Abrechnungsjahr}\n{Zählerliste}\n\n(Foto des Zählers gern anhängen)'&&(!q.mailSubj||q.mailSubj==='Zählerstand {Garage}'))o.s.qrt={...q,mailBody:d.s.qrt.mailBody}}if(o.s.qrt&&o.s.qrt.wa==='Zählerstand {Abrechnungsjahr} von {Nutzer}\n{Zählerliste}')o.s.qrt.wa=d.s.qrt.wa;if(o.s.ltpl&&o.s.ltpl.abl&&o.s.ltpl.abl.outro===ABL18)o.s.ltpl.abl.outro=LTPL.abl.outro;
- o.seq={p:0,g:0,...x.seq};o.pay=x.pay||{};o.tariffs=x.tariffs||[];
+ o.seq={p:0,g:0,m:0,...x.seq};o.pay=x.pay||{};o.tariffs=x.tariffs||[];
  if(o.s.price===0.3731&&o.s.base===209.7){o.s.price=0.2353;o.s.base=100.84}
  o.people=(o.people||[]).map(p=>({...p,ln:p.ln??p.name??'',fn:p.fn??'',street:p.street??p.addr??'',nr:p.nr??'',zip:p.zip??'',city:p.city??'',tel:p.tel??''}));
  o.people.forEach(p=>{if(!p.no)p.no='K'+String(++o.seq.p).padStart(3,'0')});
  o.garages.forEach(g=>{if(!g.no)g.no='G'+String(++o.seq.g).padStart(3,'0')});
+ {const gno=id=>(o.garages.find(g=>g.id===id)||{}).no||'zzz';[...(o.meters||[])].filter(m=>!m.no).sort((a,b)=>(a.g==='main'?-1:b.g==='main'?1:0)||gno(a.g).localeCompare(gno(b.g))||(a.in||'').localeCompare(b.in||'')).forEach(m=>{m.no='Z'+String(++o.seq.m).padStart(3,'0')})}
  if(!x.meters)o.meters=[{id:'main',g:'main',nr:'',in:'',out:''},...o.garages.map(g=>({id:g.id,g:g.id,nr:'',in:'',out:''}))];
  if(!x.pmode){const m=String(o.period.from).match(/^(\d{4})-01-01$/);o.pmode=m&&o.period.to===m[1]+'-12-31'?'year':'custom';o.year=m?+m[1]:y-1}
  return o};
@@ -247,9 +256,10 @@ const pn=id=>S.people.find(p=>p.id===id);
 
 const pl=p=>[p.fn,p.ln].filter(Boolean).join(' ');
 const pa=p=>[[p.street,p.nr].filter(Boolean).join(' '),[p.zip,p.city].filter(Boolean).join(' ')].filter(Boolean);
-const nxt=k=>(k==='p'?'K':'G')+String(++S.seq[k]).padStart(3,'0');
+const nxt=k=>(k==='p'?'K':k==='g'?'G':'Z')+String(++S.seq[k]).padStart(3,'0');
 const gg=id=>S.garages.find(g=>g.id===id);
-const ml=m=>{const g=gg(m.g),p=g&&pn(g.pid);return(m.g==='main'?'Hauptzähler':'Garage '+(g?g.no:'?')+(p?' ('+pl(p)+')':''))+' (Zähler '+(m.nr||'ohne Nr.')+')'+(m.out?' – ausgebaut':'')};
+const ml=m=>{const g=gg(m.g),p=g&&pn(g.pid);return(m.no?m.no+' · ':'')+(m.g==='main'?'Hauptzähler':'Garage '+(g?g.no:'?')+(p?' ('+pl(p)+')':''))+' · Nr. '+(m.nr||'fehlt')+(m.out?' · ausgebaut '+fd(m.out):m.in?' · seit '+fd(m.in):'')};
+const mAt=(m,d)=>(!m.in||d>=m.in)&&(!m.out||d<=m.out);
 let rf='',rp='',lm='',mdl='',mkind='abr',det=true,vb=false;try{det=localStorage.getItem('gs_det')!=='0';vb=localStorage.getItem('gs_vb')==='1'}catch(_){}
 function syncP(){if(S.pmode!=='custom'){S.year=+S.year||y-1;S.period={from:S.year+'-01-01',to:S.year+'-12-31'}}}
 const addDays=(iso,n)=>new Date(Date.parse(iso)+n*864e5).toISOString().slice(0,10);
@@ -654,9 +664,9 @@ function ablHtml(){
  <label>Rückmeldung bis${dinp('abl.due',A.due,'Rückmeldung bis')}</label></div>
  ${A.date?'':'<p class="warn">Bitte zuerst den Ablesetermin eintragen.</p>'}
  <div class="tw"><table><tr><th>Nutzer</th><th>Garage</th><th>E-Mail</th><th>Angeschrieben</th><th></th></tr>${pp.map(p=>`<tr><td>${esc(pl(p))}</td><td>${esc(S.garages.filter(g=>g.pid===p.id).map(g=>g.no).join(', '))}</td><td>${p.mail?esc(p.mail):'<span class="mut">keine, bitte ausdrucken</span>'}</td><td>${S.ablSent&&S.ablSent[p.id]?fd(S.ablSent[p.id]):'–'}</td><td><button class="l" data-a="open" data-kind="abl" data-v="abl:${esc(p.id)}">Anschreiben</button></td></tr>`).join('')}</table></div>
- <div class="acts" style="margin-top:10px"><button class="b" data-a="ablAll" data-v="prt" ${A.date&&pp.length?'':'disabled'}>Alle drucken</button><button class="b" data-a="ablAll" ${A.date&&pp.length?'':'disabled'}>Alle als ein PDF herunterladen</button><button class="${ablArm?'b warnb':'b'}" data-a="ablMail" ${A.date&&nM&&CFG.mail?'':'disabled'}>${ablArm?'Wirklich an '+nM+' Nutzer senden?':'An alle mit E-Mail senden ('+nM+')'}</button></div>
+ <div class="bgrid"><button class="b" data-a="ablAll" data-v="prt" ${A.date&&pp.length?'':'disabled'}>Alle drucken</button><button class="b" data-a="ablAll" ${A.date&&pp.length?'':'disabled'}>Alle als PDF</button><button class="${ablArm?'b warnb':'b'}" data-a="ablMail" ${A.date&&nM&&CFG.mail?'':'disabled'}>${ablArm?'Wirklich an '+nM+' senden?':'Alle per E‑Mail ('+nM+')'}</button></div>
  ${CFG.mail?'':'<p class="mut">Für den Versand per E-Mail muss der Mailversand eingerichtet sein.</p>'}
- ${info('Was passiert bei den Knöpfen?','„Alle drucken“ legt jedes Anschreiben einzeln ab und öffnet alle zusammen im Druckdialog (in Safari und auf dem iPhone in einem neuen Fenster, dort über Teilen → Drucken). „Alle als ein PDF herunterladen“ macht dasselbe, lädt die Datei aber herunter. „An alle mit E-Mail senden“ schickt jedem Nutzer mit hinterlegter Adresse das Anschreiben als PDF, mit dem Text der E-Mail-Vorlage „Ableseanschreiben“. Den Brieftext änderst du unter Einstellungen → Briefe.')}</section>`}
+ ${info('Was passiert bei den Knöpfen?','„Alle drucken“ legt jedes Anschreiben einzeln ab und öffnet alle zusammen im Druckdialog (in Safari und auf dem iPhone in einem neuen Fenster, dort über Teilen → Drucken). „Alle als PDF“ macht dasselbe, lädt die Datei aber herunter. „Alle per E-Mail“ schickt jedem Nutzer mit hinterlegter Adresse das Anschreiben als PDF, mit dem Text der E-Mail-Vorlage „Ableseanschreiben“. Den Brieftext änderst du unter Einstellungen → Briefe.')}</section>`}
 function docsHtml(d){
  const L=DOCS.filter(x=>(d.p&&x.pid===d.p.id)||(!d.p&&x.key===d.key)).sort((a,b)=>a.time<b.time?1:-1).slice(0,12);
  return`<div class="dls"><div class="lbl">Verlauf${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><div><b>${esc(KN[x.kind]||'Dokument')}</b> · ${fd(x.time.slice(0,10))}<div class="mut">${x.period?esc(x.period.split('|').map(fd).join(' – '))+' · ':''}${x.amt!=null?eur(x.amt)+' · ':''}${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</div></div><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente.</div>'}</div>`}
@@ -711,7 +721,7 @@ function payList(){
   out.push({k,f,to,key,p,d,amt:d.gross,late:p.due<t})});
  return out}
 function vHome(){
- const t=today(),nIn=(INB.items||[]).filter(x=>x.status==='neu').length,st0=INB.state||{},ab=ablState(),PL=payList(),late=PL.filter(x=>x.late),open=PL.reduce((a,x)=>a+x.amt,0),lateSum=late.reduce((a,x)=>a+x.amt,0);
+ const t=today(),nIn=inNew().length,st0=INB.state||{},ab=ablState(),PL=payList(),late=PL.filter(x=>x.late),open=PL.reduce((a,x)=>a+x.amt,0),lateSum=late.reduce((a,x)=>a+x.amt,0);
  const c=calc(),pk=d=>S.period.from+'|'+S.period.to+'|'+d.key,unsent=S.period.to<t?c.docs.filter(d=>!d.bad&&!(S.pay[pk(d)]||{}).sent&&(S.pay[pk(d)]||{}).st!=='bezahlt'):[];
  const T=[],nm=d=>esc(d.p?pl(d.p):'ohne Nutzer'),pr=(f,to)=>f.slice(5)==='01-01'&&to.slice(5)==='12-31'&&f.slice(0,4)===to.slice(0,4)?f.slice(0,4):fd(f)+'–'+fd(to);
  if(nIn)T.push(['',`${nIn} ${nIn===1?'neuer Zählerstand':'neue Zählerstände'} per Mail zu prüfen`,'go','rd:in','Zum Eingang']);
@@ -733,6 +743,7 @@ function vHome(){
  <div class="dg2"><section><h2>Ablesung ${ab.y}</h2><div class="pbar" role="img" aria-label="${done} von ${ab.gs.length} Garagen abgelesen"><i style="width:${ab.gs.length?Math.round(done/ab.gs.length*100):0}%"></i></div>
  <p class="mut" style="margin-top:8px">${A.date?'Termin '+fd(A.date)+(A.due?', Rückmeldung bis '+fd(A.due):'')+'. ':''}${ab.miss.length?'Fehlen noch: '+esc(ab.miss.map(x=>x.g.no+(pn(x.g.pid)?' '+pl(pn(x.g.pid)):'')).join(', '))+'.':'Alle Garagen abgelesen.'}${ab.mainOk?'':' Hauptzähler fehlt.'}</p>
  <p class="mut">${ab.pp.length-ab.notSent.length} von ${ab.pp.length} Nutzern angeschrieben.</p></section>
+ <section><h2>Umstellung auf digital</h2>${(()=>{const D=digState();return`<div class="pbar" role="img" aria-label="${D.d.length} von ${D.n} Garagen digital"><i style="width:${D.n?Math.round(D.d.length/D.n*100):0}%"></i></div><p class="mut" style="margin-top:8px">${D.d.length} von ${D.n} Garagen haben einen digitalen Zähler.${D.a.length?' Noch analog: '+esc(D.a.map(gLab).join(', '))+'.':''}${D.u.length?' Unbekannt: '+esc(D.u.map(x=>x.g.no).join(', '))+' (unter Stammdaten → Zähler eintragen).':''}</p>`})()}</section>
  <section><h2>Verbrauch bisher ${yr}</h2>${UL.length?`<div class="hb">${UL.map(x=>`<span class="nu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span><div class="pbar"><i style="width:${Math.max(1,Math.round(x.v/mx*100))}%"></i></div><span class="r">${nf(x.v,x.v<100?1:0)} kWh</span>`).join('')}</div>`:'<p class="mut">Noch keine Zwischenstände in diesem Jahr.</p>'}<p class="mut" style="margin-top:8px">Nur Garagenzähler, ohne Verluste. Einzelheiten unter Abrechnung → Verbrauch bisher.</p></section></div>`}
 function vAbr(){
  const c=calc(),s=c.s;
@@ -770,10 +781,12 @@ function vAbr(){
  return h+sf
 }
 
-function updLast(){const m=$('#rm');if(!m)return;const l=last(m.value);$('#rl').textContent=l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d):'Für diesen Zähler gibt es noch keinen Stand.'}
+let showOut=false;
+function updLast(){const m=$('#rm');if(!m)return;const M=S.meters.find(x=>x.id===m.value),l=last(m.value);$('#rl').textContent=(l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d)+'.':'Für diesen Zähler gibt es noch keinen Stand.')+(M&&(M.in||M.out)?' Eingebaut '+(M.in?'am '+fd(M.in):'(Datum offen)')+(M.out?', ausgebaut am '+fd(M.out):'')+'.':'')}
 
-let INB={items:[],state:{},addr:''},inbShowDone=false;
-async function loadInbox(){try{const r=await fetch('api/inbox',{cache:'no-store'});if(r.ok){INB=await r.json();if(!rtabU&&CFG.zaddr&&(INB.items||[]).some(x=>x.status==='neu'))rtab='in';if((tab==='rd'||tab==='home')&&!mdl)render()}}catch(_){}}
+let INB={items:[],state:{},addr:''},inbShowDone=false,inForce=new Set();
+const inEmpty=it=>!inForce.has(it.id)&&parseIn(it).empty,inNew=()=>(INB.items||[]).filter(x=>x.status==='neu'&&!inEmpty(x));
+async function loadInbox(){try{const r=await fetch('api/inbox',{cache:'no-store'});if(r.ok){INB=await r.json();if(!rtabU&&CFG.zaddr&&inNew().length)rtab='in';if((tab==='rd'||tab==='home')&&!mdl)render()}}catch(_){}}
 function parseIn(it){
  const p=S.people.find(x=>x.mail&&x.mail.trim().toLowerCase()===it.from)||null,txt=(it.subject||'')+'\n'+(it.text||''),act=S.meters.filter(m=>m.g!=='main'&&!m.out),gOf=m=>S.garages.find(g=>g.id===m.g);
  let cand=act.filter(m=>m.nr&&txt.includes(m.nr));
@@ -793,37 +806,43 @@ function parseIn(it){
  const gsAll=[...new Set([...(txt.match(/\bG\s?-?\d{1,3}\b/gi)||[]).map(x=>'G'+x.replace(/\D/g,'').padStart(3,'0')),...mk.map(x=>x.no)])];
  const noM=S.garages.filter(g=>!act.some(m=>m.g===g.id)&&(gsAll.includes(g.no)||(!rows.length&&p&&g.pid===p.id)));
  noM.forEach(g=>{const i=nums.findIndex((v,j)=>!used.has(j));if(i>=0)used.add(i);rows.push({mid:'new:'+g.id,g,nn:nrIn(g.no,!rows.length&&noM.length===1),v:i>=0?nums[i]:null,d:date,lv:null})});
- return{p,rows:rows.length?rows:[{mid:'',v:nums[0]??null,d:date,lv:null}]}}
+ return{p,empty:!nums.length&&!(it.photos||[]).length&&!rows.some(q=>q.nn),rows:rows.length?rows:[{mid:'',v:nums[0]??null,d:date,lv:null}]}}
 function inboxHtml(){
- if(!CFG.zaddr)return'';const st=INB.state||{},N=(INB.items||[]).filter(x=>x.status==='neu').sort((a,b)=>a.got<b.got?1:-1),D=(INB.items||[]).filter(x=>x.status!=='neu').sort((a,b)=>(a.done||'')<(b.done||'')?1:-1).slice(0,20);
+ if(!CFG.zaddr)return'';const st=INB.state||{},N0=(INB.items||[]).filter(x=>x.status==='neu').sort((a,b)=>a.got<b.got?1:-1),N=N0.filter(x=>!inEmpty(x)),E=N0.filter(inEmpty),D=(INB.items||[]).filter(x=>x.status!=='neu').sort((a,b)=>(a.done||'')<(b.done||'')?1:-1).slice(0,20);
  const mo=sel=>`<option value="">– Zähler wählen –</option>`+S.meters.filter(m=>!m.out).map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
- const card=it=>{const r=parseIn(it);return`<div class="inc" data-id="${esc(it.id)}"><div class="ovh"><div><b>${esc(r.p?pl(r.p):it.name||it.from)}</b> <span class="mut">${esc(it.from)} · ${fd(it.date)}${r.p?'':' · Absender keinem Nutzer zugeordnet'}</span></div><div class="acts"><button class="b" data-a="inOk" data-v="${esc(it.id)}">Übernehmen</button><button class="l" data-a="inNo" data-v="${esc(it.id)}">Verwerfen</button></div></div>
-  <div class="mut">${esc(it.subject||'(ohne Betreff)')}</div><div class="intext">${esc((it.text||'').slice(0,600))}</div>
+ const card=it=>{const r=parseIn(it);return`<div class="inc" data-id="${esc(it.id)}"><div class="inhd"><b>${esc(r.p?pl(r.p):it.name||it.from)}</b><span class="mut">${esc(it.from)} · ${fd(it.date)}${r.p?'':' · Absender keinem Nutzer zugeordnet'}</span></div>
+  <div class="mut">${esc(it.subject||'(ohne Betreff)')}</div><div class="intext">${esc((it.text||'').slice(0,600))||'<span class="mut">(kein eigener Text)</span>'}</div>
+  ${it.full&&it.full.length>(it.text||'').length+20?`<details class="inf"><summary>Ganze Mail anzeigen (mit zitiertem Text)</summary><div class="intext">${esc(it.full.slice(0,6000))}</div></details>`:''}
   ${it.photos&&it.photos.length?`<div class="inph">${it.photos.map((ph,i)=>`<a href="api/inbox/photo/${esc(it.id)}/${i}" target="_blank" rel="noopener"><img src="api/inbox/photo/${esc(it.id)}/${i}" alt="Foto ${i+1} zur Mail" loading="lazy"></a>`).join('')}</div>`:''}
-  <div class="tw"><table><tr><th>Zähler</th><th>Abgelesen am</th><th class="r">Stand in kWh</th><th class="r">Verbrauch seit letztem Stand</th></tr>${r.rows.map((q,i)=>`<tr><td><select data-in="${esc(it.id)}" data-f="m" data-i="${i}" aria-label="Zähler">${q.g?`<option value="new:${esc(q.g.id)}" selected>Neuer Zähler für ${esc(q.g.no)}</option>`:''}${mo(q.g?'':q.mid)}</select>${q.nn?`<label class="mut" style="display:flex;gap:6px;align-items:center;margin-top:4px;font-weight:normal"><input type="checkbox" style="width:auto" data-in="${esc(it.id)}" data-f="nn" data-i="${i}" value="${esc(q.nn)}" checked> Zählernummer <b>${esc(q.nn)}</b> hinterlegen</label>`:''}${q.chg?`<div class="warn" style="font-size:13px;margin-top:4px">In der Mail steht Zähler-Nr. ${esc(q.chg)}, hinterlegt ist eine andere. Bei einem Zählerwechsel unter „Stammdaten → Zähler“ eintragen.</div>`:''}</td><td><input data-in="${esc(it.id)}" data-f="d" data-i="${i}" inputmode="numeric" value="${esc(fd(q.d))}" aria-label="Abgelesen am"></td><td><input data-in="${esc(it.id)}" data-f="v" data-i="${i}" inputmode="decimal" value="${q.v!=null?esc(nf(q.v)):''}" placeholder="nicht erkannt" aria-label="Stand"></td><td class="r ${q.v!=null&&q.lv!=null&&(q.v<q.lv||q.v-q.lv>5000)?'warn':'mut'}">${q.v!=null&&q.lv!=null?(q.v<q.lv?'kleiner als der letzte Stand ('+nf(q.lv)+' kWh am '+fd(q.ld)+'), bitte prüfen':nf(q.v-q.lv)+' kWh seit '+fd(q.ld)):'–'}</td></tr>`).join('')}</table></div></div>`};
+  ${r.rows.map((q,i)=>`<div class="inrow"><label class="msel">Zähler<select data-in="${esc(it.id)}" data-f="m" data-i="${i}">${q.g?`<option value="new:${esc(q.g.id)}" selected>Neuer Zähler für ${esc(q.g.no)}</option>`:''}${mo(q.g?'':q.mid)}</select></label><label>Abgelesen am<input data-in="${esc(it.id)}" data-f="d" data-i="${i}" inputmode="numeric" value="${esc(fd(q.d))}"></label><label>Stand in kWh<input data-in="${esc(it.id)}" data-f="v" data-i="${i}" inputmode="decimal" value="${q.v!=null?esc(nf(q.v)):''}" placeholder="nicht erkannt"></label>
+  ${q.nn?`<label class="nnl"><input type="checkbox" style="width:auto" data-in="${esc(it.id)}" data-f="nn" data-i="${i}" value="${esc(q.nn)}" checked> Zählernummer <b>${esc(q.nn)}</b> hinterlegen</label>`:''}${q.chg?`<div class="hint warn">In der Mail steht Zähler-Nr. ${esc(q.chg)}, hinterlegt ist eine andere. Bei einem Zählerwechsel unter „Stammdaten → Zähler“ eintragen.</div>`:''}
+  <div class="hint ${q.v!=null&&q.lv!=null&&(q.v<q.lv||q.v-q.lv>5000)?'warn':'mut'}">${q.v!=null&&q.lv!=null?(q.v<q.lv?'Kleiner als der letzte Stand ('+nf(q.lv)+' kWh am '+fd(q.ld)+'), bitte prüfen.':'Verbrauch seit letztem Stand: '+nf(q.v-q.lv)+' kWh (seit '+fd(q.ld)+')'):q.lv!=null?'Letzter Stand: '+nf(q.lv)+' kWh am '+fd(q.ld):q.v==null?'Keine Zahl erkannt. Bitte Stand aus der Mail oder dem Foto eintragen.':'–'}</div></div>`).join('')}
+  <div class="inbar"><button class="b" data-a="inOk" data-v="${esc(it.id)}">Übernehmen</button><button class="l" data-a="inNo" data-v="${esc(it.id)}">Verwerfen</button></div></div>`};
  return`<section class="np"><div class="ovh"><h2>Eingegangene Zählerstände${N.length?' ('+N.length+')':''}</h2><button class="l" data-a="inFetch" ${st.running?'disabled':''}>Postfach jetzt abrufen</button></div>
  <p class="${st.error?'warn':'mut'}">${st.error?esc(st.error):'Mails an '+esc(CFG.zaddr)+(st.last?', zuletzt abgerufen '+fd(st.last.slice(0,10))+' '+st.last.slice(11,16)+' Uhr':'')+'.'}</p>
  ${N.length?N.map(card).join(''):'<p class="mut">Keine neuen Zählerstände.</p>'}
+ ${E.length?`<details class="inf" open><summary>Antworten ohne Zählerstand (${E.length})</summary><p class="mut">Diese Mails enthalten weder eine Zahl noch ein Foto, zum Beispiel nur ein Gruß als Antwort auf dein Anschreiben.</p>${E.map(it=>`<div class="inc"><div class="inhd"><b>${esc(it.name||it.from)}</b><span class="mut">${esc(it.from)} · ${fd(it.date)} · ${esc(it.subject||'')}</span></div><div class="intext">${esc((it.text||'').slice(0,300))||'<span class="mut">(kein eigener Text)</span>'}</div>${it.full&&it.full.length>(it.text||'').length+20?`<details class="inf"><summary>Ganze Mail anzeigen (mit zitiertem Text)</summary><div class="intext">${esc(it.full.slice(0,6000))}</div></details>`:''}<div class="inbar"><button class="b" data-a="inRead" data-v="${esc(it.id)}">Erledigt</button><button class="l" data-a="inForce" data-v="${esc(it.id)}">Doch Stand erfassen</button></div></div>`).join('')}</details>`:''}
  ${D.length?`<details class="inf"${inbShowDone?' open':''}><summary>Erledigt (${D.length})</summary>${D.map(it=>`<div class="mut">${fd((it.done||'').slice(0,10))} · ${esc(it.status)} · ${esc(it.name||it.from)} · ${esc(it.subject||'')}</div>`).join('')}</details>`:''}
  ${info('Wie funktioniert das?','Die App holt Mails an die Zählerstand-Adresse aus deinem iCloud-Postfach. Sie erkennt den Nutzer an der Absenderadresse, den Zähler an Zählernummer oder Garage, und als Stand die Zahl, die zum letzten bekannten Stand passt. Nichts wird ohne dein „Übernehmen“ eingetragen. Erledigte Mails verschiebt die App im Postfach in den Ordner „Garagenstrom-Zaehlerstaende“. Fotos liegen bei den Dokumenten im Ordner „Zaehlerstand-Fotos“.')}</section>`}
 async function inAct(id,ok){
  if(ok){const rows=[...document.querySelectorAll('[data-in="'+id+'"][data-f="m"]')].map(s=>{const i=s.dataset.i,g=f=>document.querySelector('[data-in="'+id+'"][data-f="'+f+'"][data-i="'+i+'"]');const nn=g('nn');return{m:s.value,d:pd(g('d').value),v:pnum(g('v').value),nn:nn&&nn.checked?nn.value.trim():''}});
   const ok2=rows.filter(r=>r.m&&r.d&&!isNaN(r.v));if(!ok2.length){st('Bitte Zähler, Datum und Stand angeben');return}
-  let nNr=0,nM=0;ok2.forEach(r=>{if(r.m.startsWith('new:')){const id=uid();S.meters.push({id,g:r.m.slice(4),nr:r.nn||'',in:'',out:''});r.m=id;nM++;if(r.nn)nNr++}else if(r.nn){const m=S.meters.find(x=>x.id===r.m);if(m&&!m.nr){m.nr=r.nn;nNr++}}
+  let nNr=0,nM=0;ok2.forEach(r=>{if(r.m.startsWith('new:')){const id=uid();S.meters.push({id,no:nxt('m'),g:r.m.slice(4),nr:r.nn||'',in:'',out:''});r.m=id;nM++;if(r.nn)nNr++}else if(r.nn){const m=S.meters.find(x=>x.id===r.m);if(m&&!m.nr){m.nr=r.nn;nNr++}}
    S.readings=S.readings.filter(x=>!(x.m===r.m&&x.d===r.d));S.readings.push({m:r.m,d:r.d,v:r.v,src:'mail'})});save();
   try{await post('api/inbox/'+id,{status:'übernommen'})}catch(e){st(e.message);return}await loadInbox();render();st(ok2.length+(ok2.length===1?' Zählerstand':' Zählerstände')+' übernommen'+(nM?', '+nM+(nM===1?' Zähler':' Zähler')+' angelegt':'')+(nNr?', '+nNr+(nNr===1?' Zählernummer':' Zählernummern')+' hinterlegt':''))}
  else{try{await post('api/inbox/'+id,{status:'verworfen'})}catch(e){st(e.message);return}await loadInbox();render();st('Mail verworfen')}}
 let rtab='',rtabU=false;
 function vRd(){
- const nIn=(INB.items||[]).filter(x=>x.status==='neu').length,T=[...(CFG.zaddr?[['in','Eingang'+(nIn?' ('+nIn+')':'')]]:[]),['erf','Erfassen'],['list','Erfasste Stände ('+S.readings.length+')'],['abl','Ablesung ankündigen']];
+ const nIn=inNew().length,T=[...(CFG.zaddr?[['in','Eingang'+(nIn?' ('+nIn+')':'')]]:[]),['erf','Erfassen'],['list','Erfasste Stände ('+S.readings.length+')'],['abl','Ablesung ankündigen']];
  if(!T.some(x=>x[0]===rtab))rtab=CFG.zaddr&&nIn?'in':'erf';
  const [a,b]=vRd0().split('<!--rteil-->');
  return`<nav class="subh" aria-label="Bereiche der Zählerstände">${T.map(([k,t])=>`<button data-a="rtab" data-v="${k}" aria-pressed="${k===rtab}"${k==='in'&&nIn&&k!==rtab?' class="hot"':''}>${t}</button>`).join('')}</nav>`+({in:inboxHtml,erf:()=>a,list:()=>b,abl:ablHtml})[rtab]()}
 function vRd0(){
  const ms=[...S.meters].sort((a,b)=>(a.out?1:0)-(b.out?1:0)||(a.g==='main'?-1:b.g==='main'?1:ml(a).localeCompare(ml(b))));
- const opt=sel=>ms.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
+ const lmM=S.meters.find(m=>m.id===lm);if(lmM&&lmM.out)showOut=true;
+ const opt=sel=>ms.filter(m=>showOut||!m.out||m.id===sel).map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(ml(m))}</option>`).join('');
  let h=`<section class="np"><h2>Zählerstand erfassen</h2><div class="g">
- <label>Zähler<select id="rm">${opt(lm)}</select></label>
+ <label>Zähler<select id="rm">${opt(lm)}</select><span style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" id="rshow" style="width:auto" ${showOut?'checked':''}> ausgebaute Zähler zur Korrektur anzeigen</span></label>
  <label>Datum<input id="rdd" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}"></label>
  <label>Stand in kWh<input id="rv" inputmode="decimal" placeholder="z. B. 32591,25"></label></div>
  <p class="mut" id="rl"></p><button class="b" data-a="saveR">Zählerstand speichern</button></section>
@@ -832,13 +851,16 @@ function vRd0(){
  const list=S.readings.map((r,i)=>({...r,i})).filter(r=>{const m=S.meters.find(x=>x.id===r.m),g=m&&gg(m.g);return(!rf||(m&&m.g===rf))&&(!rp||(g&&g.pid===rp))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,300);
  if(!list.length)return h+'<p class="mut">Noch keine Zählerstände.</p></section>';
  h+=`<div class="tw"><table><tr><th>Datum</th><th>Zähler</th><th class="r">Zählerstand</th><th class="r">Verbrauch seit Vorstand</th><th></th></tr>`;
- list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r);h+=`<tr><td>${fd(r.d)}</td><td>${esc(m?ml(m):'(Zähler gelöscht)')}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></td></tr>`});
+ list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r),sib=m?S.meters.filter(x=>x.g===m.g):[],bad=m&&!mAt(m,r.d);h+=`<tr><td>${fd(r.d)}</td><td>${sib.length>1?`<select data-rmv="${r.i}" aria-label="Zähler zuordnen">${sib.map(x=>`<option value="${esc(x.id)}" ${x.id===r.m?'selected':''}>${esc(ml(x))}</option>`).join('')}</select>`:esc(m?ml(m):'(Zähler gelöscht)')}${bad?`<div class="warn" style="font-size:13px">Außerhalb der Einbauzeit dieses Zählers, wird nicht berechnet.${sib.some(x=>x!==m&&mAt(x,r.d))?' Richtig wäre '+esc(sib.find(x=>x!==m&&mAt(x,r.d)).no)+'.':''}</div>`:''}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></td></tr>`});
  return h+'</table></div></section>'
 }
 
+function digState(){const gm=S.garages.map(g=>({g,m:S.meters.find(m=>m.g===g.id&&!m.out)})),d=gm.filter(x=>x.m&&x.m.typ==='digital'),a=gm.filter(x=>x.m&&x.m.typ==='analog'),u=gm.filter(x=>!x.m||!x.m.typ);return{n:gm.length,d,a,u}}
+const gLab=x=>x.g.no+(pn(x.g.pid)?' '+pl(pn(x.g.pid)):'');
 function vMt(){
- let h=`<section><h2>Zähler</h2>${info('Wie trage ich einen Zählerwechsel ein?',`Bei einem Zählerwechsel trägst du für den alten Zähler das Ausbaudatum und den Stand bei Ausbau ein, für den neuen Zähler das Einbaudatum und den Stand bei Einbau. Diese Stände werden als normale Zählerstände gespeichert und erscheinen auch dort. Beide Stände stehen im Wechselprotokoll des Netzbetreibers. Fehlt einer, kann die Abrechnung diesen Zähler nicht berechnen und sagt dir, was fehlt.`)}<div class="tw"><table><tr><th>Zählernummer</th><th>Zugeordnet zu</th><th>Eingebaut am</th><th>Stand bei Einbau (kWh)</th><th>Ausgebaut am</th><th>Stand bei Ausbau (kWh)</th><th></th></tr>`;
- S.meters.forEach((m,i)=>{h+=`<tr><td>${inp('meters.'+i+'.nr',m.nr,{al:'Zählernummer'})}</td><td><select data-k="meters.${i}.g" aria-label="Zugeordnet zu"><option value="main" ${m.g==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===m.g?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></td><td>${dinp('meters.'+i+'.in',m.in,'Eingebaut am')}</td><td>${sv(m,'in')}</td><td>${dinp('meters.'+i+'.out',m.out,'Ausgebaut am')}</td><td>${sv(m,'out')}</td><td><button class="l" data-a="delM" data-i="${i}">Löschen</button></td></tr>`});
+ const D=digState();
+ let h=`<section><h2>Zähler</h2><p><b>Digital: ${D.d.length} von ${D.n} Garagen</b>${D.a.length?' · noch analog: '+esc(D.a.map(gLab).join(', ')):''}${D.u.length?' · <span class="mut">Art unbekannt: '+esc(D.u.map(x=>x.g.no).join(', '))+'</span>':''}</p>${info('Wie trage ich einen Zählerwechsel ein?',`Bei einem Zählerwechsel trägst du für den alten Zähler das Ausbaudatum und den Stand bei Ausbau ein, für den neuen Zähler das Einbaudatum und den Stand bei Einbau. Diese Stände werden als normale Zählerstände gespeichert und erscheinen auch dort. Beide Stände stehen im Wechselprotokoll des Netzbetreibers. Fehlt einer, kann die Abrechnung diesen Zähler nicht berechnen und sagt dir, was fehlt. Jeder Zähler hat eine feste ID (Z001 …), damit alter und neuer Zähler einer Garage auch ohne Zählernummer auseinanderzuhalten sind.`)}<div class="tw"><table><tr><th>ID</th><th>Zählernummer</th><th>Art</th><th>Zugeordnet zu</th><th>Eingebaut am</th><th>Stand bei Einbau (kWh)</th><th>Ausgebaut am</th><th>Stand bei Ausbau (kWh)</th><th></th></tr>`;
+ S.meters.forEach((m,i)=>{h+=`<tr><td><b>${esc(m.no||'')}</b></td><td>${inp('meters.'+i+'.nr',m.nr,{al:'Zählernummer'})}</td><td><select data-k="meters.${i}.typ" aria-label="Art des Zählers"><option value="" ${!m.typ?'selected':''}>unbekannt</option><option value="digital" ${m.typ==='digital'?'selected':''}>digital</option><option value="analog" ${m.typ==='analog'?'selected':''}>analog</option></select></td><td><select data-k="meters.${i}.g" aria-label="Zugeordnet zu"><option value="main" ${m.g==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===m.g?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></td><td>${dinp('meters.'+i+'.in',m.in,'Eingebaut am')}</td><td>${sv(m,'in')}</td><td>${dinp('meters.'+i+'.out',m.out,'Ausgebaut am')}</td><td>${sv(m,'out')}</td><td><button class="l" data-a="delM" data-i="${i}">Löschen</button></td></tr>`});
  return h+`</table></div><button class="b" data-a="addM">Zähler hinzufügen</button></section>`
 }
 
@@ -1106,6 +1128,8 @@ async function rst(f,msg){
 document.addEventListener('change',e=>{
  const t=e.target;if(!loaded)return;
  if(t.id==='rm'){lm=t.value;updLast();return}
+ if(t.id==='rshow'){showOut=t.checked;render();return}
+ if(t.dataset&&t.dataset.rmv!=null){const r=S.readings[+t.dataset.rmv];if(r){r.m=t.value;save();render();st('Zählerstand dem Zähler '+(S.meters.find(m=>m.id===t.value)||{}).no+' zugeordnet')}return}
  if(t.id==='cts'){ctab=t.value;render();if(ctab==='info')loadDocs();return}
  if(t.id==='qpv'){qpv=t.value;render();return}
  if(t.id==='mpv'){mpv=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();return}
@@ -1130,6 +1154,7 @@ document.addEventListener('change',e=>{
  if(isD&&v&&old)S.readings.forEach(r=>{if(r.m===o.id&&r.src===lk&&r.d===old)r.d=v});
  o[lk]=v;if(k==='year'||k==='pmode')syncP();save();
  if(isD&&tab==='st'&&stab==='m'&&(!old||!v))render();
+ if(lk==='typ'&&ks[0]==='meters')rerender();
  if(tab==='abr')render();
  if(tab==='cfg'||(tab==='rd'&&k.startsWith('abl.')))rerender()
 });
@@ -1179,6 +1204,8 @@ document.addEventListener('click',e=>{
  if(a==='vbT'){vb=!vb;try{localStorage.setItem('gs_vb',vb?'1':'0')}catch(_){}render();return}
  if(a==='pushTest'){pushTest();return}
  if(a==='pushReload'){PUSH=null;render();return}
+ if(a==='inRead'){(async()=>{try{await post('api/inbox/'+b.dataset.v,{status:'gelesen'})}catch(e){st(e.message);return}await loadInbox();render();st('Als erledigt markiert')})();return}
+ if(a==='inForce'){inForce.add(b.dataset.v);render();return}
  if(a==='docSelNone'){dsel.clear();dArm='';render();return}
  if(a==='ablMail'){if(sending)return;if(!ablArm){ablArm=1;render();setTimeout(()=>{if(ablArm){ablArm=0;render()}},5000);return}ablArm=0;ablMail();return}
  if(a==='ltplDef'){const k=b.dataset.v;S.s.ltpl=S.s.ltpl||{};S.s.ltpl[k]={...LTPL[k]};save();render();st('Standardtext eingesetzt');return}
@@ -1193,9 +1220,9 @@ document.addEventListener('click',e=>{
  const rmM=ids=>{S.readings=S.readings.filter(r=>!ids.includes(r.m));S.meters=S.meters.filter(m=>!ids.includes(m.id))};
  if(a==='addP')S.people.push({id:uid(),no:nxt('p'),ln:'',fn:'',street:'',nr:'',zip:'',city:'',tel:'',mail:''});
  else if(a==='delP'){const id=S.people[i].id;S.people.splice(i,1);S.garages.forEach(g=>{if(g.pid===id)g.pid=''})}
- else if(a==='addG'){const id=uid();S.garages.push({id,no:nxt('g'),pid:'',note:''});S.meters.push({id:uid(),g:id,nr:'',in:'',out:''})}
+ else if(a==='addG'){const id=uid();S.garages.push({id,no:nxt('g'),pid:'',note:''});S.meters.push({id:uid(),no:nxt('m'),g:id,nr:'',in:'',out:''})}
  else if(a==='delG'){const id=S.garages[i].id;S.garages.splice(i,1);rmM(S.meters.filter(m=>m.g===id).map(m=>m.id))}
- else if(a==='addM')S.meters.push({id:uid(),g:'main',nr:'',in:'',out:''});
+ else if(a==='addM')S.meters.push({id:uid(),no:nxt('m'),g:'main',nr:'',in:'',out:''});
  else if(a==='delM')rmM([S.meters[i].id]);
  else if(a==='delR')S.readings.splice(i,1);
  else if(a==='est'){
@@ -1211,6 +1238,7 @@ document.addEventListener('click',e=>{
  else if(a==='saveR'){
   const m=$('#rm').value,d=pd($('#rdd').value),v=pnum($('#rv').value);
   if(!m||!d||isNaN(v)){st('Bitte Zähler, Datum und Stand angeben');return}
+  {const M=S.meters.find(x=>x.id===m);if(M&&!mAt(M,d)){const o=S.meters.find(x=>x.id!==M.id&&x.g===M.g&&mAt(x,d));st('Am '+fd(d)+' war '+M.no+' nicht eingebaut ('+(M.in?'Einbau '+fd(M.in):'')+(M.in&&M.out?', ':'')+(M.out?'Ausbau '+fd(M.out):'')+'), der Stand würde nicht berechnet.'+(o?' An dem Tag war '+o.no+' eingebaut, den habe ich ausgewählt. Bitte erneut speichern.':' Bitte Datum oder Ein-/Ausbau unter Stammdaten → Zähler prüfen.'));if(o){lm=o.id;showOut=showOut||!!o.out;render();$('#rdd').value=fd(d);$('#rv').value=nf(v)}return}}
   lm=m;S.readings=S.readings.filter(r=>!(r.m===m&&r.d===d));S.readings.push({m,d,v})}
  save();render()
 });

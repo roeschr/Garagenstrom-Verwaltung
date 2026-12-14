@@ -1,15 +1,20 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.10.1-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.11.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
 
-**Aktuelle Version: 1.10.1**
+**Aktuelle Version: 1.11.0**
 
-## Neu in Version 1.10.1
+## Neu in Version 1.11.0
 
-- Behoben: Der Reiter „Abrechnung“ ging nicht mehr auf, wenn eine Garage nach einem Zählerwechsel mehrere Zähler hat
-- Tritt beim Anzeigen einer Seite ein Fehler auf, erscheint jetzt eine Meldung statt einer leeren Seite
+- Zähler-IDs: Jeder Zähler hat eine feste ID (Z001 …), alter und neuer Zähler einer Garage sind so auch ohne Zählernummer eindeutig; die IDs werden beim Update automatisch vergeben
+- Zählerart digital, analog oder unbekannt unter Stammdaten → Zähler, mit Zusammenfassung und Karte „Umstellung auf digital“ in der Übersicht
+- Zählerstand erfassen: nur eingebaute Zähler zur Auswahl, ausgebaute per Häkchen zur Korrektur; ein Stand außerhalb der Einbauzeit wird abgelehnt und der passende Zähler vorgeschlagen
+- Erfasste Stände: bei Garagen mit mehreren Zählern lässt sich jeder Stand per Auswahl dem richtigen Zähler zuordnen, falsch zugeordnete Stände sind markiert
+- Eingang: Karten neu angeordnet und auf dem iPhone gut bedienbar, Übernehmen und Verwerfen unten, „Ganze Mail anzeigen“ mit zitiertem Text
+- Eingang: Antworten ohne Zahl und ohne Foto (z. B. nur ein Gruß) landen in „Antworten ohne Zählerstand“ und zählen nicht als neue Mail
+- Ablesung ankündigen: kürzere, gleich große Knöpfe, auf dem iPhone untereinander
 
 ## Funktionen
 
@@ -36,6 +41,11 @@ Neue Versionen erscheinen in Home Assistant unter Einstellungen → Apps → Gar
 
 ## Versionsverlauf
 
+### Version 1.10.1
+
+- Behoben: Der Reiter „Abrechnung“ ging nicht mehr auf, wenn eine Garage nach einem Zählerwechsel mehrere Zähler hat
+- Tritt beim Anzeigen einer Seite ein Fehler auf, erscheint jetzt eine Meldung statt einer leeren Seite
+
 ### Version 1.10.0
 
 - Neue Startseite „Übersicht“: offene und überfällige Beträge, Ablesefortschritt, neue Mails, eine Liste „Als Nächstes“ mit Knöpfen direkt zur richtigen Stelle, Ablesestand und Verbrauch bisher im laufenden Jahr
@@ -50,12 +60,12 @@ Neue Versionen erscheinen in Home Assistant unter Einstellungen → Apps → Gar
 - Nennt die Mail eine andere Zählernummer als hinterlegt, weist die App auf einen möglichen Zählerwechsel hin
 - Erkennung mehrerer Garagen in einer Mail verbessert, Garagennummern werden nicht mehr als Stand gelesen
 
-### Version 1.8.6
-
-- Neuer Abschnitt „Verbrauch bisher“ im Reiter Abrechnung: Zwischenstand je Nutzer im gewählten Zeitraum, nur aus den Garagenzählern (ohne Hauptzähler, Differenz, Grundpreis und Pauschalen), mit Stromkosten bisher und grober Hochrechnung auf den Zeitraum
-
 <details>
 <summary>Ältere Versionen</summary>
+
+#### Version 1.8.6
+
+- Neuer Abschnitt „Verbrauch bisher“ im Reiter Abrechnung: Zwischenstand je Nutzer im gewählten Zeitraum, nur aus den Garagenzählern (ohne Hauptzähler, Differenz, Grundpreis und Pauschalen), mit Stromkosten bisher und grober Hochrechnung auf den Zeitraum
 
 #### Version 1.8.5
 
