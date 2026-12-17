@@ -129,6 +129,9 @@ label.fbtn.l{padding:7px 12px;border:1px solid var(--ln);color:var(--ink);border
 .scth figcaption{font-size:12px;color:var(--mut)}
 .scth div{display:flex;gap:4px;justify-content:center}
 .scth button.l{padding:2px 10px;font-size:15px}
+.scdrop{margin-top:10px;min-height:46px;max-height:120px;overflow:hidden;border:1px solid var(--ln);border-radius:4px;padding:10px 12px;background:var(--sf);font-size:14px;cursor:text;outline:none}
+.scdrop:empty::before{content:attr(data-ph);color:var(--mut)}
+.scdrop:focus{border-color:var(--ac)}.scdrop img{max-height:60px}
 .scp{display:flex;gap:10px;align-items:center;margin:10px 0 4px;flex-wrap:wrap}
 .ck{display:flex;gap:8px;align-items:center;margin:6px 0 2px;font-size:14px}.ck input{width:auto;margin:0}.ck label{margin:0;display:inline}
 .bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.bgrid button{width:100%;min-height:44px}
@@ -1131,10 +1134,15 @@ function scOut(p,bw){const key=p.rot+'|'+(bw?1:0);if(p.out[key])return p.out[key
  return p.out[key]={url:c.toDataURL('image/jpeg',bw?0.72:0.8),w:c.width,h:c.height}}
 function scHtml(c){const s=SC[c],kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' kB';
  return`<div class="scb" id="scb-${c}"><div class="scbtn"><label class="b fbtn">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-scan="${c}" aria-label="Foto aufnehmen"></label><label class="l fbtn">Foto oder PDF wählen<input type="file" accept="image/*,application/pdf" multiple data-scan="${c}" aria-label="Foto oder PDF wählen"></label>${scBusy===c+'load'?'<span class="mut">Bilder werden vorbereitet …</span>':''}</div>
+ <div class="scdrop np" contenteditable="true" role="textbox" aria-label="Bild oder PDF hier einfügen" data-scdrop="${c}" data-ph="${/Mac/.test(navigator.platform)&&navigator.maxTouchPoints<2?'Am Mac: hier rechts klicken → „Vom iPhone importieren“ → „Foto aufnehmen“ oder „Dokumente scannen“. Oder ein Bild/PDF hier einfügen (⌘V) oder hineinziehen.':'Oder ein Bild/PDF hier einfügen oder hineinziehen.'}"></div>
  ${s.pdf?`<div class="scp"><span>📄 ${esc(s.pdf.name)} · ${kb(s.pdf.size)}</span><button class="l" data-a="scRm" data-v="${c}" data-i="-1">Entfernen</button></div>`:''}
  ${s.pages.length?`<div class="scths">${s.pages.map((p,i)=>`<figure class="scth"><img src="${scOut(p,s.bw).url}" alt="Seite ${i+1}"><figcaption>Seite ${i+1}</figcaption><div><button class="l" data-a="scRot" data-v="${c}" data-i="${i}" title="Um 90° drehen" aria-label="Seite ${i+1} drehen">↻</button><button class="l" data-a="scRm" data-v="${c}" data-i="${i}" title="Seite entfernen" aria-label="Seite ${i+1} entfernen">✕</button></div></figure>`).join('')}</div>
  <div class="ck"><input type="checkbox" id="scbw-${c}" data-scbw="${c}" ${s.bw?'checked':''}><label for="scbw-${c}">Wie ein Scan aufbereiten (schwarzweiß, heller Hintergrund)</label></div>
  <p class="mut" style="margin:4px 0 0">${s.pages.length} ${s.pages.length===1?'Seite':'Seiten'}, wird als ein PDF abgelegt. Für weitere Seiten einfach noch ein Foto aufnehmen.</p>`:''}</div>`}
+async function scDropIn(el){const c=el.dataset.scdrop,files=[];
+ for(const im of el.querySelectorAll('img,object,embed')){const u=im.src||im.data;if(!u)continue;try{const b=await (await fetch(u)).blob();const pdf=b.type==='application/pdf';files.push(new File([b],'iPhone-'+(files.length+1)+(pdf?'.pdf':'.jpg'),{type:b.type||'image/jpeg'}))}catch(_){}}
+ const had=el.innerHTML.trim()!=='';el.innerHTML='';if(files.length)scAdd(c,files);else if(had)st('Das Eingefügte war kein Bild oder PDF. Bitte über „Foto oder PDF wählen“ hochladen.')}
+const dtFiles=dt=>dt?[...(dt.files||[])].filter(f=>/^image\/|\/pdf$/.test(f.type)||/\.pdf$/i.test(f.name)):[];
 function scRefresh(c){const el=document.getElementById('scb-'+c);if(el)el.outerHTML=scHtml(c)}
 async function scAdd(c,files){const s=SC[c];if(!files.length)return;scBusy=c+'load';scRefresh(c);let err='';
  for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>18*1048576){err='Das PDF ist zu groß (höchstens 18 MB).';continue}if(s.pages.length)err='Ein PDF ersetzt die Fotos, beides zusammen geht nicht.';s.pdf=f;s.pages=[]}
@@ -1286,6 +1294,11 @@ document.addEventListener('input',e=>{const t=e.target,k={mto:'to',msj:'subj',mb
  if(t.dataset&&t.dataset.scf){SC.doc[t.dataset.scf]=t.value;return}if(t.id==='scd'){SC.doc.date=t.value;return}
  if(med&&t.dataset&&t.dataset.k&&t.closest('.medit')){const ks=t.dataset.k.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();save()}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&/^s\.(ref|note|bank|title|sign|mail\.\w+\.(subj|body)|ltpl\.\w+\.(subj|intro|outro)|qrt\.(mailSubj|mailBody|wa))$/.test(t.dataset.k))lastF=t.dataset.k});
+document.addEventListener('beforeinput',e=>{const t=e.target.closest&&e.target.closest('[data-scdrop]');if(!t)return;const f=dtFiles(e.dataTransfer);if(f.length){e.preventDefault();scAdd(t.dataset.scdrop,f)}else if(e.inputType&&e.inputType.startsWith('insertText')){e.preventDefault()}});
+document.addEventListener('paste',e=>{const t=e.target.closest&&e.target.closest('[data-scdrop]');if(!t)return;const f=dtFiles(e.clipboardData);if(f.length){e.preventDefault();scAdd(t.dataset.scdrop,f)}});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('[data-scdrop],.scb'))e.preventDefault()});
+document.addEventListener('drop',e=>{const t=e.target.closest&&e.target.closest('.scb');if(!t)return;e.preventDefault();const f=dtFiles(e.dataTransfer);if(f.length)scAdd(t.id.slice(4),f)});
+document.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('[data-scdrop]');if(t)setTimeout(()=>scDropIn(t),50)});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-a="ph"]'))e.preventDefault()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!loaded)return;
