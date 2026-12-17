@@ -1,3 +1,7 @@
+## 1.11.2
+
+- Hilfe erweitert: Welcher Abrechnungszeitraum gilt, welche Zählerstände zählen, ab wann „Zeitraum komplett“ angezeigt wird und wie hochgerechnet wird (Abrechnung → Verbrauch bisher → „Wie wird gerechnet?“ und Reiter „Dokumentation“)
+
 ## 1.11.1
 
 - Zählerstand erfassen: Das Häkchen „Ausgebaute Zähler zur Korrektur anzeigen“ steht jetzt in einer eigenen Zeile, die Felder sind am Mac wieder auf einer Höhe
