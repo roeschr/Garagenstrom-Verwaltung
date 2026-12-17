@@ -1,14 +1,14 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.11.2-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.12.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 
-**Aktuelle Version: 1.11.2**
+**Aktuelle Version: 1.12.0**
 
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
 
-## Neu in Version 1.11.2
+## Neu in Version 1.12.0
 
-- Hilfe erweitert: Welcher Abrechnungszeitraum gilt, welche Zählerstände zählen, ab wann „Zeitraum komplett“ angezeigt wird und wie hochgerechnet wird (Abrechnung → Verbrauch bisher → „Wie wird gerechnet?“ und Reiter „Dokumentation“)
+- Neu unter Abrechnung: „Vergleich: Stände auf den Stichtag umgerechnet“ zeigt je Abrechnung, was herauskäme, wenn Zählerstände wie bei Versorgern linear auf den 01.01. umgerechnet würden, in kWh und Euro, mit Wirkung über zwei Zeiträume bei unterschiedlichen Preisen. Nur zum Vergleich, die Abrechnung selbst bleibt unverändert

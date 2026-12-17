@@ -56,6 +56,14 @@ Garagenzähler, ohne Hauptzähler, Verluste, Grundpreis und Pauschalen. Die Spal
 Wer das laufende Jahr sehen will, wählt oben das aktuelle Jahr als Abrechnungsjahr. Die Karte „Verbrauch bisher“
 in der Übersicht zeigt immer das laufende Kalenderjahr, ohne Hochrechnung.
 
+**Vergleich mit Stichtagsumrechnung (Reiter „Abrechnung“, ganz unten):** Versorger und Vermieter rechnen einen
+Stand, der nicht genau am Stichtag abgelesen wurde, meist linear auf den Stichtag um. Diese Ansicht zeigt je
+Abrechnung, was dabei herauskäme: Verbrauch und Betrag jetzt und mit Umrechnung, den Unterschied und die
+„Wirkung über 2 Zeiträume“. Was dieses Jahr weniger berechnet wird, fällt nächstes Jahr zum dann gültigen Preis
+an, übrig bleibt also etwa Unterschied in kWh × Preisunterschied. Liegt ein Stand vor und einer nach dem Stichtag,
+wird dazwischen interpoliert; gibt es noch keinen danach, wird fortgeschrieben (dann nur eine Schätzung). Die
+Abrechnung selbst ändert sich dadurch nicht.
+
 ## Dokumentenablage
 
 Jedes PDF, das du mit „PDF ablegen“ oder „Per E-Mail senden“ erzeugst, legt die App im
