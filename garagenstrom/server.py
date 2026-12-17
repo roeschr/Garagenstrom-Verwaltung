@@ -139,6 +139,28 @@ def delete_docs(ids):
     return gone
 
 
+DOC_META = ("kind", "key", "pid", "name", "gar", "amt", "period", "title", "sub", "note", "date", "rid")
+EDITABLE = ("pid", "name", "gar", "title", "sub", "note", "date", "rid")
+
+
+def update_doc(did, changes):
+    """Ändert Zuordnung und Beschreibung eines eingescannten oder hochgeladenen Dokuments."""
+    with LOCK:
+        lst = docs_load()
+        e = next((x for x in lst if x.get("id") == did), None)
+        if not e:
+            return None
+        for k in EDITABLE:
+            if k in changes:
+                v = str(changes.get(k) or "").strip()[:2000]
+                if v:
+                    e[k] = v
+                else:
+                    e.pop(k, None)
+        write_atomic(docs_file(), json.dumps(lst, ensure_ascii=False, indent=1).encode("utf-8"))
+    return e
+
+
 def store_doc(doc):
     """Legt ein PDF ab. doc = {fn, year, pdf (base64), meta{...}}. Gibt den Listeneintrag zurück."""
     pdf = base64.b64decode(doc.get("pdf") or "", validate=False)
@@ -148,12 +170,12 @@ def store_doc(doc):
     folder = os.path.join(ablage_dir(), year)
     os.makedirs(folder, exist_ok=True)
     base = safe_name(str(doc.get("fn") or "Dokument"))
-    meta = {k: v for k, v in (doc.get("meta") or {}).items() if k in ("kind", "key", "pid", "name", "gar", "amt", "period")}
+    meta = {k: v for k, v in (doc.get("meta") or {}).items() if k in DOC_META}
     today = time.strftime("%Y-%m-%d")
     with LOCK:
         lst = docs_load()
         # Dasselbe Dokument heute schon abgelegt und noch nicht versendet: Datei ersetzen statt Kopie anlegen
-        same = next((x for x in reversed(lst) if not x.get("mail") and x.get("time", "").startswith(today)
+        same = next((x for x in reversed(lst) if meta.get("kind") != "scan" and not x.get("mail") and x.get("time", "").startswith(today)
                      and all(x.get(k) == meta.get(k) for k in ("kind", "key", "period", "amt"))
                      and os.path.isfile(os.path.join(SHARE, x["path"]))), None)
         if same:
@@ -547,6 +569,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(400, {"error": str(e)})
             PUSH_STATE["error"] = ""
             return self.send_json(200, {"ok": True})
+        m = re.fullmatch(r"/api/docs/([0-9a-f]{12})/meta", p)
+        if m:
+            e = update_doc(m.group(1), req)
+            return self.send_json(200, e) if e else self.send_json(404, {"error": "Dokument nicht gefunden"})
         if p == "/api/docs/delete":
             gone = delete_docs(req.get("ids") or [])
             return self.send_json(200, {"deleted": gone})

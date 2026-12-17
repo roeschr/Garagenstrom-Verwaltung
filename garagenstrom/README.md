@@ -9,6 +9,14 @@ Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
 
+## Neu in Version 1.13.0
+
+- Briefe und Belege scannen: Unter Dokumente → „Dokument scannen oder hochladen“ einen Brief mit dem iPhone abfotografieren (mehrere Seiten werden ein PDF) oder ein Foto bzw. PDF hochladen, Art, Nutzer, Betreff und Datum angeben und ablegen
+- „Wie ein Scan aufbereiten“ macht aus dem Foto ein kontrastreiches Schwarzweiß-Bild, Seiten lassen sich drehen und entfernen
+- Zählerstand erfassen: Optional ein Foto vom Zähler oder Ablesezettel anhängen, es wird beim Speichern als Beleg beim Nutzer abgelegt und unter „Erfasste Stände“ mit „📎 Beleg“ verlinkt
+- Am Mac „Vom iPhone importieren“: Ins neue Einfügefeld rechts klicken → „Vom iPhone importieren“ → „Foto aufnehmen“ oder „Dokumente scannen“, das Bild landet direkt als Seite bzw. Beleg (in Safari); Bilder und PDFs lassen sich dort auch mit ⌘V einfügen oder hineinziehen
+- Dokumente-Liste: Eingescannte Dokumente lassen sich nachträglich einem anderen Nutzer oder der Gemeinschaft zuordnen, Filter „Eingescannt / hochgeladen“
+
 ## Neu in Version 1.12.1
 
 - Ableseanschreiben: Der Brief sagt jetzt ausdrücklich, dass Zählerstände per E-Mail nur an die Zählerstands-Adresse geschickt werden sollen und nicht an die allgemeine Absender-Adresse, damit sie automatisch im Eingang landen
