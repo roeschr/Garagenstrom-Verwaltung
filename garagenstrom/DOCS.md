@@ -72,6 +72,12 @@ Am Mac: Finder → ⌘K → `smb://homeassistant.local` → Freigabe `share`.
 Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“ → `smb://homeassistant.local`.
 Im Abrechnungsfenster siehst du außerdem alle Dokumente des Nutzers und kannst sie öffnen.
 
+## Briefe und Belege scannen
+
+Unter **Dokumente → Dokument scannen oder hochladen** lassen sich Briefe, Rechnungen und andere Papiere digitalisieren. Am iPhone öffnet „Foto aufnehmen“ direkt die Kamera; jede Seite nacheinander aufnehmen, alle Seiten werden zu einem PDF. „Foto oder PDF wählen“ nimmt Bilder aus der Fotomediathek oder ein fertiges PDF aus der Dateien-App, etwa einen Scan aus „Dokumente scannen“ in der Notizen- oder Dateien-App. „Wie ein Scan aufbereiten“ macht das Foto schwarzweiß mit hellem Hintergrund. Dann Art, Nutzer (oder Gemeinschaft), Betreff und Datum angeben und **Ablegen**. Das PDF liegt im Jahresordner der Dokumentenablage und erscheint beim Nutzer im Verlauf. Die Zuordnung zum Nutzer lässt sich in der Dokumentenliste später ändern.
+
+Beim **Zählerstand erfassen** kann optional ein Foto vom Zähler oder Ablesezettel angehängt werden. Es wird beim Speichern als „Zählerstand-Beleg“ beim Nutzer der Garage abgelegt und unter „Erfasste Stände“ mit „📎 Beleg“ verlinkt.
+
 ## Mailversand mit iCloud Mail
 
 1. Auf account.apple.com anmelden → „Anmelden und Sicherheit“ → „App-spezifische Passwörter“ →

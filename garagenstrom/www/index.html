@@ -117,6 +117,20 @@ td button.b,td button.l{padding:0 12px;white-space:nowrap}
 .ov input[data-f]{width:108px;padding:7px 6px}
 .ov select{width:auto}
 .acts{display:flex;align-items:center;gap:6px}
+.scb{border:1px dashed var(--ln);border-radius:6px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+.scbtn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fbtn{position:relative;display:inline-block;margin:0;font-size:15px;cursor:pointer}
+label.fbtn.b{padding:7px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:4px}
+label.fbtn.l{padding:7px 12px;border:1px solid var(--ln);color:var(--ink);border-radius:4px}
+.fbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+.scths{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+.scth{margin:0;width:110px;border:1px solid var(--ln);border-radius:4px;padding:4px;background:var(--sf);text-align:center}
+.scth img{width:100%;height:130px;object-fit:contain;display:block;background:#fff}
+.scth figcaption{font-size:12px;color:var(--mut)}
+.scth div{display:flex;gap:4px;justify-content:center}
+.scth button.l{padding:2px 10px;font-size:15px}
+.scp{display:flex;gap:10px;align-items:center;margin:10px 0 4px;flex-wrap:wrap}
+.ck{display:flex;gap:8px;align-items:center;margin:6px 0 2px;font-size:14px}.ck input{width:auto;margin:0}.ck label{margin:0;display:inline}
 .bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.bgrid button{width:100%;min-height:44px}
 @media(max-width:600px){.bgrid{grid-template-columns:1fr}}
 button.b{padding:7px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;border-radius:4px;cursor:pointer}
@@ -647,12 +661,13 @@ function buildPdf(kind,key,doc0){
 }
 // ---- Ablage und Mailversand über den Server der App ----
 let ctab='abs',med='',mpv='',dfy='',dfk='',dfp='',dfm='',CFG={mail:false,from:'',bcc:true,ablage:''},DOCS=[],cmp=false,sending=false,draft={to:'',subj:'',body:''};
-const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung',abl:'Ableseanschreiben'};
+const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung',abl:'Ableseanschreiben',scan:'Eingescannt / hochgeladen'};
 async function loadCfg(){try{const r=await fetch('api/config',{cache:'no-store'});if(r.ok)CFG=await r.json()}catch(_){}}
-async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc'||(tab==='cfg'&&ctab==='info'))render()}}catch(_){}}
+async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc'||(tab==='rd'&&rtab==='list')||(tab==='cfg'&&ctab==='info'))render()}}catch(_){}}
+function u8b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
 async function docPayload(r,kind,key){
- kind=kind||mkind;key=key||mdl;const o=getDoc(kind,key),d=o.d,x=metaOf(o),u8=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
- return{fn:r.fn,year:kind==='abl'?String(S.abl.year):S.period.to.slice(0,4),pdf:btoa(s),meta:{kind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:kind==='abl'?'':S.period.from+'|'+S.period.to}}}
+ kind=kind||mkind;key=key||mdl;const o=getDoc(kind,key),d=o.d,x=metaOf(o);
+ return{fn:r.fn,year:kind==='abl'?String(S.abl.year):S.period.to.slice(0,4),pdf:u8b64(new Uint8Array(await r.blob.arrayBuffer())),meta:{kind,key:d.key,pid:d.p?d.p.id:'',name:d.p?pl(d.p):'',gar:x.gar||d.rows.map(q=>q.g.no).join(', '),amt:x.amt,period:kind==='abl'?'':S.period.from+'|'+S.period.to}}}
 async function post(u,obj){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});let j={};try{j=await r.json()}catch(_){}if(!r.ok){const e=new Error(j.error||('Fehler '+r.status));e.doc=j.doc;throw e}return j}
 const noIframePrint=()=>{const u=navigator.userAgent;return/iPad|iPhone|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|Edg|Firefox/.test(u))};
 function printBlob(blob){
@@ -711,7 +726,7 @@ function ablHtml(){
  ${info('Was passiert bei den Knöpfen?','„Alle drucken“ legt jedes Anschreiben einzeln ab und öffnet alle zusammen im Druckdialog (in Safari und auf dem iPhone in einem neuen Fenster, dort über Teilen → Drucken). „Alle als PDF“ macht dasselbe, lädt die Datei aber herunter. „Alle per E-Mail“ schickt jedem Nutzer mit hinterlegter Adresse das Anschreiben als PDF, mit dem Text der E-Mail-Vorlage „Ableseanschreiben“. Den Brieftext änderst du unter Einstellungen → Briefe.')}</section>`}
 function docsHtml(d){
  const L=DOCS.filter(x=>(d.p&&x.pid===d.p.id)||(!d.p&&x.key===d.key)).sort((a,b)=>a.time<b.time?1:-1).slice(0,12);
- return`<div class="dls"><div class="lbl">Verlauf${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><div><b>${esc(KN[x.kind]||'Dokument')}</b> · ${fd(x.time.slice(0,10))}<div class="mut">${x.period?esc(x.period.split('|').map(fd).join(' – '))+' · ':''}${x.amt!=null?eur(x.amt)+' · ':''}${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</div></div><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente.</div>'}</div>`}
+ return`<div class="dls"><div class="lbl">Verlauf${d.p?' von '+esc(pl(d.p)):''}</div>${L.length?L.map(x=>`<div class="dli"><div><b>${esc(docLbl(x))}</b> · ${fd((x.date||x.time).slice(0,10))}<div class="mut">${x.period?esc(x.period.split('|').map(fd).join(' – '))+' · ':''}${x.amt!=null?eur(x.amt)+' · ':''}${x.mail?'per Mail an '+esc(x.mail.to.join(', ')):'abgelegt'}</div></div><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a></div>`).join(''):'<div class="mut">Noch keine Dokumente.</div>'}</div>`}
 function composeHtml(){
  return`<div class="cmp"><label>An<input id="mto" type="email" value="${esc(draft.to)}" placeholder="name@beispiel.de"></label><label>Betreff<input id="msj" value="${esc(draft.subj)}"></label><label>Text<textarea id="mbd" rows="14">${esc(draft.body)}</textarea></label>
  <p class="mut">Das PDF wird angehängt und automatisch abgelegt.${CFG.bcc&&CFG.from?' Eine Kopie geht an '+esc(CFG.from)+'.':''}</p><div class="mbar"><button class="b" data-a="send" ${sending?'disabled':''}>${sending?'Wird gesendet …':'Senden'}</button><button class="l" data-a="cmpX" ${sending?'disabled':''}>Abbrechen</button></div></div>`}
@@ -888,13 +903,13 @@ function vRd0(){
  <label>Datum<input id="rdd" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}"></label>
  <label>Stand in kWh<input id="rv" inputmode="decimal" placeholder="z. B. 32591,25"></label></div>
  <div style="display:flex;gap:8px;align-items:center;margin:8px 0 2px;font-size:14px"><input type="checkbox" id="rshow" style="width:auto;margin:0" ${showOut?'checked':''}><label for="rshow" style="margin:0;display:inline">Ausgebaute Zähler zur Korrektur anzeigen</label></div>
- <p class="mut" id="rl"></p><button class="b" data-a="saveR">Zählerstand speichern</button></section>
+ <p class="mut" id="rl"></p><div style="font-size:13px;color:var(--mut);margin-top:6px">Foto vom Zähler oder Ablesezettel (optional)</div>${scHtml('erf')}<button class="b" data-a="saveR">Zählerstand speichern</button></section>
  <!--rteil--><section><h2>Erfasste Zählerstände</h2><div class="g" style="max-width:640px"><label>Garage<select id="rf"><option value="">Alle Garagen</option><option value="main" ${rf==='main'?'selected':''}>Hauptzähler</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===rf?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></label><label>Nutzer<select id="rp"><option value="">Alle Nutzer</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===rp?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></label></div>`;
  const pv=r=>{let b=null;for(const x of S.readings)if(x.m===r.m&&x.d<r.d&&(!b||x.d>b.d))b=x;return b};
  const list=S.readings.map((r,i)=>({...r,i})).filter(r=>{const m=S.meters.find(x=>x.id===r.m),g=m&&gg(m.g);return(!rf||(m&&m.g===rf))&&(!rp||(g&&g.pid===rp))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,300);
  if(!list.length)return h+'<p class="mut">Noch keine Zählerstände.</p></section>';
  h+=`<div class="tw"><table><tr><th>Datum</th><th>Zähler</th><th class="r">Zählerstand</th><th class="r">Verbrauch seit Vorstand</th><th></th></tr>`;
- list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r),sib=m?S.meters.filter(x=>x.g===m.g):[],bad=m&&!mAt(m,r.d);h+=`<tr><td>${fd(r.d)}</td><td>${sib.length>1?`<select data-rmv="${r.i}" aria-label="Zähler zuordnen">${sib.map(x=>`<option value="${esc(x.id)}" ${x.id===r.m?'selected':''}>${esc(ml(x))}</option>`).join('')}</select>`:esc(m?ml(m):'(Zähler gelöscht)')}${bad?`<div class="warn" style="font-size:13px">Außerhalb der Einbauzeit dieses Zählers, wird nicht berechnet.${sib.some(x=>x!==m&&mAt(x,r.d))?' Richtig wäre '+esc(sib.find(x=>x!==m&&mAt(x,r.d)).no)+'.':''}</div>`:''}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></td></tr>`});
+ list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r),sib=m?S.meters.filter(x=>x.g===m.g):[],bad=m&&!mAt(m,r.d);h+=`<tr><td>${fd(r.d)}</td><td>${sib.length>1?`<select data-rmv="${r.i}" aria-label="Zähler zuordnen">${sib.map(x=>`<option value="${esc(x.id)}" ${x.id===r.m?'selected':''}>${esc(ml(x))}</option>`).join('')}</select>`:esc(m?ml(m):'(Zähler gelöscht)')}${bad?`<div class="warn" style="font-size:13px">Außerhalb der Einbauzeit dieses Zählers, wird nicht berechnet.${sib.some(x=>x!==m&&mAt(x,r.d))?' Richtig wäre '+esc(sib.find(x=>x!==m&&mAt(x,r.d)).no)+'.':''}</div>`:''}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}${(()=>{const b=DOCS.find(x=>x.rid===r.m+'|'+r.d);return b?`<div><a href="api/docs/${esc(b.id)}" target="_blank" rel="noopener">📎 Beleg</a></div>`:''})()}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></td></tr>`});
  return h+'</table></div></section>'
 }
 
@@ -1095,16 +1110,74 @@ async function delDocs(ids){
  ids=[...ids];if(!ids.length)return;st('Lösche '+ids.length+(ids.length===1?' Dokument':' Dokumente')+' …');
  try{const j=await post('api/docs/delete',{ids});const gone=j.deleted||[],gi=new Set(gone.map(x=>x.id));DOCS=DOCS.filter(x=>!gi.has(x.id));ids.forEach(i=>dsel.delete(i));fixMarks(gone);save();render();st(gone.length+(gone.length===1?' Dokument':' Dokumente')+' gelöscht, Verlauf aktualisiert.')}
  catch(e){st('Löschen nicht möglich: '+e.message)}}
+
+// ---- Scannen und Hochladen (Briefe, Belege, Fotos) ----
+const SCK={brief:'Brief',zs:'Zählerstand-Beleg',rech:'Rechnung',vertr:'Vertrag',sonst:'Sonstiges'};
+const scNew=()=>({pages:[],pdf:null,bw:true,sub:'brief',pid:'',title:'',note:'',date:''});
+let SC={erf:scNew(),doc:scNew()},scBusy='',docNew=false;
+SC.erf.sub='zs';SC.erf.bw=false;
+function docLbl(x){return x.kind==='scan'?(SCK[x.sub]||'Dokument')+(x.title?': '+x.title:''):(KN[x.kind]||'Dokument')}
+async function scLoad(file){const u=URL.createObjectURL(file);try{
+ const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('„'+file.name+'“ lässt sich nicht als Bild öffnen'));i.src=u});
+ const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return{c,rot:0,out:{}}}
+ finally{URL.revokeObjectURL(u)}}
+function scOut(p,bw){const key=p.rot+'|'+(bw?1:0);if(p.out[key])return p.out[key];
+ const src=p.c,r=p.rot%180!==0,c=document.createElement('canvas');c.width=r?src.height:src.width;c.height=r?src.width:src.height;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(p.rot*Math.PI/180);x.drawImage(src,-src.width/2,-src.height/2);x.setTransform(1,0,0,1,0,0);
+ if(bw){const d=x.getImageData(0,0,c.width,c.height),a=d.data,hist=new Uint32Array(256),n=a.length/4;
+  for(let i=0;i<a.length;i+=4){const l=(a[i]*77+a[i+1]*150+a[i+2]*29)>>8;a[i]=l;hist[l]++}
+  let lo=0,hi=255,acc=0;while(lo<254&&(acc+=hist[lo])<n*0.02)lo++;acc=0;while(hi>1&&(acc+=hist[hi])<n*0.3)hi--;hi=Math.max(hi,lo+40);
+  const f=255/(hi-lo);for(let i=0;i<a.length;i+=4){let v=(a[i]-lo)*f;v=v<0?0:v>255?255:v;a[i]=a[i+1]=a[i+2]=v}x.putImageData(d,0,0)}
+ return p.out[key]={url:c.toDataURL('image/jpeg',bw?0.72:0.8),w:c.width,h:c.height}}
+function scHtml(c){const s=SC[c],kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' kB';
+ return`<div class="scb" id="scb-${c}"><div class="scbtn"><label class="b fbtn">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-scan="${c}" aria-label="Foto aufnehmen"></label><label class="l fbtn">Foto oder PDF wählen<input type="file" accept="image/*,application/pdf" multiple data-scan="${c}" aria-label="Foto oder PDF wählen"></label>${scBusy===c+'load'?'<span class="mut">Bilder werden vorbereitet …</span>':''}</div>
+ ${s.pdf?`<div class="scp"><span>📄 ${esc(s.pdf.name)} · ${kb(s.pdf.size)}</span><button class="l" data-a="scRm" data-v="${c}" data-i="-1">Entfernen</button></div>`:''}
+ ${s.pages.length?`<div class="scths">${s.pages.map((p,i)=>`<figure class="scth"><img src="${scOut(p,s.bw).url}" alt="Seite ${i+1}"><figcaption>Seite ${i+1}</figcaption><div><button class="l" data-a="scRot" data-v="${c}" data-i="${i}" title="Um 90° drehen" aria-label="Seite ${i+1} drehen">↻</button><button class="l" data-a="scRm" data-v="${c}" data-i="${i}" title="Seite entfernen" aria-label="Seite ${i+1} entfernen">✕</button></div></figure>`).join('')}</div>
+ <div class="ck"><input type="checkbox" id="scbw-${c}" data-scbw="${c}" ${s.bw?'checked':''}><label for="scbw-${c}">Wie ein Scan aufbereiten (schwarzweiß, heller Hintergrund)</label></div>
+ <p class="mut" style="margin:4px 0 0">${s.pages.length} ${s.pages.length===1?'Seite':'Seiten'}, wird als ein PDF abgelegt. Für weitere Seiten einfach noch ein Foto aufnehmen.</p>`:''}</div>`}
+function scRefresh(c){const el=document.getElementById('scb-'+c);if(el)el.outerHTML=scHtml(c)}
+async function scAdd(c,files){const s=SC[c];if(!files.length)return;scBusy=c+'load';scRefresh(c);let err='';
+ for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>18*1048576){err='Das PDF ist zu groß (höchstens 18 MB).';continue}if(s.pages.length)err='Ein PDF ersetzt die Fotos, beides zusammen geht nicht.';s.pdf=f;s.pages=[]}
+  else{if(s.pdf){s.pdf=null}try{if(s.pages.length>=30){err='Höchstens 30 Seiten.';break}s.pages.push(await scLoad(f))}catch(e){err=e.message+(/hei[cf]/i.test(f.name)?' (HEIC-Fotos bitte am iPhone direkt hier aufnehmen oder als JPEG wählen)':'')}}}
+ scBusy='';scRefresh(c);if(err)st(err)}
+async function scPdf(s){if(s.pdf){const u8=new Uint8Array(await s.pdf.arrayBuffer());if(String.fromCharCode(...u8.subarray(0,4))!=='%PDF')throw new Error('Die Datei ist kein gültiges PDF');return u8}
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('PDF-Bibliothek nicht geladen');let doc=null;
+ s.pages.forEach(p=>{const o=scOut(p,s.bw),or=o.w>o.h?'landscape':'portrait',W=or==='landscape'?297:210,H=or==='landscape'?210:297;if(!doc)doc=new J({unit:'mm',format:'a4',orientation:or});else doc.addPage('a4',or);const m=6,k=Math.min((W-2*m)/o.w,(H-2*m)/o.h),w=o.w*k,h=o.h*k;doc.addImage(o.url,'JPEG',(W-w)/2,(H-h)/2,w,h)});
+ return new Uint8Array(doc.output('arraybuffer'))}
+const scHas=c=>!!(SC[c].pdf||SC[c].pages.length);
+async function scUpload(c,meta){const s=SC[c],date=meta.date||today(),nm=(meta.name||meta.gar||'Gemeinschaft').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
+ const fn=[(meta.title||SCK[meta.sub]||'Dokument').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,50),nm,date].filter(Boolean).join('-')+'.pdf';
+ const m={kind:'scan',...meta,date};Object.keys(m).forEach(k=>{if(m[k]===''||m[k]==null)delete m[k]});
+ return post('api/docs',{fn,year:date.slice(0,4),pdf:u8b64(await scPdf(s)),meta:m})}
+function pGar(pid){return S.garages.filter(g=>g.pid===pid).map(g=>g.no).join(', ')}
+async function scSaveDoc(){const s=SC.doc;if(!scHas('doc')){st('Bitte zuerst ein Foto aufnehmen oder eine Datei wählen');return}
+ const dEl=$('#scd'),d=dEl&&dEl.value.trim()?pd(dEl.value):today();if(!d){st('Datum ungültig, bitte als TT.MM.JJJJ eingeben');return}
+ const p=s.pid&&pn(s.pid);scBusy='doc';render();
+ try{const j=await scUpload('doc',{sub:s.sub,title:s.title.trim(),note:s.note.trim(),date:d,pid:p?p.id:'',name:p?pl(p):'',gar:p?pGar(p.id):''});SC.doc=scNew();docNew=false;await loadDocs();st('Abgelegt'+(p?' bei '+pl(p):'')+': share/'+j.path)}
+ catch(e){st('Ablage nicht möglich: '+e.message)}scBusy='';render()}
+async function scSaveErf(m,d){if(!scHas('erf'))return;const M=S.meters.find(x=>x.id===m),g=M&&gg(M.g),p=g&&pn(g.pid);st('Zählerstand gespeichert, Beleg wird abgelegt …');
+ try{await scUpload('erf',{sub:'zs',title:'Zählerstand '+(M&&M.no?M.no+' ':'')+'vom '+fd(d),date:d,rid:m+'|'+d,pid:p?p.id:'',name:p?pl(p):'',gar:M&&M.g==='main'?'Hauptzähler':(g?g.no:'')});SC.erf=scNew();SC.erf.sub='zs';SC.erf.bw=false;await loadDocs();render();st('Zählerstand gespeichert, Beleg abgelegt'+(p?' bei '+pl(p):''))}
+ catch(e){st('Zählerstand gespeichert, Beleg aber nicht abgelegt: '+e.message+'. Die Fotos sind noch da, bitte „Zählerstand speichern“ erneut tippen.')}}
+function docNewHtml(){const s=SC.doc,o=(v,n,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(n)}</option>`;
+ if(!docNew)return`<section class="np"><h2>Brief oder Dokument erfassen</h2><p class="mut" style="margin-top:0">Post von einem Nutzer, eine Rechnung oder ein Beleg: mit dem iPhone abfotografieren oder als Datei hochladen und einem Nutzer zuordnen.</p><button class="b" data-a="docNew">📷 Dokument scannen oder hochladen</button></section>`;
+ return`<section class="np"><div class="ovh"><h2>Brief oder Dokument erfassen</h2><button class="l" data-a="docNewX">Abbrechen</button></div>${scHtml('doc')}
+ <div class="g"><label>Art<select data-scf="sub">${Object.entries(SCK).map(([k,n])=>o(k,n,s.sub)).join('')}</select></label>
+ <label>Nutzer<select data-scf="pid">${o('','Kein bestimmter Nutzer (Gemeinschaft)',s.pid)}${S.people.map(p=>o(p.id,(p.no?p.no+' ':'')+(pl(p)||'(ohne Namen)')+(pGar(p.id)?' · Garage '+pGar(p.id):''),s.pid)).join('')}</select></label>
+ <label>Betreff (optional)<input data-scf="title" value="${esc(s.title)}" placeholder="z. B. Kündigung Garage 3"></label>
+ <label>Datum des Schreibens<input id="scd" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(s.date||fd(today()))}"></label></div>
+ <label>Notiz (optional)<textarea data-scf="note" rows="2">${esc(s.note)}</textarea></label>
+ ${info('Tipps fürs iPhone','„Foto aufnehmen“ öffnet direkt die Kamera. Bei mehrseitigen Briefen jede Seite nacheinander aufnehmen, alles wird zu einem PDF. Den Brief möglichst flach auf einen dunklen Untergrund legen. Noch sauberer wird es mit „Dokumente scannen“ in der Notizen- oder Dateien-App: das PDF dort sichern und hier über „Foto oder PDF wählen“ hochladen.')}
+ <button class="b" data-a="scSave" ${scBusy==='doc'?'disabled':''}>${scBusy==='doc'?'Wird abgelegt …':'Ablegen'}</button></section>`}
 function vDoc(){
- const yo=x=>x.period?x.period.slice(11,15):x.time.slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+ const yo=x=>x.period?x.period.slice(11,15):(x.date||x.time).slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  const L=DOCS.filter(x=>(!dfy||yo(x)===dfy)&&(!dfk||x.kind===dfk)&&(!dfp||x.pid===dfp)&&(!dfm||(dfm==='mail')===!!x.mail)).sort((a,b)=>a.time<b.time?1:-1);
  const o=(v,n,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(n)}</option>`;
- let h=`<section><h2>Dokumente</h2><div class="g" style="max-width:900px"><label>Jahr<select id="dfy">${o('','Alle Jahre',dfy)}${ys.map(y=>o(y,y,dfy)).join('')}</select></label><label>Art<select id="dfk">${o('','Alle Arten',dfk)}${Object.entries(KN).map(([k,n])=>o(k,n,dfk)).join('')}</select></label><label>Nutzer<select id="dfp">${o('','Alle Nutzer',dfp)}${pp.map(([k,n])=>o(k,n,dfp)).join('')}</select></label><label>Versand<select id="dfm">${o('','Alle',dfm)}${o('mail','per Mail verschickt',dfm)}${o('abl','nur abgelegt',dfm)}</select></label></div>
+ let h=docNewHtml()+`<section><h2>Dokumente</h2><div class="g" style="max-width:900px"><label>Jahr<select id="dfy">${o('','Alle Jahre',dfy)}${ys.map(y=>o(y,y,dfy)).join('')}</select></label><label>Art<select id="dfk">${o('','Alle Arten',dfk)}${Object.entries(KN).map(([k,n])=>o(k,n,dfk)).join('')}</select></label><label>Nutzer<select id="dfp">${o('','Alle Nutzer',dfp)}${pp.map(([k,n])=>o(k,n,dfp)).join('')}</select></label><label>Versand<select id="dfm">${o('','Alle',dfm)}${o('mail','per Mail verschickt',dfm)}${o('abl','nur abgelegt',dfm)}</select></label></div>
  ${info('Wo liegen die Dateien?','Alle PDFs liegen auf dem Home-Assistant-Server im Freigabeordner share unter '+esc(CFG.ablage||'garagenstrom/Dokumente')+', je Jahr ein Unterordner. Am Mac: Finder → ⌘K → smb://homeassistant.local → share. Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“.')}`;
- if(!L.length)return h+`<p class="mut">${DOCS.length?'Keine Dokumente für diese Auswahl.':'Noch keine Dokumente. Sie entstehen, wenn du im Abrechnungsfenster „PDF ablegen“ oder „Per E-Mail senden“ wählst.'}</p></section>`;
+ if(!L.length)return h+`<p class="mut">${DOCS.length?'Keine Dokumente für diese Auswahl.':'Noch keine Dokumente. Sie entstehen, wenn du im Abrechnungsfenster „PDF ablegen“ oder „Per E-Mail senden“ wählst oder oben einen Brief scannst.'}</p></section>`;
  const vis=new Set(L.map(x=>x.id));[...dsel].forEach(i=>{if(!vis.has(i))dsel.delete(i)});const all=L.every(x=>dsel.has(x.id)),n=dsel.size;
  h+=`<div class="dbar np">${n?`<button class="${dArm==='sel'?'b warnb':'b'}" data-a="docDelSel">${dArm==='sel'?'Wirklich '+n+(n===1?' Dokument':' Dokumente')+' löschen?':'Ausgewählte löschen ('+n+')'}</button><button class="l" data-a="docSelNone">Auswahl aufheben</button>`:'<span class="mut">Zum Löschen Dokumente links ankreuzen oder in der Zeile „Löschen“ wählen.</span>'}</div>`;
- return h+`<div class="tw"><table class="ov"><tr><th><input type="checkbox" class="dck" id="dall" ${all?'checked':''} aria-label="Alle angezeigten auswählen"></th><th>Erstellt</th><th>Art</th><th>Zeitraum</th><th>Nutzer</th><th>Garage</th><th class="r">Betrag</th><th>Versand</th><th></th></tr>${L.map(x=>`<tr><td><input type="checkbox" class="dck" data-did="${esc(x.id)}" ${dsel.has(x.id)?'checked':''} aria-label="Dokument auswählen"></td><td>${fd(x.time.slice(0,10))}</td><td>${esc(KN[x.kind]||'Dokument')}</td><td>${x.period?esc(x.period.split('|').map(fd).join(' – ')):''}</td><td class="nu" title="${esc(x.name||'')}">${esc(x.name||'–')}</td><td>${esc(x.gar||'')}</td><td class="r">${x.amt!=null?eur(x.amt):''}</td><td>${x.mail?'per Mail am '+fd(x.mail.time.slice(0,10))+' an '+esc(x.mail.to.join(', ')):'<span class="mut">abgelegt</span>'}</td><td><div class="acts"><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a><button class="${dArm===x.id?'b warnb':'l'}" data-a="docDel" data-v="${esc(x.id)}">${dArm===x.id?'Wirklich löschen?':'Löschen'}</button></div></td></tr>`).join('')}</table></div><p class="mut">${L.length} ${L.length===1?'Dokument':'Dokumente'}</p></section>`
+ return h+`<div class="tw"><table class="ov"><tr><th><input type="checkbox" class="dck" id="dall" ${all?'checked':''} aria-label="Alle angezeigten auswählen"></th><th>Erstellt</th><th>Art</th><th>Zeitraum</th><th>Nutzer</th><th>Garage</th><th class="r">Betrag</th><th>Versand</th><th></th></tr>${L.map(x=>`<tr><td><input type="checkbox" class="dck" data-did="${esc(x.id)}" ${dsel.has(x.id)?'checked':''} aria-label="Dokument auswählen"></td><td>${fd(x.time.slice(0,10))}</td><td>${esc(docLbl(x))}${x.note?`<div class="mut">${esc(x.note)}</div>`:''}</td><td>${x.period?esc(x.period.split('|').map(fd).join(' – ')):x.date?'vom '+fd(x.date):''}</td><td class="nu" title="${esc(x.name||'')}">${x.kind==='scan'?`<select data-dpid="${esc(x.id)}" aria-label="Nutzer zuordnen"><option value="">– Gemeinschaft –</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===x.pid?'selected':''}>${esc(pl(p)||p.no||'(ohne Namen)')}</option>`).join('')}</select>`:esc(x.name||'–')}</td><td>${esc(x.gar||'')}</td><td class="r">${x.amt!=null?eur(x.amt):''}</td><td>${x.mail?'per Mail am '+fd(x.mail.time.slice(0,10))+' an '+esc(x.mail.to.join(', ')):'<span class="mut">'+(x.kind==='scan'?'eingescannt':'abgelegt')+'</span>'}</td><td><div class="acts"><a href="api/docs/${esc(x.id)}" target="_blank" rel="noopener">öffnen</a><button class="${dArm===x.id?'b warnb':'l'}" data-a="docDel" data-v="${esc(x.id)}">${dArm===x.id?'Wirklich löschen?':'Löschen'}</button></div></td></tr>`).join('')}</table></div><p class="mut">${L.length} ${L.length===1?'Dokument':'Dokumente'}</p></section>`
 }
 
 function render(){
@@ -1140,7 +1213,7 @@ function openCal(inp){
   if(b.dataset.c){M+=+b.dataset.c;if(M<0){M=11;Y--}if(M>11){M=0;Y++}draw();return}
   if('d' in b.dataset){inp.value=fd(b.dataset.d);closeCal();inp.dispatchEvent(new Event('change',{bubbles:true}))}}
 }
-const DQ='[data-t="d"],[data-f="d"],[data-f="due"],#rdd';
+const DQ='[data-t="d"],[data-f="d"],[data-f="due"],#rdd,#scd';
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(DQ))openCal(t);else if(cal&&!cal.el.contains(t))closeCal()});
 document.addEventListener('click',e=>{const t=e.target,d=t.closest&&t.closest(DQ);if(d)openCal(d);else if(cal&&!cal.el.contains(t))closeCal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cal)closeCal();else if(wn){seenVer();wn=null;render()}else if(med){med='';render()}else if(mdl&&!sending){if(cmp)cmp=false;else mdl='';render()}}});
@@ -1170,6 +1243,11 @@ async function rst(f,msg){
 
 document.addEventListener('change',e=>{
  const t=e.target;if(!loaded)return;
+ if(t.dataset&&t.dataset.scan){const f=[...t.files];t.value='';scAdd(t.dataset.scan,f);return}
+ if(t.dataset&&t.dataset.scbw){SC[t.dataset.scbw].bw=t.checked;scRefresh(t.dataset.scbw);return}
+ if(t.dataset&&t.dataset.scf){SC.doc[t.dataset.scf]=t.value;return}
+ if(t.id==='scd'){SC.doc.date=t.value;return}
+ if(t.dataset&&t.dataset.dpid){const id=t.dataset.dpid,p=pn(t.value);post('api/docs/'+id+'/meta',{pid:p?p.id:'',name:p?pl(p):'',gar:p?pGar(p.id):''}).then(e=>{DOCS=DOCS.map(x=>x.id===id?e:x);render();st(p?'Dokument '+pl(p)+' zugeordnet':'Dokument keinem Nutzer mehr zugeordnet')}).catch(e=>{st(e.message);render()});return}
  if(t.id==='rm'){lm=t.value;updLast();return}
  if(t.id==='rshow'){showOut=t.checked;render();return}
  if(t.dataset&&t.dataset.rmv!=null){const r=S.readings[+t.dataset.rmv];if(r){r.m=t.value;save();render();st('Zählerstand dem Zähler '+(S.meters.find(m=>m.id===t.value)||{}).no+' zugeordnet')}return}
@@ -1205,17 +1283,18 @@ function rerender(after){setTimeout(()=>{const a=document.activeElement,k=a&&a.d
 
 let lastF=null;
 document.addEventListener('input',e=>{const t=e.target,k={mto:'to',msj:'subj',mbd:'body'}[t.id];if(k)draft[k]=t.value;
+ if(t.dataset&&t.dataset.scf){SC.doc[t.dataset.scf]=t.value;return}if(t.id==='scd'){SC.doc.date=t.value;return}
  if(med&&t.dataset&&t.dataset.k&&t.closest('.medit')){const ks=t.dataset.k.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();save()}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&/^s\.(ref|note|bank|title|sign|mail\.\w+\.(subj|body)|ltpl\.\w+\.(subj|intro|outro)|qrt\.(mailSubj|mailBody|wa))$/.test(t.dataset.k))lastF=t.dataset.k});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-a="ph"]'))e.preventDefault()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||!loaded)return;
  const a=b.dataset.a,i=+b.dataset.i;
- if(a==='tab'){tab=b.dataset.i;mdl='';med='';cmp=false;render();if(tab==='doc')loadDocs();if(tab==='rd')loadInbox();return}
+ if(a==='tab'){tab=b.dataset.i;mdl='';med='';cmp=false;render();if(tab==='doc'||tab==='rd')loadDocs();if(tab==='rd')loadInbox();return}
  if(a==='ctab'){ctab=b.dataset.v;render();scrollTo(0,0);if(ctab==='info')loadDocs();return}
  if(a==='goTo'){const[t1,s1,x1]=b.dataset.v.split(':');tab=t1;if(t1==='rd'&&s1){rtab=s1;rtabU=true}if(x1)lm=x1;render();scrollTo(0,0);if(tab==='rd'){updLast();loadInbox()}return}
  if(a==='goPay'){const k=b.dataset.v,[f,to,...r]=k.split('|'),key=r.join('|'),p=S.pay[k]||{};if(f.slice(5)==='01-01'&&to===f.slice(0,4)+'-12-31'){S.pmode='year';S.year=+f.slice(0,4)}else{S.pmode='custom'}S.period={from:f,to};save();tab='abr';mkind=p.lvl?'dun':'rem';mdl=key;cmp=false;loadDocs();render();return}
- if(a==='rtab'){rtab=b.dataset.v;rtabU=true;render();scrollTo(0,0);if(rtab==='erf')updLast();if(rtab==='in')loadInbox();return}
+ if(a==='rtab'){rtab=b.dataset.v;rtabU=true;render();scrollTo(0,0);if(rtab==='erf')updLast();if(rtab==='list')loadDocs();if(rtab==='in')loadInbox();return}
  if(a==='stab'){stab=b.dataset.v;render();scrollTo(0,0);return}
  if(a==='about'){tab='cfg';ctab='info';mdl='';med='';wn=null;render();scrollTo(0,0);return}
  if(a==='wnClose'){seenVer();wn=null;render();return}
@@ -1242,6 +1321,11 @@ document.addEventListener('click',e=>{
  if(a==='inNo'){inAct(b.dataset.v,false);return}
  if(a==='inFetch'){st('Rufe Postfach ab …');post('api/inbox/fetch',{}).then(j=>{INB.state=j.state;return loadInbox().then(()=>{render();st(j.state.error||(j.new?j.new+' neue Mail(s)':'Keine neuen Mails'))})}).catch(e=>st(e.message));return}
  if(a==='ablAll'){ablAll(b.dataset.v==='prt');return}
+ if(a==='docNew'){docNew=true;render();return}
+ if(a==='docNewX'){docNew=false;SC.doc=scNew();render();return}
+ if(a==='scSave'){if(!scBusy)scSaveDoc();return}
+ if(a==='scRot'){const p=SC[b.dataset.v].pages[i];if(p){p.rot=(p.rot+90)%360;scRefresh(b.dataset.v)}return}
+ if(a==='scRm'){const s=SC[b.dataset.v];if(i<0)s.pdf=null;else s.pages.splice(i,1);scRefresh(b.dataset.v);return}
  if(a==='docDel'){const v=b.dataset.v;if(dArm!==v){armDel(v);return}dArm='';delDocs([v]);return}
  if(a==='docDelSel'){if(dArm!=='sel'){armDel('sel');return}dArm='';delDocs(dsel);return}
  if(a==='stvT'){stv=!stv;try{localStorage.setItem('gs_stv',stv?'1':'0')}catch(_){}render();return}
@@ -1283,7 +1367,7 @@ document.addEventListener('click',e=>{
   const m=$('#rm').value,d=pd($('#rdd').value),v=pnum($('#rv').value);
   if(!m||!d||isNaN(v)){st('Bitte Zähler, Datum und Stand angeben');return}
   {const M=S.meters.find(x=>x.id===m);if(M&&!mAt(M,d)){const o=S.meters.find(x=>x.id!==M.id&&x.g===M.g&&mAt(x,d));st('Am '+fd(d)+' war '+M.no+' nicht eingebaut ('+(M.in?'Einbau '+fd(M.in):'')+(M.in&&M.out?', ':'')+(M.out?'Ausbau '+fd(M.out):'')+'), der Stand würde nicht berechnet.'+(o?' An dem Tag war '+o.no+' eingebaut, den habe ich ausgewählt. Bitte erneut speichern.':' Bitte Datum oder Ein-/Ausbau unter Stammdaten → Zähler prüfen.'));if(o){lm=o.id;showOut=showOut||!!o.out;render();$('#rdd').value=fd(d);$('#rv').value=nf(v)}return}}
-  lm=m;S.readings=S.readings.filter(r=>!(r.m===m&&r.d===d));S.readings.push({m,d,v})}
+  lm=m;S.readings=S.readings.filter(r=>!(r.m===m&&r.d===d));S.readings.push({m,d,v});if(scHas('erf'))setTimeout(()=>scSaveErf(m,d),0)}
  save();render()
 });
 
