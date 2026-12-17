@@ -1,3 +1,7 @@
+## 1.11.3
+
+- Ableseanschreiben: Der Brief sagt jetzt ausdrücklich, dass Zählerstände per E-Mail nur an die Zählerstands-Adresse geschickt werden sollen und nicht an die allgemeine Absender-Adresse, damit sie automatisch im Eingang landen
+
 ## 1.11.2
 
 - Hilfe erweitert: Welcher Abrechnungszeitraum gilt, welche Zählerstände zählen, ab wann „Zeitraum komplett“ angezeigt wird und wie hochgerechnet wird (Abrechnung → Verbrauch bisher → „Wie wird gerechnet?“ und Reiter „Dokumentation“)
