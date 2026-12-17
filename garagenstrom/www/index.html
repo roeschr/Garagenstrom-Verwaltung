@@ -360,6 +360,48 @@ function vSofar(c){
  ${vb?`<div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th><th>Abgelesen</th><th class="r">Verbrauch bisher</th><th class="r">Strom bisher</th><th class="r">Hochrechnung Zeitraum</th><th></th></tr>${rows}
  <tr><td colspan="3"><b>Summe</b></td><td class="r"><b>${nf(tk)} kWh</b></td><td class="r"><b>${eur(tc)}</b></td><td colspan="2"></td></tr></table></div>
  ${info('Wie wird gerechnet?','<b>Zeitraum:</b> Gerechnet wird immer für den oben gewählten Abrechnungszeitraum, hier '+fd(S.period.from)+' – '+fd(S.period.to)+' ('+pd0+' Tage). Für das laufende Jahr oben das aktuelle Jahr wählen.<br><b>Anfangsstand</b> ist wie bei der Abrechnung der Stand am nächsten zum Beginn des Zeitraums, höchstens '+Math.min(60,Math.floor(pd0/2))+' Tage entfernt (bei einem Zählerwechsel der Einbaustand). <b>Endstand</b> ist der Stand am nächsten zum Ende des Zeitraums; gibt es den noch nicht, der letzte eingetragene Stand im Zeitraum.<br><b>Strom bisher</b> ist Verbrauch mal Arbeitspreis ('+nf(pb,4)+' €/kWh'+(brutto?' inkl. MwSt':' netto')+').<br><b>Zeitraum komplett:</b> Liegt der jüngste Stand eines Nutzers am '+fd(addDays(S.period.to,-14))+' oder später (höchstens 14 Tage vor dem Ende oder danach), ist der Zeitraum komplett und es wird nichts hochgerechnet.<br><b>Hochrechnung:</b> Ist der jüngste Stand älter, rechnet die App den Tagesdurchschnitt hoch: Verbrauch bisher ÷ Tage vom Anfangs- bis zum jüngsten Stand × '+pd0+' Tage. Liegen weniger als 14 Tage zwischen den beiden Ständen oder ist ein Stand kleiner als der vorige, steht dort „–“. Die Hochrechnung ist nur ein grober Anhaltspunkt, im Winter wird oft mehr verbraucht. In die Abrechnung selbst geht nie eine Hochrechnung ein.')}`:''}</section>`}
+// Vergleich: Zählerstände linear auf den Stichtag umrechnen (wie Versorger bei fehlendem Stichtagsstand)
+function vStand(m,dt){
+ if(m.in&&dt<m.in||m.out&&dt>m.out)return null;
+ const rs=S.readings.filter(r=>r.m===m.id&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out)).sort((x,y)=>x.d<y.d?-1:1);
+ if(rs.some(r=>r.d===dt))return null;
+ const D=d=>Date.parse(d)/864e5,lo=rs.filter(r=>r.d<dt),hi=rs.filter(r=>r.d>dt);let p,q,k;
+ if(lo.length&&hi.length){p=lo[lo.length-1];q=hi[0];k='i'}
+ else if(lo.length>=2){p=lo[lo.length-2];q=lo[lo.length-1];k='x'}
+ else if(hi.length>=2){p=hi[0];q=hi[1];k='x'}
+ else return null;
+ return{m:m.id,d:dt,v:Math.round((p.v+(q.v-p.v)*(D(dt)-D(p.d))/(D(q.d)-D(p.d)))*100)/100,virt:k,p:p.d,q:q.d}}
+function calcStich(){
+ const o=S.readings,{from,to}=S.period,end=addDays(to,1),V=[];
+ if(from<=to)S.meters.forEach(m=>[from,end].forEach(dt=>{const x=vStand(m,dt);if(x)V.push(x)}));
+ S.readings=o.concat(V);try{return calc()}finally{S.readings=o}}
+let stv=false;try{stv=localStorage.getItem('gs_stv')==='1'}catch(_){}
+function vStich(c){
+ const head=`<section class="np"><div class="ovh"><h2>Vergleich: Stände auf den Stichtag umgerechnet</h2><button class="l" data-a="stvT" aria-expanded="${stv}">${stv?'Ausblenden':'Anzeigen'}</button></div>
+ <p class="mut">Nur zum Vergleich, ändert keine Abrechnung. Statt des nächstgelegenen Stands wird jeder Zählerstand linear auf den ${fd(S.period.from)} und den ${fd(addDays(S.period.to,1))} (Tageswechsel nach dem ${fd(S.period.to)}) umgerechnet, so wie es Versorger und Vermieter bei fehlenden Stichtagsständen meist machen.</p>`;
+ if(!stv)return head+'</section>';
+ if(c.badP)return head+'<p class="warn">Zeitraum prüfen.</p></section>';
+ const x=calcStich(),s=c.s,fx=1+(+s.vat||0)/100,pb=s.vatTax?s.price*fx:s.price,brutto=s.incl||s.vatTax,end=addDays(S.period.to,1);
+ const nP=end.slice(5)==='01-01'?{from:end,to:end.slice(0,4)+'-12-31'}:{from:end,to:addDays(end,c.days-1)};
+ let pn2=null;try{const cn=calcFor(nP),s2=cn.s;pn2=s2.vatTax?s2.price*(1+(+s2.vat||0)/100):s2.price}catch(_){}
+ const lb=id=>{const m=S.meters.find(z=>z.id===id)||{};return esc(m.no||m.nr||'Zähler')},st=(a,b)=>{if(!b||!b.virt)return'';return`${lb(a.m)}: ${nf(a.v)} am ${fd(a.d)} → ${nf(b.v)} zum ${fd(b.d)} (${b.virt==='i'?'zwischen '+fd(b.p)+' und '+fd(b.q)+' interpoliert':'aus '+fd(b.p)+' und '+fd(b.q)+' fortgeschrieben'})`};
+ const notes=(rs,Y)=>rs.map((r,i)=>{const y=Y[i];if(!r||!y||r.kwh==null||y.kwh==null)return'';return[st(r.a,y.a),st(r.b,y.b)].filter(Boolean).join('<br>')}).filter(Boolean).join('<br>');
+ let dk=0,dg=0,est=false,rows='';
+ c.docs.forEach(d=>{const e=x.docs.find(z=>z.key===d.key);
+  const A=[],B=[];d.rows.forEach(r=>{const rb_=e&&e.rows.find(z=>z.g.id===r.g.id);(r.rs||[]).forEach(q=>{A.push(q);B.push(rb_&&(rb_.rs||[]).find(z=>z.m.id===q.m.id))})});
+  const nt=notes(A,B);if(B.some(b=>b&&b.b&&b.b.virt==='x'))est=true;
+  const okA=!d.bad,okB=e&&!e.bad,dkw=okA&&okB?e.kwh-d.kwh:null,dge=okA&&okB?r2(e.gross-d.gross):null;if(dkw!=null){dk+=dkw;dg+=dge}
+  rows+=`<tr><td>${esc(d.rows.map(r=>r.g.no).join(', '))}</td><td class="nu" title="${esc(d.p?pl(d.p):'')}">${esc(d.p?pl(d.p):'–')}</td>
+  <td class="r">${okA?nf(d.kwh)+' kWh':'–'}</td><td class="r">${okB?nf(e.kwh)+' kWh':'–'}</td><td class="r ${dkw&&Math.abs(dkw)>=1?'warn':''}">${dkw!=null?(dkw>0?'+':'')+nf(dkw)+' kWh':'–'}</td>
+  <td class="r">${okA?eur(d.gross):'–'}</td><td class="r">${okB?eur(e.gross):'–'}</td><td class="r"><b>${dge!=null?(dge>0?'+':'')+eur(dge):'–'}</b></td>
+  <td class="r">${dkw!=null&&pn2!=null?(()=>{const w=r2(dkw*(pb-pn2));return(w>0?'+':'')+eur(w)})():'–'}</td>
+  <td class="mut" style="font-size:12px">${nt||(okA&&okB?'Stände liegen schon auf dem Stichtag':!okA?'Abrechnung noch nicht möglich':'Stand nicht umrechenbar (zu wenige Stände)')}</td></tr>`});
+ const mA=c.main,mB=x.main,mn=!mA.bad&&!mB.bad;
+ return head+`<div class="kpi"><div class="mut">Hauptzähler jetzt / Stichtag<b>${mA.bad?'–':nf(mA.kwh)} / ${mB.bad?'–':nf(mB.kwh)} kWh</b></div><div class="mut">Differenz (Verluste) jetzt / Stichtag<b>${mA.bad?'–':nf(c.diff)} / ${mB.bad?'–':nf(x.diff)} kWh</b></div><div class="mut">Arbeitspreis dieser / nächster Zeitraum<b>${nf(pb,4)} / ${pn2!=null?nf(pn2,4):'–'} €/kWh</b></div></div>
+ <div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th><th class="r">Verbrauch jetzt</th><th class="r">Verbrauch Stichtag</th><th class="r">Unterschied</th><th class="r">Betrag jetzt</th><th class="r">Betrag Stichtag</th><th class="r">Unterschied</th><th class="r">Wirkung über 2 Zeiträume</th><th>Umgerechnete Stände</th></tr>${rows}
+ <tr><td colspan="4"><b>Summe</b></td><td class="r"><b>${(dk>0?'+':'')+nf(dk)} kWh</b></td><td colspan="2"></td><td class="r"><b>${(dg>0?'+':'')+eur(r2(dg))}</b></td><td colspan="2"></td></tr></table></div>
+ ${est?'<p class="warn">Für mindestens einen Zähler gibt es noch keinen Stand nach dem '+fd(end)+', der Endstand wurde deshalb aus den beiden letzten Ständen fortgeschrieben. Aussagekräftig wird der Vergleich, sobald die Stände nach dem Stichtag (z. B. Anfang Januar) eingetragen sind.</p>':''}
+ ${info('Wie wird verglichen?','<b>Jetzt</b> ist die normale Abrechnung: je Zähler der Stand, der dem Stichtag am nächsten liegt, unverändert. <b>Stichtag</b> rechnet jeden Stand, der nicht genau auf dem Stichtag liegt, linear um: liegt ein Stand davor und einer danach, wird dazwischen interpoliert (Beispiel: 1.000 am 15.12. und 1.170 am 10.01. ergeben zum 01.01. 1.000 + 170 × 17/26 ≈ 1.111). Gibt es noch keinen Stand danach, wird der Tagesverbrauch der beiden letzten Stände fortgeschrieben. Für Hauptzähler und Garagenzähler gleich, Differenz, MwSt und Pauschalen werden wie in der Abrechnung neu gerechnet.<br><b>Wirkung über 2 Zeiträume:</b> Was in diesem Zeitraum mehr oder weniger berechnet wird, fällt im nächsten Zeitraum genau andersherum an, nur zum Preis des nächsten Zeitraums. Unterm Strich bleibt ungefähr Unterschied in kWh × (Arbeitspreis dieser − nächster Zeitraum)'+(brutto?' inkl. MwSt':' netto')+'. Ohne hinterlegten Tarif für den nächsten Zeitraum gilt derselbe Preis, dann ist die Wirkung null. Plus heißt: Mit der Stichtagsumrechnung zahlt der Nutzer über beide Zeiträume zusammen mehr, minus heißt weniger.')}</section>`}
 const gm=id=>{const rs=S.meters.filter(m=>m.g===id).map(cons).filter(x=>!x.skip);const bad=!rs.length||rs.some(x=>x.kwh==null||x.kwh<0);return{rs,bad,kwh:bad?null:rs.reduce((t,x)=>t+x.kwh,0)}};
 
 const badMsg=r=>{if(r.rs.some(x=>x.kwh<0))return'Stand prüfen: neuer Stand kleiner als alter';const x=r.rs.find(x=>x.miss);return x?esc(x.miss)+' von Zähler '+esc(x.m.nr||'ohne Nr.')+' fehlt (unter „'+(x.mt?'Stammdaten → Zähler':'Zählerstände')+'“ eintragen)':'Kein Zähler zugeordnet'};
@@ -778,7 +820,7 @@ function vAbr(){
   <td><div class="acts"><button class="b" data-a="open" data-kind="abr" data-v="${esc(d.key)}" title="Abrechnung erstellen">Abrechnung</button>${p.st!=='bezahlt'&&p.due?`<button class="${p.due<today()?'b':'l'}" data-a="open" data-kind="${p.lvl?'dun':'rem'}" data-v="${esc(d.key)}" title="${p.lvl?'Mahnung erstellen':'Zahlungserinnerung erstellen'}">${p.lvl?'Mahnung':'Erinnerung'}</button>`:''}${p.lvl?`<span class="mut" title="gesendet">${p.lvl>1?'Mahnung':'Erinnerung'} ✓</span>`:''}</div></td></tr>`});
  h+=`<tr><td colspan="${nc-3}"><b>Summe aller Abrechnungen</b></td><td class="r"><b>${eur(tot)}</b></td><td colspan="4"></td></tr>
  <tr><td colspan="${nc-3}">davon noch offen</td><td class="r ${open?'warn':''}">${eur(open)}</td><td colspan="4"></td></tr></table></div></section>`;
- return h+sf
+ return h+sf+vStich(c)
 }
 
 let showOut=false;
@@ -1202,6 +1244,7 @@ document.addEventListener('click',e=>{
  if(a==='ablAll'){ablAll(b.dataset.v==='prt');return}
  if(a==='docDel'){const v=b.dataset.v;if(dArm!==v){armDel(v);return}dArm='';delDocs([v]);return}
  if(a==='docDelSel'){if(dArm!=='sel'){armDel('sel');return}dArm='';delDocs(dsel);return}
+ if(a==='stvT'){stv=!stv;try{localStorage.setItem('gs_stv',stv?'1':'0')}catch(_){}render();return}
  if(a==='vbT'){vb=!vb;try{localStorage.setItem('gs_vb',vb?'1':'0')}catch(_){}render();return}
  if(a==='pushTest'){pushTest();return}
  if(a==='pushReload'){PUSH=null;render();return}
