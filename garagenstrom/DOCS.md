@@ -28,6 +28,34 @@ einem anderen Gerät gespeichert, lädt die App diesen Stand und meldet es oben 
 In der bisherigen Version „Alle Daten als JSON exportieren“, dann hier unter
 „Einstellungen → Datensicherung“ die Datei bei „Sicherung wiederherstellen“ auswählen.
 
+## Abrechnungszeitraum und Hochrechnung
+
+**Welcher Zeitraum gilt?** Im Reiter „Abrechnung“ oben unter „Abrechnungszeitraum“. Standard ist ein ganzes
+Kalenderjahr (01.01. bis 31.12.), beim ersten Start das Vorjahr. Mit „frei wählen (Zwischenabrechnung)“ gibst du
+Von und Bis selbst an; Grundpreis und Messstellenbetrieb werden dann anteilig nach Tagen (Tage/365) berechnet.
+Es gilt der jüngste Tarif, der am ersten Tag des Zeitraums schon gültig ist.
+
+**Welche Zählerstände zählen?** Je Zähler der Stand, der am nächsten am Beginn bzw. am Tag nach dem Ende des
+Zeitraums liegt, höchstens 60 Tage entfernt (bei einem kürzeren freien Zeitraum höchstens die halbe Länge). Ein am
+10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und
+Ausbaustände bei einem Zählerwechsel gelten exakt. Fehlt ein Stand, wartet die Abrechnung darauf: In die
+Abrechnung selbst geht nie eine Hochrechnung ein.
+
+**Verbrauch bisher (Reiter „Abrechnung“):** Zwischenstand je Nutzer für den gewählten Zeitraum, vom Anfangsstand
+bis zum Stand am Ende des Zeitraums oder, wenn es den noch nicht gibt, bis zum jüngsten eingetragenen Stand. Nur
+Garagenzähler, ohne Hauptzähler, Verluste, Grundpreis und Pauschalen. Die Spalte „Hochrechnung Zeitraum“ zeigt:
+
+- **„Zeitraum komplett“**, sobald der jüngste Stand höchstens 14 Tage vor dem Ende des Zeitraums liegt oder
+  danach (bei einem Kalenderjahr also ab dem 17.12.). Dann wird nichts hochgerechnet.
+- **„≈ … kWh“** (Hochrechnung), wenn der jüngste Stand älter ist: Verbrauch bisher ÷ Tage vom Anfangs- bis zum
+  jüngsten Stand × Tage im Zeitraum. Beispiel: 300 kWh vom 05.01. bis 05.07. (181 Tage) ergeben
+  300 ÷ 181 × 365 ≈ 605 kWh. Das ist nur ein grober Anhaltspunkt, im Winter wird oft mehr verbraucht.
+- **„–“**, solange weniger als 14 Tage zwischen Anfangs- und jüngstem Stand liegen, ein Stand fehlt oder ein
+  neuer Stand kleiner als der alte ist.
+
+Wer das laufende Jahr sehen will, wählt oben das aktuelle Jahr als Abrechnungsjahr. Die Karte „Verbrauch bisher“
+in der Übersicht zeigt immer das laufende Kalenderjahr, ohne Hochrechnung.
+
 ## Dokumentenablage
 
 Jedes PDF, das du mit „PDF ablegen“ oder „Per E-Mail senden“ erzeugst, legt die App im
