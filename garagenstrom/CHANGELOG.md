@@ -1,3 +1,7 @@
+## 1.12.0
+
+- Neu unter Abrechnung: „Vergleich: Stände auf den Stichtag umgerechnet“ zeigt je Abrechnung, was herauskäme, wenn Zählerstände wie bei Versorgern linear auf den 01.01. umgerechnet würden, in kWh und Euro, mit Wirkung über zwei Zeiträume bei unterschiedlichen Preisen. Nur zum Vergleich, die Abrechnung selbst bleibt unverändert
+
 ## 1.11.2
 
 - Hilfe erweitert: Welcher Abrechnungszeitraum gilt, welche Zählerstände zählen, ab wann „Zeitraum komplett“ angezeigt wird und wie hochgerechnet wird (Abrechnung → Verbrauch bisher → „Wie wird gerechnet?“ und Reiter „Dokumentation“)
