@@ -742,6 +742,26 @@ def push_findings(today=None):
         if miss:
             out.append("Ablesefrist %s.%s.%s vorbei, es fehlen noch Stände: %s" % (a["due"][8:10], a["due"][5:7], a["due"][:4], ", ".join(miss[:10]) + (" …" if len(miss) > 10 else "")))
 
+    # Ablesetag des Versorgers: eine Woche vorher, am Tag, und danach, solange der Hauptzählerstand fehlt
+    vd = a.get("vdate") or ""
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", vd):
+        n = round((time.mktime(time.strptime(vd, "%Y-%m-%d")) - time.mktime(time.strptime(today, "%Y-%m-%d"))) / 86400)
+        mains = {m.get("id") for m in d.get("meters", []) if m.get("g") == "main"}
+        done = False
+        for r in d.get("readings", []):
+            try:
+                if r.get("m") in mains and abs(round((time.mktime(time.strptime(r.get("d", ""), "%Y-%m-%d")) - time.mktime(time.strptime(vd, "%Y-%m-%d"))) / 86400)) <= 3:
+                    done = True
+            except ValueError:
+                pass
+        vt = "%s.%s.%s" % (vd[8:10], vd[5:7], vd[:4])
+        if not done and 1 <= n <= 7:
+            out.append("Ablesung des Versorgers am %s: Hauptzähler an dem Tag ablesen, melden und in der App eintragen" % vt)
+        elif not done and n == 0:
+            out.append("Heute Ablesung des Versorgers: Hauptzähler ablesen, melden und in der App eintragen")
+        elif not done and -14 <= n < 0:
+            out.append("Hauptzählerstand zur Ablesung des Versorgers am %s fehlt noch in der App" % vt)
+
     es = IMAP_STATE.get("err_since") or ""
     if zaddr() and es and time.time() - time.mktime(time.strptime(es, "%Y-%m-%dT%H:%M:%S")) > 86400:
         out.append("Der Abruf des Zählerstand-Postfachs schlägt seit %s.%s. fehl: %s" % (es[8:10], es[5:7], IMAP_STATE.get("error", "")))
