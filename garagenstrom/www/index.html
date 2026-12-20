@@ -275,7 +275,7 @@ const pl=p=>[p.fn,p.ln].filter(Boolean).join(' ');
 const pa=p=>[[p.street,p.nr].filter(Boolean).join(' '),[p.zip,p.city].filter(Boolean).join(' ')].filter(Boolean);
 const nxt=k=>(k==='p'?'K':k==='g'?'G':'Z')+String(++S.seq[k]).padStart(3,'0');
 const gg=id=>S.garages.find(g=>g.id===id);
-const ml=m=>{const g=gg(m.g),p=g&&pn(g.pid);return(m.no?m.no+' · ':'')+(m.g==='main'?'Hauptzähler':'Garage '+(g?g.no:'?')+(p?' ('+pl(p)+')':''))+' · Nr. '+(m.nr||'fehlt')+(m.out?' · ausgebaut '+fd(m.out):m.in?' · seit '+fd(m.in):'')};
+const ml=m=>{const g=gg(m.g),p=g&&pn(g.pid);return(m.no?m.no+' · ':'')+(m.g==='main'?'Hauptzähler':'Garage '+(g?g.no:'?')+(p?' ('+pl(p)+')':''))+' · Zähler-ID '+(m.nr||'fehlt')+(m.out?' · ausgebaut '+fd(m.out):m.in?' · seit '+fd(m.in):'')};
 const mAt=(m,d)=>(!m.in||d>=m.in)&&(!m.out||d<=m.out);
 let rf='',rp='',lm='',mdl='',mkind='abr',det=true,vb=false;try{det=localStorage.getItem('gs_det')!=='0';vb=localStorage.getItem('gs_vb')==='1'}catch(_){}
 function syncP(){if(S.pmode!=='custom'){S.year=+S.year||y-1;S.period={from:S.year+'-01-01',to:S.year+'-12-31'}}}
