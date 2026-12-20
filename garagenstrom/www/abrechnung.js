@@ -100,3 +100,13 @@ function calc(){
  return{main,rows,docs,sum,diff,n,s,pf,days,pend,badP}
 }
 function calcFor(P){const o=S.period;S.period=P;try{return calc()}finally{S.period=o}}
+
+// ---- Festschreiben verschickter Abrechnungen ----
+// Kopie von Abrechnung und Rechengrundlage zum Zeitpunkt des Versands. Spätere Änderungen an Ständen oder Tarif ändern sie nicht.
+function snapDoc(c,d){return JSON.parse(JSON.stringify({c:{s:c.s,main:{bad:c.main.bad,kwh:c.main.kwh},sum:c.sum,diff:c.diff,n:c.n,pf:c.pf,days:c.days},d}))}
+// Bereits gezahlter Betrag, der auf eine Korrekturabrechnung angerechnet wird: alles, was bis zur alten Abrechnung gezahlt wurde.
+const fixCred=(old,paid)=>old?r2((old.cred||0)+(paid?old.pay:0)):0;
+// Neue festgeschriebene Abrechnung. no: Abrechnungsnummer, old: bisher festgeschriebene (bei Korrektur), paid: alte Abrechnung schon bezahlt.
+function newFix(c,d,no,date,old,paid){
+ const cred=fixCred(old,paid);
+ return{no,date,amt:d.gross,cred,pay:r2(d.gross-cred),snap:snapDoc(c,d),...(c.main.bad?{noMain:1}:{}),...(old?{corr:old.no,corrDate:old.date}:{})}}

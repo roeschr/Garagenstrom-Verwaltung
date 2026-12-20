@@ -64,6 +64,14 @@ an, übrig bleibt also etwa Unterschied in kWh × Preisunterschied. Liegt ein St
 wird dazwischen interpoliert; gibt es noch keinen danach, wird fortgeschrieben (dann nur eine Schätzung). Die
 Abrechnung selbst ändert sich dadurch nicht.
 
+## Festschreiben, Nummern und Korrekturen
+
+Beim ersten Drucken, Ablegen oder Senden einer Abrechnung vergibt die App eine fortlaufende Nummer je Jahr (2026-001, 2026-002 …) und speichert die Abrechnung genau so, wie sie rausgeht. Jeder weitere Ausdruck, jede Erinnerung und Mahnung nutzt diese Fassung, auch wenn du später Stände oder Preise änderst. Weicht die aktuelle Berechnung davon ab, steht in der Abrechnungsliste der neue Betrag mit dem Knopf **Korrekturabrechnung**. Die Korrektur bekommt eine neue Nummer, nennt die ersetzte Nummer und rechnet eine schon bezahlte Summe an: Es bleibt die Nachzahlung oder eine Erstattung.
+
+Fehlt der Stand des Hauptzählers, zeigt das Abrechnungsfenster einen Hinweis. Verschicken lässt sich die Abrechnung erst nach **Trotzdem ohne Verlustanteil abrechnen**; die Liste vermerkt das bei der Nummer.
+
+Unter **Einstellungen → Zahlung & Mahnwesen** stehen der Verzugshinweis (erscheint in der Abrechnung) und der Datenschutzhinweis (klein gedruckt in der Abrechnung und im Ableseanschreiben). Leer lassen schaltet sie ab.
+
 ## Dokumentenablage
 
 Jedes PDF, das du mit „PDF ablegen“ oder „Per E-Mail senden“ erzeugst, legt die App im
