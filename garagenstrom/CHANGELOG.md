@@ -1,3 +1,7 @@
+## 1.13.5
+
+- Intern: Die Rechenlogik der Abrechnung liegt jetzt in einer eigenen Datei und wird bei jeder Änderung automatisch mit 17 Beispielfällen geprüft (Jahres- und Zwischenabrechnung, Zählerwechsel, Verluste und Gutschrift, fehlende Stände, MwSt, Pauschalen, Tarifwahl, Stichtagsvergleich). An den Beträgen ändert sich nichts
+
 ## 1.13.4
 
 - Sicherheit: Die App nimmt Änderungen nur noch von ihrer eigenen Seite an. Eine fremde Webseite im selben Netz kann so keine Mails auslösen, Dokumente löschen oder Daten überschreiben (wichtig, falls der Direktzugang über Port 8099 eingeschaltet ist)

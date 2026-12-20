@@ -1,0 +1,201 @@
+// Tests der Abrechnungslogik (garagenstrom/www/abrechnung.js). Start: node --test tests/
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'garagenstrom', 'www', 'abrechnung.js'), 'utf8');
+
+// Lädt die Rechenlogik in eine eigene Umgebung mit dem App-Zustand S.
+function app(S) {
+  const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
+  vm.runInContext(SRC, ctx);
+  const f = n => vm.runInContext(n, ctx);
+  return { S, calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+}
+
+// Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
+function settings(o = {}) {
+  return { price: 0.30, base: 120, mess: 0, mtype: 'manual', fees: [], diff: 'consumption', vatOn: false, vat: 19, vatMode: 'incl', group: 'garage', ...o };
+}
+
+// Zwei Garagen, Hauptzähler und je ein Garagenzähler; readings: {meterId: [[datum, stand], ...]}
+function state(readings, o = {}) {
+  const S = {
+    s: settings(o.s),
+    people: [{ id: 'p1', fn: 'Anna', ln: 'A' }, { id: 'p2', fn: 'Ben', ln: 'B' }],
+    garages: [{ id: 'g1', no: 'G001', pid: 'p1' }, { id: 'g2', no: 'G002', pid: 'p2' }],
+    meters: [{ id: 'main', g: 'main', nr: 'H1' }, { id: 'm1', no: 'Z001', g: 'g1', nr: '111' }, { id: 'm2', no: 'Z002', g: 'g2', nr: '222' }],
+    readings: [],
+    tariffs: [],
+    period: { from: '2025-01-01', to: '2025-12-31' },
+    pmode: 'year',
+    pay: {},
+    ...o.S,
+  };
+  for (const [m, rs] of Object.entries(readings)) for (const [d, v] of rs) S.readings.push({ m, d, v });
+  return S;
+}
+
+const YEAR = {
+  main: [['2025-01-01', 1000], ['2026-01-01', 1500]],
+  m1: [['2025-01-01', 100], ['2026-01-01', 300]],
+  m2: [['2025-01-01', 500], ['2026-01-01', 750]],
+};
+const doc = (c, gid) => c.docs.find(d => d.rows.some(r => r.g.id === gid));
+
+test('Jahresabrechnung: Verbrauch, Grundpreis und Verluste nach Verbrauch', () => {
+  const c = app(state(YEAR)).calc();
+  assert.equal(c.main.kwh, 500);
+  assert.equal(c.sum, 450);
+  assert.equal(c.diff, 50);
+  const a = doc(c, 'g1'), b = doc(c, 'g2');
+  assert.equal(a.kwh, 200);
+  assert.equal(b.kwh, 250);
+  // Garage 1: 200 kWh × 0,30 = 60,00; Grundpreis 120/2 = 60,00; Verlust 50 × 200/450 = 22,22 kWh × 0,30 = 6,67
+  assert.equal(a.rows[0].energy, 60);
+  assert.equal(a.rows[0].base, 60);
+  assert.equal(a.rows[0].dc, 6.67);
+  assert.equal(a.gross, 126.67);
+  // Garage 2: 75,00 + 60,00 + 27,78 kWh × 0,30 = 8,33
+  assert.equal(b.gross, 143.33);
+  // Zusammen genau die Kosten des Hauptzählers: 500 × 0,30 + 120
+  assert.equal(app(state(YEAR)).r2(a.gross + b.gross), 270);
+});
+
+test('Verluste gleichmäßig verteilt', () => {
+  const c = app(state(YEAR, { s: { diff: 'equal' } })).calc();
+  assert.equal(doc(c, 'g1').rows[0].dk, 25);
+  assert.equal(doc(c, 'g2').rows[0].dk, 25);
+});
+
+test('Garagenzähler zeigen mehr als der Hauptzähler: Gutschrift', () => {
+  const r = { ...YEAR, main: [['2025-01-01', 1000], ['2026-01-01', 1440]] };
+  const c = app(state(r)).calc();
+  assert.equal(c.diff, -10);
+  assert.ok(doc(c, 'g1').rows[0].dc < 0);
+});
+
+test('Stand bis 60 Tage neben dem Stichtag zählt, weiter weg nicht', () => {
+  const near = { ...YEAR, m1: [['2025-01-01', 100], ['2026-01-10', 300]] };
+  assert.equal(doc(app(state(near)).calc(), 'g1').kwh, 200);
+  const far = { ...YEAR, m1: [['2025-01-01', 100], ['2026-03-15', 300]] };
+  const c = app(state(far)).calc();
+  assert.ok(doc(c, 'g1').bad);
+  assert.match(c.rows.find(r => r.g.id === 'g1').rs[0].miss, /Endstand/);
+});
+
+test('Fehlender Garagenstand hält alle Abrechnungen zurück', () => {
+  const r = { ...YEAR, m2: [['2025-01-01', 500]] };
+  const c = app(state(r)).calc();
+  assert.deepEqual(c.pend, ['G002']);
+  assert.ok(doc(c, 'g1').bad, 'Garage 1 wartet, weil die Verluste von allen Zählern abhängen');
+});
+
+test('Fehlender Hauptzählerstand: Abrechnung ohne Verlustanteil', () => {
+  const r = { ...YEAR, main: [['2025-01-01', 1000]] };
+  const c = app(state(r)).calc();
+  assert.ok(c.main.bad);
+  assert.equal(c.diff, 0);
+  assert.equal(doc(c, 'g1').gross, 120); // 60 Strom + 60 Grundpreis
+});
+
+test('Zählerwechsel im Jahr: alter und neuer Zähler werden addiert', () => {
+  const S = state({ ...YEAR, m1: [['2025-01-01', 100], ['2025-06-30', 180]], m3: [['2025-06-30', 0], ['2026-01-01', 120]] });
+  S.meters.find(m => m.id === 'm1').out = '2025-06-30';
+  S.meters.push({ id: 'm3', no: 'Z003', g: 'g1', nr: '333', in: '2025-06-30' });
+  const c = app(S).calc();
+  assert.equal(doc(c, 'g1').kwh, 200); // 80 alt + 120 neu
+  assert.equal(c.diff, 50);
+});
+
+test('Zählerwechsel ohne Ausbaustand wird gemeldet', () => {
+  const S = state({ ...YEAR, m1: [['2025-01-01', 100]], m3: [['2025-06-30', 0], ['2026-01-01', 120]] });
+  S.meters.find(m => m.id === 'm1').out = '2025-06-30';
+  S.meters.push({ id: 'm3', no: 'Z003', g: 'g1', nr: '333', in: '2025-06-30' });
+  const c = app(S).calc();
+  assert.equal(c.rows.find(r => r.g.id === 'g1').rs[0].miss, 'Ausbaustand');
+});
+
+test('Neuer Stand kleiner als alter: Abrechnung gesperrt', () => {
+  const c = app(state({ ...YEAR, m1: [['2025-01-01', 300], ['2026-01-01', 100]] })).calc();
+  assert.ok(doc(c, 'g1').bad);
+});
+
+test('Zwischenabrechnung: Grundpreis anteilig nach Tagen', () => {
+  const S = state({
+    main: [['2025-01-01', 1000], ['2025-04-01', 1100]], m1: [['2025-01-01', 100], ['2025-04-01', 140]], m2: [['2025-01-01', 500], ['2025-04-01', 550]],
+  }, { S: { pmode: 'custom', period: { from: '2025-01-01', to: '2025-03-31' } } });
+  const c = app(S).calc();
+  assert.equal(c.days, 90);
+  assert.equal(doc(c, 'g1').rows[0].base, app(S).r2(60 * 90 / 365));
+});
+
+test('MwSt in den Preisen enthalten: Preise brutto, keine eigene MwSt-Zeile', () => {
+  const c = app(state(YEAR, { s: { vatOn: true, vatMode: 'incl', vat: 19 } })).calc();
+  assert.equal(c.s.price, 0.357);
+  assert.equal(c.s.base, 142.8);
+  assert.equal(doc(c, 'g1').vat, 0);
+});
+
+test('MwSt als eigene Zeile', () => {
+  const c = app(state(YEAR, { s: { vatOn: true, vatMode: 'sep', vat: 19 } })).calc();
+  const a = doc(c, 'g1');
+  assert.equal(a.net, 126.67);
+  assert.equal(a.vat, 24.07);
+  assert.equal(a.gross, 150.74);
+});
+
+test('Pauschalen: je Garage und je Nutzer, mit und ohne MwSt', () => {
+  const fees = [{ n: 'Bearbeitung', a: 4.5, per: 'contact', vat: false }, { n: 'Eigenverbrauch', a: 0.16, per: 'garage', vat: true }];
+  const S = state(YEAR, { s: { fees, group: 'contact' } });
+  S.garages[1].pid = 'p1'; // beide Garagen gehören Anna
+  const c = app(S).calc();
+  assert.equal(c.docs.length, 1);
+  const d = c.docs[0];
+  assert.equal(d.kwh, 450);
+  assert.equal(d.fee, 4.5, 'Bearbeitung nur einmal je Nutzer');
+  assert.equal(d.gross, app(S).r2(270 + 2 * 0.16 + 4.5));
+});
+
+test('Tarif: es gilt der jüngste, der am ersten Tag schon gültig ist', () => {
+  const S = state(YEAR, { s: { psrc: 'tariff' } });
+  S.tariffs = [
+    { name: 'Alt', from: '2024-01-01', price: 0.25, base: 100 },
+    { name: 'Neu', from: '2025-01-01', price: 0.30, base: 120 },
+    { name: 'Später', from: '2025-07-01', price: 0.40, base: 150 },
+  ];
+  const s = app(S).effS(500);
+  assert.equal(s.tn, 'Neu');
+  assert.equal(s.price, 0.30);
+});
+
+test('Stichtagsvergleich: Stand wird linear auf den Stichtag umgerechnet', () => {
+  // 1.000 am 15.12. und 1.170 am 10.01. ergeben zum 01.01. 1.000 + 170 × 17/26
+  const S = state({ ...YEAR, m1: [['2025-01-01', 100], ['2025-12-15', 1000], ['2026-01-10', 1170]] });
+  const x = app(S).calcStich();
+  const v = 1000 + 170 * 17 / 26;
+  assert.equal(doc(x, 'g1').kwh, Math.round(v * 100) / 100 - 100);
+  assert.equal(S.readings.length, 7, 'Stichtagsvergleich ändert die gespeicherten Stände nicht');
+});
+
+test('calcFor rechnet einen anderen Zeitraum und lässt den gewählten unverändert', () => {
+  const S = state(YEAR);
+  const c = app(S).calcFor({ from: '2025-01-01', to: '2025-06-30' });
+  assert.ok(c.docs.every(d => d.bad));
+  assert.deepEqual(S.period, { from: '2025-01-01', to: '2025-12-31' });
+});
+
+test('Produktblatt wird ausgelesen', () => {
+  const t = app(state({})).parseTariff([
+    'Produktblatt', 'Garagenstrom Fix', 'Arbeitspreis: 30,12 Cent/kWh', 'Grundpreis: 1 20,00 Euro/ Jahr',
+    'gültig ab 1. Januar 2026', 'Preisgarantie bis zum 31. Dezember 2027', 'Moderne Messeinrichtung 21,01 Euro',
+  ]);
+  assert.equal(t.name, 'Garagenstrom Fix');
+  assert.equal(t.price, 0.3012);
+  assert.equal(t.base, 120);
+  assert.equal(t.from, '2026-01-01');
+  assert.equal(t.until, '2027-12-31');
+  assert.equal(t.mod, 21.01);
+});

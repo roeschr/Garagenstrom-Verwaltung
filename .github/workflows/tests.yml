@@ -1,0 +1,19 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  abrechnung:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rechenlogik testen
+        run: node --test tests/*.test.js
+      - name: Server-Syntax prüfen
+        run: python3 -m py_compile garagenstrom/server.py
