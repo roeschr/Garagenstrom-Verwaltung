@@ -709,6 +709,23 @@ def push_findings(today=None):
     if late:
         out.append("%d %s überfällig: %s" % (len(late), "Zahlung" if len(late) == 1 else "Zahlungen", ", ".join(sorted(late)[:6]) + (" …" if len(late) > 6 else "")))
 
+    # Verjährung (§§ 195, 199 BGB): 3 Jahre ab Ende des Jahres der Fälligkeit. Ab Oktober des letzten Jahres melden.
+    ty, aut, soon, gone = int(today[:4]), today[5:7] >= "10", [], []
+    for k, p in (d.get("pay") or {}).items():
+        if not isinstance(p, dict) or p.get("st") == "bezahlt" or not p.get("due"):
+            continue
+        parts = k.split("|")
+        try:
+            y = int(p["due"][:4]) + 3
+        except ValueError:
+            continue
+        if len(parts) >= 3 and (y < ty or (y == ty and aut)):
+            (gone if y < ty else soon).append(who("|".join(parts[2:])))
+    if soon:
+        out.append("Verjährt am 31.12.%d, falls nichts unternommen wird: %s" % (ty, ", ".join(sorted(soon)[:6]) + (" …" if len(soon) > 6 else "")))
+    if gone:
+        out.append("Bereits verjährt und noch offen: %s" % (", ".join(sorted(gone)[:6]) + (" …" if len(gone) > 6 else "")))
+
     a = d.get("abl") or {}
     if a.get("due") and a["due"] < today:
         try:

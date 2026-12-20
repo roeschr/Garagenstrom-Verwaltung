@@ -17,3 +17,5 @@ jobs:
         run: node --test tests/*.test.js
       - name: Server-Syntax prüfen
         run: python3 -m py_compile garagenstrom/server.py
+      - name: Server-Meldungen testen
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
