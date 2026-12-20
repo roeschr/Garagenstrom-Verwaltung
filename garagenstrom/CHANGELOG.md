@@ -1,3 +1,7 @@
+## 1.13.3
+
+- Bezeichnungen wie vor 1.13.1 („ID“ = feste ID der App, „Nr.“/„Zählernummer“ = Nummer auf dem Zähler). Wo bisher „Nr. fehlt“ bzw. „ohne Nr.“ stand, weil keine Zählernummer hinterlegt ist, steht jetzt die ID des Zählers, z. B. „Endstand … von Zähler Z007 fehlt“. Die Zählerauswahl zeigt dann nur „Z016 · Garage G005 …“ ohne „Nr. fehlt“
+
 ## 1.13.2
 
 - Zählerauswahl (Erfassen, Eingang, Erfasste Stände): Statt „Nr. …“ steht jetzt „Zähler-ID …“ bzw. „Zähler-ID fehlt“
