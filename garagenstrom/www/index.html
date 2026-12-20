@@ -183,6 +183,7 @@ button.l{padding:5px 9px;border:1px solid var(--ln);background:transparent;color
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="qrcode.js"></script>
 <script src="abrechnung.js"></script>
+<script src="abgleich.js"></script>
 </head>
 <body>
 <main>
@@ -224,12 +225,15 @@ const STT=[['p','Nutzer'],['g','Garagen'],['m','Zähler']];let stab='p';
 function st(t){$('#st').textContent=t;$('#st').title=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
 // ---- Datenspeicherung: Server der Home-Assistant-App (api/data), Browser nur als Zwischenspeicher ----
 const API='api/data',CK='garagenstrom_cache';
-let rev=null,online=false,pend=false,busy=false,fmsg='';
+let rev=null,online=false,pend=false,busy=false,fmsg='',baseJ=null,lost=null;
+// baseJ: zuletzt mit dem Server abgeglichener Stand; lost: bei einem Konflikt verworfene eigene Fassung {base,mine}
+const setBase=()=>{baseJ=JSON.stringify(S)};
+function keepLost(){if(baseJ&&pend)lost={base:JSON.parse(baseJ),mine:JSON.parse(JSON.stringify(S))}}
 const hm=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const inFrame=(()=>{try{return window.top!==window}catch(_){return true}})();
 function bar(m){if(m!==undefined)fmsg=m;const b=$('#fbar');if(!b)return;
- b.innerHTML='<span id="fst">'+esc(fmsg)+'</span><button class="'+(online&&!pend?'l':'b')+'" data-a="fSave">'+(online?'Jetzt speichern':'Erneut verbinden')+'</button>'+(inFrame?'<button class="l" data-a="fWin" title="In eigenem Browserfenster öffnen">Eigenes Fenster</button>':'')}
-function cache(){try{localStorage.setItem(CK,JSON.stringify({S,rev,pend}))}catch(_){}}
+ b.innerHTML='<span id="fst">'+esc(fmsg)+'</span>'+(lost?'<button class="b" data-a="reapply">Meine Änderung erneut anwenden</button><button class="l" data-a="lostX">Verwerfen</button>':'')+'<button class="'+(online&&!pend?'l':'b')+'" data-a="fSave">'+(online?'Jetzt speichern':'Erneut verbinden')+'</button>'+(inFrame?'<button class="l" data-a="fWin" title="In eigenem Browserfenster öffnen">Eigenes Fenster</button>':'')}
+function cache(){try{localStorage.setItem(CK,JSON.stringify({S,rev,pend,base:pend?baseJ:null}))}catch(_){}}
 function save(){if(!loaded)return;S.upd=Date.now();pend=true;cache();clearTimeout(tm);tm=setTimeout(writeAll,400)}
 async function pull(){const r=await fetch(API,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 async function writeAll(){
@@ -237,10 +241,10 @@ async function writeAll(){
  try{
   if(rev===null){const j=await pull();rev=j.rev}
   const r=await fetch(API,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Rev':rev},body:JSON.stringify(S)});
-  if(r.status===409){const j=await r.json();if(j.data)S=mg(def(),j.data);rev=j.rev;pend=false;online=true;cache();render();
-   bar('Auf einem anderen Gerät wurde inzwischen gespeichert. Dieser Stand ist jetzt geladen, bitte die letzte Änderung prüfen.');return}
+  if(r.status===409){const j=await r.json();keepLost();if(j.data)S=mg(def(),j.data);rev=j.rev;pend=false;online=true;setBase();cache();render();
+   bar('Auf einem anderen Gerät wurde inzwischen gespeichert. Dieser Stand ist jetzt geladen.'+(lost?' Deine letzte Änderung lässt sich darauf erneut anwenden.':' Bitte die letzte Änderung prüfen.'));return}
   if(!r.ok)throw new Error('HTTP '+r.status);
-  rev=(await r.json()).rev;pend=false;online=true;cache();bar('Gespeichert um '+hm())
+  rev=(await r.json()).rev;pend=false;online=true;setBase();cache();bar('Gespeichert um '+hm())
  }catch(e){online=false;bar('Keine Verbindung zum Server. Änderungen sind im Browser zwischengespeichert und werden nachgereicht.')}
  finally{busy=false}
 }
@@ -249,8 +253,8 @@ async function sync(first){
  try{const j=await pull();online=true;
   if(pend&&(rev===j.rev||(!j.data&&rev===null))){rev=j.rev;await writeAll();if(!pend)bar('Änderungen nachgereicht um '+hm());return}
   if(!j.data){rev=j.rev;if(first&&(S.people.length||S.garages.length)){pend=true;await writeAll();bar('Daten aus diesem Browser auf den Server übertragen')}else bar('Noch keine Daten auf dem Server');return}
-  const changed=j.rev!==rev;const lost=pend;rev=j.rev;pend=false;S=mg(def(),j.data);cache();if(changed||first)render();
-  bar(lost?'Auf einem anderen Gerät wurde gespeichert. Dieser Stand ist jetzt geladen.':(first?'Geladen um ':'Aktualisiert um ')+hm())
+  const changed=j.rev!==rev;const lo=pend;if(lo)keepLost();rev=j.rev;pend=false;S=mg(def(),j.data);setBase();cache();if(changed||first)render();
+  bar(lo?'Auf einem anderen Gerät wurde gespeichert. Dieser Stand ist jetzt geladen.'+(lost?' Deine letzte Änderung lässt sich darauf erneut anwenden.':''):(first?'Geladen um ':'Aktualisiert um ')+hm())
  }catch(e){online=false;bar(first?'Keine Verbindung zum Server. Angezeigt wird der zuletzt geladene Stand.':'Keine Verbindung zum Server.')}
 }
 addEventListener('visibilitychange',()=>{if(!loaded)return;if(document.visibilityState==='hidden'){if(tm){clearTimeout(tm);writeAll()}}else if(!tm&&!busy)sync(false)});
@@ -608,6 +612,15 @@ function buildPdf(kind,key,doc0){
 let ctab='abs',med='',mpv='',dfy='',dfk='',dfp='',dfm='',CFG={mail:false,from:'',bcc:true,ablage:''},DOCS=[],cmp=false,sending=false,draft={to:'',subj:'',body:''};
 const KN={abr:'Abrechnung',rem:'Zahlungserinnerung',dun:'Mahnung',abl:'Ableseanschreiben',scan:'Eingescannt / hochgeladen'};
 async function loadCfg(){try{const r=await fetch('api/config',{cache:'no-store'});if(r.ok)CFG=await r.json()}catch(_){}}
+// Abgleich beim Start: Dokumentenliste gegen Ablageordner (Server) und Belege gegen Zählerstände (hier)
+let DCHK=null;
+async function loadChk(){try{const r=await fetch('api/docs/check',{cache:'no-store'});if(r.ok){DCHK=await r.json();if(!DOCS.length)await loadDocs();if(tab==='home'||tab==='doc')render()}}catch(_){}}
+function chkState(){const C=DCHK||{missing:[],orphan:[]},rb=DOCS.filter(x=>x.rid&&!S.readings.some(r=>r.m+'|'+r.d===x.rid));return{miss:C.missing||[],orph:C.orphan||[],rb,n:(C.missing||[]).length+(C.orphan||[]).length+rb.length}}
+function chkHtml(){const c=chkState();if(!c.n)return'';const li=a=>'<ul>'+a.slice(0,20).map(x=>'<li>'+esc(x)+'</li>').join('')+(a.length>20?'<li>… und '+(a.length-20)+' weitere</li>':'')+'</ul>';
+ return`<section><h2>Abgleich der Ablage</h2>${info('Was wird geprüft?','Beim Start vergleicht die App die Dokumentenliste mit den PDFs im Ablageordner (share) und die Zählerstand-Belege mit den erfassten Zählerständen. Unterschiede entstehen zum Beispiel, wenn Dateien im Ordner von Hand verschoben oder gelöscht wurden, ein Backup ohne den Ordner „Share“ zurückgespielt wurde oder ein Zählerstand gelöscht wurde, an dem ein Beleg hing.')}
+ ${c.miss.length?`<p class="warn"><b>${c.miss.length} ${c.miss.length===1?'Eintrag':'Einträge'} ohne Datei:</b> Die PDF fehlt im Ablageordner.</p>${li(c.miss.map(x=>x.fn+(x.name?' ('+x.name+')':'')))}<div class="acts"><button class="l" data-a="chkDrop">Einträge ohne Datei aus der Liste entfernen</button></div>`:''}
+ ${c.orph.length?`<p class="warn"><b>${c.orph.length} ${c.orph.length===1?'PDF':'PDFs'} ohne Eintrag:</b> Die Datei liegt im Ablageordner, steht aber nicht in der Liste.</p>${li(c.orph)}<div class="acts"><button class="l" data-a="chkAdopt">In die Liste aufnehmen (als „Sonstiges“)</button></div>`:''}
+ ${c.rb.length?`<p class="warn"><b>${c.rb.length} ${c.rb.length===1?'Beleg gehört':'Belege gehören'} zu keinem Zählerstand mehr.</b> Der Stand wurde gelöscht oder sein Datum geändert. Beleg öffnen und bei Bedarf unter „Zuordnung ändern“ korrigieren oder löschen.</p>${li(c.rb.map(x=>docLbl(x)+(x.name?' ('+x.name+')':'')))}`:''}</section>`}
 async function loadDocs(){try{const r=await fetch('api/docs',{cache:'no-store'});if(r.ok){DOCS=await r.json();if(mdl||tab==='doc'||(tab==='rd'&&rtab==='list')||(tab==='cfg'&&ctab==='info'))render()}}catch(_){}}
 function u8b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
 async function docPayload(r,kind,key){
@@ -753,6 +766,7 @@ function vHome(){
   const ab0=E.filter(x=>x.y<yN),so=E.filter(x=>x.y>=yN);
   if(ab0.length)T.push(['bad',`Eichfrist abgelaufen: ${esc(ab0.map(x=>lab(x)+' Ende '+x.y).join(', '))}. Nach diesem Zähler darf nicht mehr abgerechnet werden, bitte tauschen`,'go','st:m','Zähler']);
   if(so.length)T.push(['',`Eichfrist endet bald: ${esc(so.map(x=>lab(x)+' Ende '+x.y).join(', '))}. Tausch einplanen`,'go','st:m','Zähler'])}
+ {const c=chkState();if(c.n)T.push(['',`Ablage prüfen: ${[c.miss.length?c.miss.length+' ohne Datei':'',c.orph.length?c.orph.length+' PDF ohne Eintrag':'',c.rb.length?c.rb.length+' Beleg ohne Zählerstand':''].filter(Boolean).join(', ')}`,'go','doc','Dokumente'])}
  const k=(l,v,sub,cl)=>`<div><span>${l}</span><b class="${cl||''}">${v}</b><span>${sub}</span></div>`,done=ab.gs.length-ab.miss.length;
  const yr=new Date().getFullYear(),P={from:yr+'-01-01',to:yr+'-12-31'},U={};
  S.garages.forEach(g=>{const key=g.pid||'g:'+g.id;S.meters.filter(m=>m.g===g.id).map(m=>sofar(m,P)).filter(x=>!x.skip&&x.kwh!=null&&x.kwh>=0).forEach(x=>{U[key]=U[key]||{n:g.pid?pl(pn(g.pid)):g.no,v:0};U[key].v+=x.kwh})});
@@ -1170,7 +1184,7 @@ function vDoc(){
  const yo=x=>x.period?x.period.slice(11,15):(x.date||x.time).slice(0,4),ys=[...new Set(DOCS.map(yo))].sort().reverse(),pp=[...new Map(DOCS.filter(x=>x.pid).map(x=>[x.pid,x.name||x.pid])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  const L=DOCS.filter(x=>(!dfy||yo(x)===dfy)&&(!dfk||x.kind===dfk)&&(!dfp||x.pid===dfp)&&(!dfm||(dfm==='mail')===!!x.mail)).sort((a,b)=>a.time<b.time?1:-1);
  const o=(v,n,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(n)}</option>`;
- let h=docNewHtml()+`<section><h2>Dokumente</h2><div class="g" style="max-width:900px"><label>Jahr<select id="dfy">${o('','Alle Jahre',dfy)}${ys.map(y=>o(y,y,dfy)).join('')}</select></label><label>Art<select id="dfk">${o('','Alle Arten',dfk)}${Object.entries(KN).map(([k,n])=>o(k,n,dfk)).join('')}</select></label><label>Nutzer<select id="dfp">${o('','Alle Nutzer',dfp)}${pp.map(([k,n])=>o(k,n,dfp)).join('')}</select></label><label>Versand<select id="dfm">${o('','Alle',dfm)}${o('mail','per Mail verschickt',dfm)}${o('abl','nur abgelegt',dfm)}</select></label></div>
+ let h=docNewHtml()+chkHtml()+`<section><h2>Dokumente</h2><div class="g" style="max-width:900px"><label>Jahr<select id="dfy">${o('','Alle Jahre',dfy)}${ys.map(y=>o(y,y,dfy)).join('')}</select></label><label>Art<select id="dfk">${o('','Alle Arten',dfk)}${Object.entries(KN).map(([k,n])=>o(k,n,dfk)).join('')}</select></label><label>Nutzer<select id="dfp">${o('','Alle Nutzer',dfp)}${pp.map(([k,n])=>o(k,n,dfp)).join('')}</select></label><label>Versand<select id="dfm">${o('','Alle',dfm)}${o('mail','per Mail verschickt',dfm)}${o('abl','nur abgelegt',dfm)}</select></label></div>
  ${info('Wo liegen die Dateien?','Alle PDFs liegen auf dem Home-Assistant-Server im Freigabeordner share unter '+esc(CFG.ablage||'garagenstrom/Dokumente')+', je Jahr ein Unterordner. Am Mac: Finder → ⌘K → smb://homeassistant.local → share. Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“.')}`;
  if(!L.length)return h+`<p class="mut">${DOCS.length?'Keine Dokumente für diese Auswahl.':'Noch keine Dokumente. Sie entstehen, wenn du im Abrechnungsfenster „PDF ablegen“ oder „Per E-Mail senden“ wählst oder oben einen Brief scannst.'}</p></section>`;
  const vis=new Set(L.map(x=>x.id));[...dsel].forEach(i=>{if(!vis.has(i))dsel.delete(i)});const all=L.every(x=>dsel.has(x.id)),n=dsel.size;
@@ -1325,6 +1339,9 @@ document.addEventListener('click',e=>{
  if(a==='send'){if(!sending)sendMail();return}
  if(a==='pdf'){mkPdf();return}
  if(a==='prt'){prtPdf();return}
+ if(a==='reapply'&&lost){const T=JSON.parse(JSON.stringify(S));lost.base.upd=lost.mine.upd=T.upd;const r=merge3(lost.base,lost.mine,T);lost=null;S=mg(def(),r.data);save();render();bar('Deine Änderung ist erneut angewendet'+(r.conflicts?'; wo beide Geräte dasselbe geändert hatten, gilt deine Fassung':'')+'. Wird gespeichert …');return}
+ if(a==='lostX'){lost=null;bar('Verworfen. Es gilt der Stand vom anderen Gerät.');return}
+ if(a==='chkDrop'||a==='chkAdopt'){(async()=>{try{if(a==='chkDrop'){const ids=(DCHK&&DCHK.missing||[]).map(x=>x.id);await post('api/docs/delete',{ids});st(ids.length+(ids.length===1?' Eintrag':' Einträge')+' entfernt')}else{const j=await post('api/docs/adopt',{paths:DCHK&&DCHK.orphan||[]});st(j.added.length+(j.added.length===1?' PDF':' PDFs')+' aufgenommen')}}catch(e){st(e.message)}await loadDocs();await loadChk();render()})();return}
  if(a==='inOk'){inAct(b.dataset.v,true);return}
  if(a==='inNo'){inAct(b.dataset.v,false);return}
  if(a==='inFetch'){st('Rufe Postfach ab …');post('api/inbox/fetch',{}).then(j=>{INB.state=j.state;return loadInbox().then(()=>{render();st(j.state.error||(j.new?j.new+' neue Mail(s)':'Keine neuen Mails'))})}).catch(e=>st(e.message));return}
@@ -1389,9 +1406,9 @@ document.addEventListener('click',e=>{
 (async()=>{
  render();
  let c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch(_){}
- if(c&&c.S){S=mg(def(),c.S);rev=c.rev??null;pend=!!c.pend}
+ if(c&&c.S){S=mg(def(),c.S);rev=c.rev??null;pend=!!c.pend;baseJ=c.base||null}
  loaded=true;render();bar('Verbinde mit dem Server …');
- await Promise.all([sync(true),loadCfg(),loadCL()]);render();checkNew();loadInbox();setInterval(()=>{if(tab==='rd'&&!mdl&&!document.querySelector('.inc input:focus,.inc select:focus'))loadInbox()},120000)
+ await Promise.all([sync(true),loadCfg(),loadCL()]);render();checkNew();loadChk();loadInbox();setInterval(()=>{if(tab==='rd'&&!mdl&&!document.querySelector('.inc input:focus,.inc select:focus'))loadInbox()},120000)
 })();
 </script>
 </body>
