@@ -27,15 +27,22 @@ function parseTariff(lines){
   price:num(price)/100,base:num(base),conv:c?num(c):null,mod:m?num(m):null,
   imsys:[...t.matchAll(/bis\s*([\d.]+)\s*kWh\s*([\d.,]+)\s*Euro/g)].map(x=>({upTo:num(x[1]),v:num(x[2])}))}
 }
+// Preise für den Zeitraum. Gilt ab einem Tag im Zeitraum ein neuer Tarif, werden Arbeits-, Grund- und Messpreis nach Tagen gewichtet.
 function effS(kwh,force){
- const s=S.s,to=S.period.from,T=(S.tariffs||[]).filter(x=>x.from&&x.from<=to).sort((a,b)=>a.from<b.from?1:-1),t=T[0];
- if(!t||(s.psrc==='manual'&&!force))return{...s,mn:'manuell',tnote:s.psrc==='manual'?'':(S.tariffs||[]).length?'Kein hinterlegter Tarif gilt für diesen Zeitraum.':''};
- let mess=s.mess,mn='manuell';
- if(s.mtype!=='manual'){mess=0;mn='im Tarif nicht ausgewiesen'}
- if(s.mtype==='conv'&&t.conv!=null){mess=t.conv;mn='konventionelle Messeinrichtung'}
- else if(s.mtype==='mod'&&t.mod!=null){mess=t.mod;mn='moderne Messeinrichtung'}
- else if(s.mtype==='imsys'&&t.imsys?.length){const k=kwh||0,r=t.imsys.find(x=>k<=x.upTo)||t.imsys[t.imsys.length-1];mess=r.v;mn='intelligentes Messsystem bis '+nf(r.upTo,0)+' kWh'}
- return{...s,price:t.price,base:t.base,mess,tn:t.name,tf:t.from,mn}
+ const s=S.s,{from,to}=S.period,B={};(S.tariffs||[]).filter(x=>x.from).forEach(x=>{B[x.from]=x});
+ const T=Object.values(B).sort((a,b)=>a.from<b.from?-1:1),t0=T.filter(x=>x.from<=from).pop();
+ if(!t0||(s.psrc==='manual'&&!force))return{...s,mn:'manuell',tnote:s.psrc==='manual'?'':(S.tariffs||[]).length?'Kein hinterlegter Tarif gilt für diesen Zeitraum.':''};
+ const one=t=>{let mess=s.mess,mn='manuell';
+  if(s.mtype!=='manual'){mess=0;mn='im Tarif nicht ausgewiesen'}
+  if(s.mtype==='conv'&&t.conv!=null){mess=t.conv;mn='konventionelle Messeinrichtung'}
+  else if(s.mtype==='mod'&&t.mod!=null){mess=t.mod;mn='moderne Messeinrichtung'}
+  else if(s.mtype==='imsys'&&t.imsys?.length){const k=kwh||0,r=t.imsys.find(x=>k<=x.upTo)||t.imsys[t.imsys.length-1];mess=r.v;mn='intelligentes Messsystem bis '+nf(r.upTo,0)+' kWh'}
+  return{price:+t.price||0,base:+t.base||0,mess:+mess||0,mn}};
+ const ch=[t0,...(from<=to?T.filter(x=>x.from>from&&x.from<=to):[])];
+ const seg=ch.map((t,i)=>{const a=i?t.from:from,b=i<ch.length-1?addDays(ch[i+1].from,-1):to;return{name:t.name,from:a,to:b,days:Math.round((Date.parse(b)-Date.parse(a))/864e5)+1,...one(t)}});
+ if(seg.length===1)return{...s,price:seg[0].price,base:seg[0].base,mess:seg[0].mess,tn:t0.name,tf:t0.from,mn:seg[0].mn};
+ const tot=seg.reduce((a,g)=>a+g.days,0),w=k=>seg.reduce((a,g)=>a+g[k]*g.days,0)/tot;
+ return{...s,price:Math.round(w('price')*1e6)/1e6,base:r2(w('base')),mess:r2(w('mess')),tn:seg.map(g=>g.name).join(' / '),tf:t0.from,mn:seg[0].mn,tsplit:seg}
 }
 function cons(m){
  const{from,to}=S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
@@ -46,7 +53,7 @@ function cons(m){
  const oIn=m.out&&m.out>from&&m.out<=to,iIn=m.in&&m.in>from&&m.in<=to;
  const a=iIn?at(m.in):near(from),b=oIn?at(m.out):near(end);
  const miss=oIn&&!b?'Ausbaustand':iIn&&!a?'Einbaustand':!a?'Anfangsstand um den '+fd(from):!b?'Endstand um den '+fd(to):a===b||a.d>=b.d?'Zweiter Zählerstand im Zeitraum':'';
- return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:b.v-a.v}
+ return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:ovfKwh(m,rs,a,b)}
 }
 function sofar(m,P){
  const{from,to}=P&&P.from?P:S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
@@ -57,7 +64,9 @@ function sofar(m,P){
  if(!a)return{m,miss:'Anfangsstand'};
  let b=oIn?at(m.out):near(end);if(!b||b.d<=a.d)b=rs.filter(r=>r.d>a.d&&r.d<=end).pop();
  if(!b)return{m,a,miss:'neuer Stand'};
- return{m,a,b,kwh:b.v-a.v}}
+ return{m,a,b,kwh:ovfKwh(m,rs,a,b)}}
+// Verbrauch zwischen zwei Ständen. Ist ein Stand dazwischen als Überlauf bestätigt (z. B. 99.999 → 0), zählt eine volle Zählerumdrehung dazu.
+function ovfKwh(m,rs,a,b){const k=b.v-a.v;if(k>=0||!rs.some(r=>r.ovf&&r.d>a.d&&r.d<=b.d))return k;return k+10**(+m.dig||String(Math.floor(Math.max(a.v,1))).length)}
 function vStand(m,dt){
  if(m.in&&dt<m.in||m.out&&dt>m.out)return null;
  const rs=S.readings.filter(r=>r.m===m.id&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out)).sort((x,y)=>x.d<y.d?-1:1);
@@ -68,12 +77,20 @@ function vStand(m,dt){
  else if(hi.length>=2){p=hi[0];q=hi[1];k='x'}
  else return null;
  return{m:m.id,d:dt,v:Math.round((p.v+(q.v-p.v)*(D(dt)-D(p.d))/(D(q.d)-D(p.d)))*100)/100,virt:k,p:p.d,q:q.d}}
-function calcStich(){
+// Abrechnung mit Ständen, die linear auf die Stichtage umgerechnet sind. strict: nur zwischen zwei echten Ständen interpolieren, nie fortschreiben.
+function calcStich(strict){
  const o=S.readings,{from,to}=S.period,end=addDays(to,1),V=[];
- if(from<=to)S.meters.forEach(m=>[from,end].forEach(dt=>{const x=vStand(m,dt);if(x)V.push(x)}));
- S.readings=o.concat(V);try{return calc()}finally{S.readings=o}}
+ if(from<=to)S.meters.forEach(m=>[from,end].forEach(dt=>{const x=vStand(m,dt);if(x&&(!strict||x.virt==='i'))V.push(x)}));
+ S.readings=o.concat(V);try{return calcNear()}finally{S.readings=o}}
+// Abrechnung nach der eingestellten Methode: nächstgelegener Stand (Standard) oder auf den Stichtag umgerechnet
+function calc(){return S.s.stich==='lin'?calcStich(true):calcNear()}
+// Wie weit liegen die verwendeten Anfangs- bzw. Endstände aller Zähler auseinander (Tage)?
+function readSpread(c){const A=[],E=[];[c.main,...c.rows].forEach(r=>(r.rs||[]).forEach(x=>{if(x.a&&!x.a.virt&&!(x.m.in&&x.a.d===x.m.in))A.push(x.a.d);if(x.b&&!x.b.virt&&!(x.m.out&&x.b.d===x.m.out))E.push(x.b.d)}));
+ const sp=L=>{if(L.length<2)return null;L.sort();const days=Math.round((Date.parse(L[L.length-1])-Date.parse(L[0]))/864e5);return{min:L[0],max:L[L.length-1],days}};return{start:sp(A),end:sp(E)}}
+// Vergleichszeitraum davor: Vorjahr bzw. gleich langer Zeitraum unmittelbar davor
+function prevPeriod(){const{from,to}=S.period;if(from.slice(5)==='01-01'&&to.slice(5)==='12-31'&&from.slice(0,4)===to.slice(0,4)){const y0=+from.slice(0,4)-1;return{from:y0+'-01-01',to:y0+'-12-31'}}const n=Math.round((Date.parse(to)-Date.parse(from))/864e5)+1;return{from:addDays(from,-n),to:addDays(from,-1)}}
 const gm=id=>{const rs=S.meters.filter(m=>m.g===id).map(cons).filter(x=>!x.skip);const bad=!rs.length||rs.some(x=>x.kwh==null||x.kwh<0);return{rs,bad,kwh:bad?null:rs.reduce((t,x)=>t+x.kwh,0)}};
-function calc(){
+function calcNear(){
  const n=S.garages.length,main=gm('main'),s0=effS(main.kwh),pc=s0.group==='contact',inc=s0.vatOn&&s0.vatMode==='incl',fx=1+(+s0.vat||0)/100;
  const s=inc?{...s0,price:Math.round(s0.price*fx*1e4)/1e4,base:r2(s0.base*fx),mess:r2((s0.mess||0)*fx),fees:s0.fees.map(f=>f.vat?{...f,a:r2(f.a*fx)}:f),vatOn:false,incl:true}:{...s0,vatTax:s0.vatOn};
  const days=Math.round((Date.parse(S.period.to)-Date.parse(S.period.from))/864e5)+1,pf=S.pmode==='custom'?Math.max(0,Math.min(1,days/365)):1,badP=!(S.period.from<=S.period.to);

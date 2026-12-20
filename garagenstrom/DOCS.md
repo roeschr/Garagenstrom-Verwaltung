@@ -33,13 +33,32 @@ In der bisherigen Version „Alle Daten als JSON exportieren“, dann hier unter
 **Welcher Zeitraum gilt?** Im Reiter „Abrechnung“ oben unter „Abrechnungszeitraum“. Standard ist ein ganzes
 Kalenderjahr (01.01. bis 31.12.), beim ersten Start das Vorjahr. Mit „frei wählen (Zwischenabrechnung)“ gibst du
 Von und Bis selbst an; Grundpreis und Messstellenbetrieb werden dann anteilig nach Tagen (Tage/365) berechnet.
-Es gilt der jüngste Tarif, der am ersten Tag des Zeitraums schon gültig ist.
+Gilt ab einem Tag innerhalb des Zeitraums ein neuer Tarif, werden Arbeitspreis, Grundpreis und
+Messstellenbetrieb nach Tagen aufgeteilt (Verbrauch gleichmäßig über die Tage verteilt); die Abrechnung nennt beide
+Teilzeiträume.
 
-**Welche Zählerstände zählen?** Je Zähler der Stand, der am nächsten am Beginn bzw. am Tag nach dem Ende des
+**Welche Zählerstände zählen?** Das legt „Zählerstände zum Stichtag“ im Reiter „Abrechnung“ fest.
+
+*Nächstgelegener Stand* (Standard): Je Zähler der Stand, der am nächsten am Beginn bzw. am Tag nach dem Ende des
 Zeitraums liegt, höchstens 60 Tage entfernt (bei einem kürzeren freien Zeitraum höchstens die halbe Länge). Ein am
 10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und
 Ausbaustände bei einem Zählerwechsel gelten exakt. Fehlt ein Stand, wartet die Abrechnung darauf: In die
 Abrechnung selbst geht nie eine Hochrechnung ein.
+
+*Auf den Stichtag umrechnen:* Liegt je ein Stand vor und nach dem Stichtag, wird linear auf den Stichtag
+umgerechnet. Beispiel: 1000 kWh am 20.12., 1120 kWh am 09.01. ergibt für den 01.01. (12 von 20 Tagen)
+1000 + 120 × 12 ÷ 20 = 1072 kWh.
+Gibt es noch keinen Stand nach dem Stichtag, wartet die Abrechnung; fortgeschrieben wird nie. Umgerechnete Stände
+sind in Abrechnung und PDF mit „(umgerechnet)“ gekennzeichnet.
+
+**Warnungen:** Liegen die Ablesetage der Zähler mehr als 14 Tage auseinander, weist die Abrechnung darauf hin
+(dann lohnt die Umrechnung). Die Verlustwarnung (Differenz Hauptzähler zu Summe der Garagenzähler) erscheint ab
+der unter „Warnen ab Verlustanteil in %“ eingestellten Schwelle, Standard 5 %. Unter jedem Verbrauch steht der Vorjahreswert;
+weicht er um mehr als die Hälfte (und mindestens 50 kWh) ab, ist er markiert.
+
+**Zählerüberlauf:** Ist ein neu eingetragener Stand kleiner als der vorige, fragt die App, ob der Zähler
+übergelaufen ist (z. B. von 99999 auf 00012). Mit „Ja“ wird der Verbrauch über den Überlauf gerechnet (bei 5
+Stellen 100000 − 99999 + 12 = 13 kWh), mit „Tippfehler, korrigieren“ wird nichts gespeichert und die Eingabe steht zum Ändern bereit.
 
 **Verbrauch bisher (Reiter „Abrechnung“):** Zwischenstand je Nutzer für den gewählten Zeitraum, vom Anfangsstand
 bis zum Stand am Ende des Zeitraums oder, wenn es den noch nicht gibt, bis zum jüngsten eingetragenen Stand. Nur

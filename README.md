@@ -6,6 +6,14 @@ Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, G
 
 **Aktuelle Version: 1.12.0**
 
+## Neu in Version 1.15.0
+
+- Preisänderung im Jahr: Gilt ab einem Tag mitten im Abrechnungszeitraum ein neuer Tarif, werden Arbeitspreis, Grundpreis und Messstellenbetrieb nach Tagen aufgeteilt (z. B. 181 Tage alter und 184 Tage neuer Preis). Die Abrechnung nennt beide Zeiträume
+- Neue Wahl „Zählerstände zum Stichtag“ im Reiter „Abrechnung“: wie bisher „nächstgelegener Stand“ oder „auf den Stichtag umrechnen“. Bei der Umrechnung wird zwischen einem Stand vor und einem nach dem Stichtag linear umgerechnet, nie geschätzt; umgerechnete Stände sind in der Abrechnung gekennzeichnet
+- Warnung, wenn die Ablesetage der Zähler mehr als 14 Tage auseinanderliegen
+- Verlustwarnung mit einstellbarer Schwelle (Standard 5 %) und Vorjahresvergleich je Garage: Weicht der Verbrauch stark vom Vorjahr ab, wird er markiert
+- Zählerüberlauf: Ist ein neuer Stand kleiner als der vorige, fragt die App nach, ob der Zähler übergelaufen ist (z. B. von 99999 auf 00012). Bestätigt, wird der Verbrauch richtig über den Überlauf gerechnet
+
 ## Neu in Version 1.14.0
 
 - Abrechnungen werden festgeschrieben: Beim ersten Drucken, Ablegen oder Senden bekommt jede Abrechnung eine fortlaufende Nummer (z. B. 2026-001) und bleibt danach genau so, wie sie verschickt wurde. Erinnerung, Mahnung und „Offene Beträge“ nennen immer diesen Betrag
