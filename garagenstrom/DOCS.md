@@ -122,6 +122,15 @@ Grundpreis, Messstellenbetrieb und Verluste einschließlich MwSt, ohne deine eig
 zeigt wie die Rechnung; ein Unterschied kommt meist von anderen Ablesetagen. Die Differenz wird nicht automatisch
 umgelegt: Ob und wie du sie ausgleichst, entscheidest du selbst.
 
+## Jahresabschluss
+
+Im Reiter „Abrechnung“ neben der Überschrift „Abrechnungen“ erstellt **Jahresabschluss (PDF)** für den gewählten
+Zeitraum eine Übersicht zum Aufbewahren: alle Abrechnungen mit Nummer, Betrag, gezahltem und offenem Betrag und
+Status, alle Zahlungseingänge nach Datum (auch Zahlungen auf ersetzte Abrechnungen) und den Abgleich aus
+Hauptzähler, Garagenzählern, Verlusten, Preisen und Versorgerrechnung. Das PDF wird heruntergeladen und unter
+„Dokumente“ als „Sonstiges“ im Jahresordner abgelegt. Am besten erstellst du es, wenn alle Zahlungen eingegangen
+sind; ein späterer Abschluss legt einfach eine neue Fassung daneben.
+
 ## Festschreiben, Nummern und Korrekturen
 
 Beim ersten Drucken, Ablegen oder Senden einer Abrechnung vergibt die App eine fortlaufende Nummer je Jahr (2026-001, 2026-002 …) und speichert die Abrechnung genau so, wie sie rausgeht. Jeder weitere Ausdruck, jede Erinnerung und Mahnung nutzt diese Fassung, auch wenn du später Stände oder Preise änderst. Weicht die aktuelle Berechnung davon ab, steht in der Abrechnungsliste der neue Betrag mit dem Knopf **Korrekturabrechnung**. Die Korrektur bekommt eine neue Nummer, nennt die ersetzte Nummer und rechnet eine schon bezahlte Summe an (bei Teilzahlungen genau das Gezahlte): Es bleibt die Nachzahlung oder eine Erstattung.

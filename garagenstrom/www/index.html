@@ -809,7 +809,7 @@ function vAbr(){
    if(s.stich!=='lin'){const sp=readSpread(c),z=[sp.start&&sp.start.days>14?'Anfangsstände '+fd(sp.start.min)+' bis '+fd(sp.start.max)+' ('+sp.start.days+' Tage)':'',sp.end&&sp.end.days>14?'Endstände '+fd(sp.end.min)+' bis '+fd(sp.end.max)+' ('+sp.end.days+' Tage)':''].filter(Boolean);if(z.length)w+=`<p class="warn">Die Ablesetage liegen weit auseinander: ${z.join(', ')}. Dadurch verschiebt sich Verbrauch zwischen den Garagen und den Verlusten. Abhilfe: oben „auf den Stichtag umrechnen“ wählen, oder ganz unten den Vergleich ansehen.</p>`}
    return w})()}${mo&&c.diff<0?'<p class="warn">Die Garagenzähler zeigen zusammen mehr als der Hauptzähler. Bei kleinen Werten ist das Messtoleranz und wird als Gutschrift verteilt. Bei großen Werten bitte Zählerstände und Ablesedaten prüfen.</p>':''}</section>
 ${c.badP?'':vrHtml(c)}
- <section><div class="ovh"><h2>Abrechnungen</h2><label class="mut"><input type="checkbox" id="det" ${det?'checked':''}> Kosten einzeln anzeigen</label></div><div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th>${mid.map(x=>`<th class="r">${x}</th>`).join('')}<th>Status</th><th>Zahlungen</th><th>Fällig am</th><th></th></tr>`;
+ <section><div class="ovh"><h2>Abrechnungen</h2><button class="l" data-a="jab" title="Abrechnungen, Zahlungen und Abgleich des Zeitraums als PDF">Jahresabschluss (PDF)</button><label class="mut"><input type="checkbox" id="det" ${det?'checked':''}> Kosten einzeln anzeigen</label></div><div class="tw"><table class="ov"><tr><th>Garage</th><th>Nutzer</th>${mid.map(x=>`<th class="r">${x}</th>`).join('')}<th>Status</th><th>Zahlungen</th><th>Fällig am</th><th></th></tr>`;
  let tot=0,open=0;const sf=vSofar(c);let pv=null;try{pv=calcFor(prevPeriod())}catch(_){}
  c.docs.forEach(d=>{
   const a=`<td>${esc(d.rows.map(r=>r.g.no).join(', '))}</td><td class="nu" title="${esc(d.p?pl(d.p):'')}">${esc(d.p?pl(d.p):'–')}</td>`;
@@ -837,6 +837,46 @@ function vrHtml(c){const K=S.period.from+'|'+S.period.to,v=(S.vr||{})[K]||{},g=c
  const kw=g.dKwh==null?'':` · Hauptzähler ${nf(g.kwhMain)} kWh, Rechnung ${nf(g.kwhBill)} kWh${Math.abs(g.dKwh)>=1?` <span class="warn">(Unterschied ${nf(g.dKwh)} kWh)</span>`:' (gleich)'}`;
  return`<section><h2>Abgleich mit der Versorgerrechnung</h2>${info('Wozu dient der Abgleich?','Trag Verbrauch und Gesamtbetrag (brutto) aus der Jahresrechnung des Versorgers für diesen Zeitraum ein. Die App vergleicht sie mit dem, was über die Abrechnungen umgelegt wird (Arbeitspreis, Grundpreis, Messstellenbetrieb und Verluste, ohne deine eigenen Pauschalen). Eine Unterdeckung zahlst du selbst, eine Überdeckung bleibt bei dir. Umgelegt wird die Differenz nicht automatisch: Ursachen sind meist abweichende Ablesetage, Preisänderungen, Rundung oder Abschlagsdetails der Rechnung. Ein kWh-Unterschied zwischen Hauptzähler und Rechnung deutet auf andere Ablesetage oder einen Ablesefehler hin.')}
  <div class="g" style="max-width:600px"><label>Verbrauch laut Rechnung (kWh)<input data-vr="${esc(K)}" data-f="kwh" inputmode="decimal" value="${v.kwh?esc(nf(v.kwh,0)):''}"></label><label>Rechnungsbetrag brutto (€)<input data-vr="${esc(K)}" data-f="amt" inputmode="decimal" value="${v.amt?esc(nf(v.amt)):''}"></label></div><p>${res}${kw}</p></section>`}
+// Jahresabschluss: Abrechnungen, Zahlungen und Abgleich des gewählten Zeitraums in einem PDF (quer)
+function jabPdf(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('PDF-Bibliothek nicht geladen');
+ const c=calc(),L=LF(),doc=new J({unit:'mm',format:'a4',orientation:'landscape'}),ml=15,mr=282,W=mr-ml,K=S.period.from+'|'+S.period.to,pr=S.period.from.slice(5)==='01-01'&&S.period.to.slice(5)==='12-31'&&S.period.from.slice(0,4)===S.period.to.slice(0,4)?S.period.from.slice(0,4):fd(S.period.from)+' – '+fd(S.period.to);
+ let yy=18;const brk=h=>{if(yy+h>186){pdfFrame(doc,L,true);doc.addPage('a4','landscape');yy=18}};
+ const table=(title,cols,rows)=>{brk(16);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(title,ml,yy);yy+=4.5;
+  const head=()=>{doc.setFillColor(232,231,225);doc.rect(ml,yy-3.6,W,6,'F');doc.setFontSize(8.5);doc.setFont('helvetica','bold');let cx=ml;cols.forEach(([n,w,al])=>{doc.text(n,al==='r'?cx+w-2:cx+2,yy+0.6,{align:al==='r'?'right':'left'});cx+=w});yy+=6.5;doc.setFont('helvetica','normal')};head();
+  if(!rows.length){doc.setFontSize(9.5);doc.setTextColor(110);doc.text('keine',ml+2,yy+0.4);doc.setTextColor(0);yy+=6}
+  rows.forEach(r=>{doc.setFontSize(9.5);const cells=r.c.map((v,i)=>doc.splitTextToSize(String(v??''),cols[i][1]-4)),h=Math.max(...cells.map(x=>x.length))*4.3+1.6;
+   if(yy+h>186){brk(h+10);head()}
+   if(r.k==='t'){doc.setDrawColor(30);doc.setLineWidth(0.4);doc.line(ml,yy-3.4,mr,yy-3.4);doc.setFont('helvetica','bold')}
+   let cx=ml;cells.forEach((v,i)=>{const [_,w,al]=cols[i];doc.text(v,al==='r'?cx+w-2:cx+2,yy+0.4,{align:al==='r'?'right':'left'});cx+=w});
+   doc.setFont('helvetica','normal');doc.setDrawColor(220);doc.setLineWidth(0.15);yy+=h;if(!r.k)doc.line(ml,yy-3.6,mr,yy-3.6)});yy+=5};
+ doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Jahresabschluss '+pr,ml,yy);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(sndr(L).name+' · erstellt am '+fd(today()),mr,yy,{align:'right'});doc.setTextColor(0);yy+=6.5;
+ doc.setFontSize(10);doc.text((S.s.title||'Garagenstrom')+' · Zeitraum '+fd(S.period.from)+' – '+fd(S.period.to)+' · '+S.garages.length+' Garagen',ml,yy);yy+=9;
+ // Abrechnungen
+ const AR=[],ZR=[];let tA=0,tP=0,tO=0,tPd=0;
+ c.docs.forEach(d0=>{const fx=fixOf(d0.key),d=fx?JSON.parse(JSON.stringify(fx.snap.d)):d0,k=K+'|'+d0.key,p=S.pay[k]||{},gar=d0.rows.map(r=>r.g.no).join(', '),nm=d0.p?pl(d0.p):'ohne Nutzer';
+  if(d.bad&&!fx){AR.push({c:['–',gar,nm,'–','–','–','–','–','unvollständig']});return}
+  const amt=fx?fx.amt:d.gross,pay=fx?fx.pay:payAmt(d),PS=payState(p,pay);tA+=amt;tP+=pay;tPd+=PS.paid;tO+=Math.max(0,PS.rest);
+  AR.push({c:[fx?fx.no+(fx.corr?' (ersetzt '+fx.corr+')':''):'nicht verschickt',gar,nm,nf(d.kwh)+' kWh',eur(amt),eur(pay),eur(PS.paid),eur(Math.max(0,PS.rest))+(PS.over?' (über '+eur(PS.over)+')':''),PS.st==='bezahlt'?'bezahlt'+(PS.last?' '+fd(PS.last):''):(p.lvl?(p.lvl>1?'gemahnt':'erinnert'):p.due?'offen, fällig '+fd(p.due):'offen')]});
+  (p.pays||[]).forEach(x=>ZR.push({d:x.d,a:+x.a,c:[fd(x.d),nm,gar,fx?fx.no:'',eur(x.a)]}));
+  if(!(p.pays&&p.pays.length)&&p.st==='bezahlt')ZR.push({d:p.d||'',a:pay,c:[p.d?fd(p.d):'–',nm,gar,fx?fx.no:'',eur(pay)+' (als bezahlt markiert)']});
+  (p.hist||[]).forEach(h=>(h.pays||[]).forEach(x=>ZR.push({d:x.d,a:+x.a,c:[fd(x.d),nm,gar,h.no||'',eur(x.a)+' (auf ersetzte Abrechnung)']})))});
+ AR.push({k:'t',c:['Summe','','','',eur(tA),eur(tP),eur(tPd),eur(tO),'']});
+ table('Abrechnungen',[['Nr.',30],['Garage',22],['Nutzer',45],['Verbrauch',26,'r'],['Betrag',24,'r'],['Zu zahlen',24,'r'],['Gezahlt',24,'r'],['Offen',30,'r'],['Status',W-225]],AR);
+ ZR.sort((a,b)=>a.d<b.d?-1:1);const zs=r2(ZR.reduce((t,x)=>t+x.a,0));
+ table('Zahlungseingänge',[['Datum',26],['Nutzer',60],['Garage',30],['Abrechnung',30],['Betrag',W-146,'r']],[...ZR,...(ZR.length?[{k:'t',c:['Summe','','','',eur(zs)]}]:[])]);
+ // Verbrauch und Abgleich
+ const g=coverage(c,(S.vr||{})[K]||{}),lp=!c.main.bad&&c.main.kwh>0?c.diff/c.main.kwh*100:null,V=[];
+ V.push({c:['Hauptzähler',c.main.bad?'Stand fehlt':nf(c.main.kwh)+' kWh']});V.push({c:['Summe Garagenzähler',nf(c.sum)+' kWh']});
+ V.push({c:['Differenz (Verluste)',c.main.bad?'–':nf(c.diff)+' kWh ('+nf(lp,1)+' %)']});
+ V.push({c:['Preise',c.s.tsplit?c.s.tsplit.map(t=>'„'+t.name+'“ '+t.days+' Tage zu '+nf(t.price,4)+' €/kWh').join(', '):(c.s.tn?'Tarif „'+c.s.tn+'“: ':'')+nf(c.s.price,4)+' €/kWh, Grundpreis '+eur(c.s.base)+', Messstellenbetrieb '+eur(c.s.mess||0)]});
+ V.push({c:['Umgelegt (ohne eigene Pauschalen)',eur(g.umlage)]});
+ if(g.amt!=null){V.push({c:['Versorgerrechnung',eur(g.amt)+(g.kwhBill!=null?' für '+nf(g.kwhBill)+' kWh':'')]});V.push({k:'t',c:[g.diff<0?'Unterdeckung (selbst getragen)':Math.abs(g.diff)<0.5?'Ergebnis':'Überdeckung',Math.abs(g.diff)<0.5?'passt':eur(Math.abs(g.diff))]})}
+ else V.push({c:['Versorgerrechnung','nicht eingetragen']});
+ table('Verbrauch und Abgleich mit der Versorgerrechnung',[['Position',90],['Wert',W-90]],V);
+ pdfFrame(doc,L,true);
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(110);doc.text('Seite '+i+' von '+n,mr,203,{align:'right'});doc.setTextColor(0)}
+ return{doc,fn:'Jahresabschluss-'+pr.replace(/[^0-9]+/g,'-').replace(/-+$/,'')+'.pdf',title:'Jahresabschluss '+pr}}
 function payCell(p,k,PS){const L=p.pays||[];if(!L.length&&p.st==='bezahlt')return`<input data-pay="${k}" data-f="d" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(p.d))}" aria-label="Bezahlt am">`;
  return`<div class="pays" style="width:200px">${L.map((x,i)=>`<div>${eur(x.a)} am ${fd(x.d)} <button class="l" data-a="payDel" data-v="${k}" data-i="${i}" aria-label="Zahlung löschen" title="Zahlung löschen">×</button></div>`).join('')}${PS.rest>0.004?`<div class="acts" style="flex-wrap:wrap;gap:4px"><input data-pa="${k}" inputmode="decimal" placeholder="${esc(nf(PS.rest))}" aria-label="Gezahlter Betrag" style="width:80px;flex:none"><input data-pdt="${k}" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}" aria-label="Gezahlt am" style="width:105px;flex:none"><button class="l" data-a="payAdd" data-v="${k}">Zahlung</button></div>${L.length?`<span class="warn">noch offen ${eur(PS.rest)}</span>`:''}`:''}${PS.over?`<span class="warn">Überzahlung ${eur(PS.over)}: bitte erstatten oder verrechnen</span>`:''}</div>`}
 function payAmtK(k){const p=S.pay[k]||{};if(p.fix)return p.fix.pay;const[f,to,...r]=k.split('|'),d=calcFor({from:f,to}).docs.find(x=>x.key===r.join('|'));return d&&!d.bad?d.gross:0}
@@ -1353,6 +1393,9 @@ document.addEventListener('click',e=>{
  if(a==='send'){if(!sending)sendMail();return}
  if(a==='pdf'){mkPdf();return}
  if(a==='prt'){prtPdf();return}
+ if(a==='jab'){(async()=>{try{const j=jabPdf(),u8=new Uint8Array(j.doc.output('arraybuffer'));let msg='';
+  try{const e=await post('api/docs',{fn:j.fn,year:S.period.to.slice(0,4),pdf:u8b64(u8),meta:{kind:'scan',sub:'sonst',title:j.title,date:today()}});msg=' und unter share/'+e.path+' abgelegt';loadDocs()}catch(_){msg=', Ablage nicht möglich'}
+  await dl(j.fn,new Blob([u8],{type:'application/pdf'}),'application/pdf');st('Jahresabschluss erstellt'+msg)}catch(e){st('Jahresabschluss nicht möglich: '+e.message)}})();return}
  if(a==='payAdd'){const k=b.dataset.v,ai=document.querySelector('[data-pa="'+CSS.escape(k)+'"]'),di=document.querySelector('[data-pdt="'+CSS.escape(k)+'"]'),p=S.pay[k]=S.pay[k]||{st:'offen',d:''};
   const rest=payState(p,payAmtK(k)).rest,v=ai&&ai.value.trim()?pnum(ai.value):rest,d=di&&di.value.trim()?pd(di.value):today();
   if(isNaN(v)||!(v>0)){st('Bitte den gezahlten Betrag eingeben');return}if(!d){st('Datum ungültig, bitte als TT.MM.JJJJ eingeben');return}
