@@ -12,7 +12,7 @@ function app(S) {
   const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
   vm.runInContext(SRC, ctx);
   const f = n => vm.runInContext(n, ctx);
-  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
 }
 
 // Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
@@ -293,4 +293,50 @@ test('Korrekturabrechnung: alte schon bezahlt, nur die Differenz ist offen oder 
   const again = A.newFix(c, { ...doc(c, 'g1'), gross: 160 }, '2026-009', '2026-03-01', more, true);
   assert.equal(again.cred, 150);
   assert.equal(again.pay, 10);
+});
+
+test('Schätzung: fehlender Endstand aus dem Durchschnitt, gekennzeichnet, Ausgleich im Folgejahr', () => {
+  // m1: 2024 (366 Tage) 366 kWh verbraucht, also 1 kWh/Tag; Ende 2025 fehlt der Stand
+  const S = state({ main: [['2025-01-01', 0], ['2026-01-01', 1000]], m1: [['2024-01-01', 0], ['2025-01-01', 366], ['2025-07-01', 547]], m2: [['2025-01-01', 0], ['2026-01-01', 400]] });
+  const A = app(S);
+  let c = A.calc();
+  const x = c.rows[0].rs[0];
+  assert.equal(x.kwh, null);
+  assert.equal(x.estD, '2026-01-01');
+  assert.equal(c.pend.length, 1);
+  const q = A.estStand(S.meters[1], x.estD);
+  assert.equal(q.est, 1);
+  assert.equal(q.f, '2024-01-01');
+  assert.equal(q.l, '2025-07-01');
+  // 547 kWh in 547 Tagen = 1 kWh/Tag, 184 Tage bis 01.01.2026
+  assert.equal(q.v, 731);
+  S.readings.push({ m: q.m, d: q.d, v: q.v, est: 1 });
+  c = A.calc();
+  assert.equal(c.rows[0].kwh, 365);
+  assert.equal(c.rows[0].rs[0].b.est, 1);
+  assert.equal(c.pend.length, 0);
+  // Folgejahr: Anfangsstand ist die Schätzung, der echte Stand gleicht aus
+  S.readings.push({ m: 'm1', d: '2027-01-01', v: 1000 }, { m: 'm2', d: '2027-01-01', v: 800 }, { m: 'main', d: '2027-01-01', v: 2000 });
+  S.period = { from: '2026-01-01', to: '2026-12-31' };
+  c = A.calc();
+  assert.equal(c.rows[0].kwh, 269);
+  assert.equal(c.rows[0].rs[0].a.est, 1);
+});
+
+test('Schätzung: zu wenige echte Stände ergeben keine Schätzung', () => {
+  const S = state({ m1: [['2025-01-01', 100]] });
+  const A = app(S);
+  assert.equal(A.estStand(S.meters[1], '2026-01-01'), null);
+  S.readings.push({ m: 'm1', d: '2025-01-05', v: 110 });
+  assert.equal(A.estStand(S.meters[1], '2026-01-01'), null);
+  // eine frühere Schätzung zählt nicht als Grundlage
+  S.readings.push({ m: 'm1', d: '2025-06-01', v: 300, est: 1 });
+  assert.equal(A.estStand(S.meters[1], '2026-01-01'), null);
+});
+
+test('Eichfrist: abgelaufene und bald ablaufende Zähler, ausgebaute nicht', () => {
+  const S = state({}, { S: { meters: [{ id: 'main', g: 'main' }, { id: 'm1', no: 'Z001', g: 'g1', eich: '2024' }, { id: 'm2', no: 'Z002', g: 'g2', eich: '2026' }, { id: 'm3', no: 'Z003', g: 'g2', eich: '2020', out: '2023-01-01' }, { id: 'm4', no: 'Z004', g: 'g1', eich: '2030' }] } });
+  const A = app(S);
+  const e = A.eichDue(2026).map(x => [x.m.no, x.y, x.abgelaufen]);
+  assert.deepEqual(JSON.parse(JSON.stringify(e)), [['Z001', 2024, true], ['Z002', 2026, false]]);
 });
