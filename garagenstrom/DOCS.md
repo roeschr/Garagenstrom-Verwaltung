@@ -103,9 +103,28 @@ an, übrig bleibt also etwa Unterschied in kWh × Preisunterschied. Liegt ein St
 wird dazwischen interpoliert; gibt es noch keinen danach, wird fortgeschrieben (dann nur eine Schätzung). Die
 Abrechnung selbst ändert sich dadurch nicht.
 
+## Zahlungen
+
+In der Abrechnungsliste (Reiter „Abrechnung“) steht bei jeder Abrechnung die Spalte „Zahlungen“. Betrag und Datum
+eintragen und auf „Zahlung“ tippen; leer gelassen gilt der offene Rest und das heutige Datum. Jede Zahlung steht
+einzeln da und lässt sich mit × wieder löschen. Bei einer Teilzahlung steht darunter „noch offen …“; Erinnerung und
+Mahnung nennen dann die bereits gezahlte Summe und nur den Rest, ebenso die Übersicht und die Summe „davon noch
+offen“. Sobald alles bezahlt ist, springt der Status auf „bezahlt“ (Datum der letzten Zahlung). Wird mehr gezahlt,
+zeigt die Liste die Überzahlung, die du erstatten oder mit der nächsten Abrechnung verrechnen kannst. Den Status
+„bezahlt“ von Hand zu setzen geht weiterhin (dann mit einem Datum, ohne Beträge).
+
+## Abgleich mit der Versorgerrechnung
+
+Oben im Reiter „Abrechnung“ trägst du für den gewählten Zeitraum den Verbrauch und den Gesamtbetrag (brutto) aus
+der Jahresrechnung des Versorgers ein. Die App stellt dem gegenüber, was die Abrechnungen umlegen: Arbeitspreis,
+Grundpreis, Messstellenbetrieb und Verluste einschließlich MwSt, ohne deine eigenen Pauschalen. Ergebnis ist
+„passt“ (unter 50 Cent), eine Überdeckung oder eine Unterdeckung. Daneben steht, ob der Hauptzähler dieselbe Menge
+zeigt wie die Rechnung; ein Unterschied kommt meist von anderen Ablesetagen. Die Differenz wird nicht automatisch
+umgelegt: Ob und wie du sie ausgleichst, entscheidest du selbst.
+
 ## Festschreiben, Nummern und Korrekturen
 
-Beim ersten Drucken, Ablegen oder Senden einer Abrechnung vergibt die App eine fortlaufende Nummer je Jahr (2026-001, 2026-002 …) und speichert die Abrechnung genau so, wie sie rausgeht. Jeder weitere Ausdruck, jede Erinnerung und Mahnung nutzt diese Fassung, auch wenn du später Stände oder Preise änderst. Weicht die aktuelle Berechnung davon ab, steht in der Abrechnungsliste der neue Betrag mit dem Knopf **Korrekturabrechnung**. Die Korrektur bekommt eine neue Nummer, nennt die ersetzte Nummer und rechnet eine schon bezahlte Summe an: Es bleibt die Nachzahlung oder eine Erstattung.
+Beim ersten Drucken, Ablegen oder Senden einer Abrechnung vergibt die App eine fortlaufende Nummer je Jahr (2026-001, 2026-002 …) und speichert die Abrechnung genau so, wie sie rausgeht. Jeder weitere Ausdruck, jede Erinnerung und Mahnung nutzt diese Fassung, auch wenn du später Stände oder Preise änderst. Weicht die aktuelle Berechnung davon ab, steht in der Abrechnungsliste der neue Betrag mit dem Knopf **Korrekturabrechnung**. Die Korrektur bekommt eine neue Nummer, nennt die ersetzte Nummer und rechnet eine schon bezahlte Summe an (bei Teilzahlungen genau das Gezahlte): Es bleibt die Nachzahlung oder eine Erstattung.
 
 Fehlt der Stand des Hauptzählers, zeigt das Abrechnungsfenster einen Hinweis. Verschicken lässt sich die Abrechnung erst nach **Trotzdem ohne Verlustanteil abrechnen**; die Liste vermerkt das bei der Nummer.
 

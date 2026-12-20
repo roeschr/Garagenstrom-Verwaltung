@@ -1,13 +1,18 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.19.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.20.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 
-**Aktuelle Version: 1.19.0**
+**Aktuelle Version: 1.20.0**
 
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
+
+## Neu in Version 1.20.0
+
+- Zahlungen mit Betrag und Datum: In der Abrechnungsliste trägst du jede Zahlung einzeln ein (Betrag vorbelegt mit dem offenen Rest). Bei einer Teilzahlung zeigt die Liste den Rest; Erinnerung, Mahnung, „Offene Beträge“ und die Übersicht nennen nur noch diesen. Ist alles bezahlt, springt der Status auf „bezahlt“; eine Überzahlung wird angezeigt. Eine Korrekturabrechnung rechnet genau das Gezahlte an. Bisher nur als „bezahlt“ markierte Abrechnungen bleiben wie sie sind
+- Abgleich mit der Versorgerrechnung: Im Reiter „Abrechnung“ Verbrauch und Betrag aus der Jahresrechnung des Versorgers eintragen. Die App zeigt, ob die Abrechnungen sie decken (Über- oder Unterdeckung, ohne eigene Pauschalen) und ob der Hauptzähler zur Rechnung passt. Umgelegt wird eine Differenz nicht
 
 ## Neu in Version 1.19.0
 

@@ -12,7 +12,7 @@ function app(S) {
   const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
   vm.runInContext(SRC, ctx);
   const f = n => vm.runInContext(n, ctx);
-  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), vdState: f('vdState'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), vdState: f('vdState'), payState: f('payState'), paidSum: f('paidSum'), fixCred: f('fixCred'), coverage: f('coverage'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
 }
 
 // Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
@@ -352,4 +352,39 @@ test('Ablesetag Versorger: Erinnerung vorher, am Tag und danach, bis der Hauptz�
   assert.equal(A.vdState('2027-01-15'), null);
   S.readings.push({ m: 'main', d: '2027-01-02', v: 5 });
   assert.equal(A.vdState('2026-12-31'), null);
+});
+
+test('Zahlungen: Teilzahlung, Rest, Überzahlung', () => {
+  const A = app(state({}));
+  assert.deepEqual({ ...A.payState({ st: 'offen' }, 100) }, { paid: 0, rest: 100, st: 'offen', last: '', over: 0 });
+  assert.equal(A.payState({ st: 'bezahlt', d: '2026-02-01' }, 100).rest, 0);
+  const p = { st: 'offen', pays: [{ a: 40, d: '2026-02-01' }, { a: 20.5, d: '2026-01-15' }] };
+  const s = A.payState(p, 100);
+  assert.equal(s.paid, 60.5);
+  assert.equal(s.rest, 39.5);
+  assert.equal(s.st, 'offen');
+  assert.equal(s.last, '2026-02-01');
+  p.pays.push({ a: 45, d: '2026-03-01' });
+  const o = A.payState(p, 100);
+  assert.equal(o.st, 'bezahlt');
+  assert.equal(o.over, 5.5);
+});
+
+test('Korrektur nach Teilzahlung rechnet genau das Gezahlte an', () => {
+  const A = app(state({}));
+  assert.equal(A.fixCred({ pay: 100, cred: 0 }, 30), 30);
+  assert.equal(A.fixCred({ pay: 100, cred: 10 }, true), 110);
+  assert.equal(A.fixCred({ pay: 100 }, false), 0);
+});
+
+test('Abgleich Versorgerrechnung: umgelegt gegen Rechnung, ohne eigene Pauschalen', () => {
+  const S = state(YEAR, { s: { fees: [{ n: 'Bearbeitung', a: 5, per: 'contact', vat: false }] } });
+  const A = app(S), c = A.calc();
+  const g = A.coverage(c, { kwh: 520, amt: 300 });
+  // Hauptzähler 500 kWh × 0,30 + 120 Grundpreis = 270, Pauschalen nicht enthalten
+  assert.equal(g.umlage, 270);
+  assert.equal(g.diff, -30);
+  assert.equal(g.kwhMain, 500);
+  assert.equal(g.dKwh, -20);
+  assert.equal(A.coverage(c, {}).diff, null);
 });
