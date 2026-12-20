@@ -12,7 +12,7 @@ function app(S) {
   const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
   vm.runInContext(SRC, ctx);
   const f = n => vm.runInContext(n, ctx);
-  return { S, newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
 }
 
 // Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
@@ -164,11 +164,63 @@ test('Tarif: es gilt der jüngste, der am ersten Tag schon gültig ist', () => {
   S.tariffs = [
     { name: 'Alt', from: '2024-01-01', price: 0.25, base: 100 },
     { name: 'Neu', from: '2025-01-01', price: 0.30, base: 120 },
-    { name: 'Später', from: '2025-07-01', price: 0.40, base: 150 },
+    { name: 'Nächstes Jahr', from: '2026-01-01', price: 0.40, base: 150 },
   ];
   const s = app(S).effS(500);
   assert.equal(s.tn, 'Neu');
   assert.equal(s.price, 0.30);
+  assert.equal(s.tsplit, undefined);
+});
+
+test('Preisänderung im Jahr: Preise zeitanteilig nach Tagen', () => {
+  const S = state(YEAR, { s: { psrc: 'tariff', mtype: 'mod' } });
+  S.tariffs = [
+    { name: 'Alt', from: '2024-01-01', price: 0.25, base: 100, mod: 20 },
+    { name: 'Neu', from: '2025-07-01', price: 0.40, base: 150, mod: 30 },
+  ];
+  const s = app(S).effS(500);
+  // 01.01.–30.06.: 181 Tage, 01.07.–31.12.: 184 Tage
+  assert.deepEqual(JSON.parse(JSON.stringify(s.tsplit.map(g => [g.name, g.from, g.to, g.days]))), [['Alt', '2025-01-01', '2025-06-30', 181], ['Neu', '2025-07-01', '2025-12-31', 184]]);
+  assert.equal(s.price, Math.round((0.25 * 181 + 0.40 * 184) / 365 * 1e6) / 1e6);
+  assert.equal(s.base, Math.round((100 * 181 + 150 * 184) / 365 * 100) / 100);
+  assert.equal(s.mess, Math.round((20 * 181 + 30 * 184) / 365 * 100) / 100);
+  const c = app(S).calc();
+  assert.equal(c.s.price, s.price);
+});
+
+test('Zählerüberlauf: bestätigter Überlauf zählt eine volle Umdrehung dazu', () => {
+  const S = state({ ...YEAR, m1: [['2025-01-01', 99850], ['2026-01-01', 120]] });
+  const A = app(S);
+  assert.ok(doc(A.calc(), 'g1').bad, 'ohne Bestätigung bleibt der kleinere Stand ein Fehler');
+  S.readings.find(r => r.m === 'm1' && r.d === '2026-01-01').ovf = 1;
+  assert.equal(doc(A.calc(), 'g1').kwh, 270);
+  S.meters.find(m => m.id === 'm1').dig = 6;
+  assert.equal(doc(A.calc(), 'g1').kwh, 900270);
+});
+
+test('Stichtagsmethode: Stände werden für die Abrechnung auf den Stichtag umgerechnet', () => {
+  const r = { ...YEAR, m1: [['2025-01-01', 100], ['2025-12-15', 1000], ['2026-01-10', 1170]] };
+  const near = app(state(r)).calc();
+  assert.equal(doc(near, 'g1').kwh, 1070); // nächstgelegener Stand: 10.01.
+  const S = state(r, { s: { stich: 'lin' } });
+  const lin = app(S).calc();
+  assert.equal(doc(lin, 'g1').kwh, Math.round((1000 + 170 * 17 / 26) * 100) / 100 - 100);
+  assert.equal(doc(lin, 'g1').rows[0].rs[0].b.virt, 'i');
+});
+
+test('Stichtagsmethode schreibt in der Abrechnung nie fort', () => {
+  const S = state({ ...YEAR, m1: [['2024-12-01', 50], ['2025-01-01', 100], ['2025-12-20', 290]] }, { s: { stich: 'lin' } });
+  const b = doc(app(S).calc(), 'g1').rows[0].rs[0].b;
+  assert.equal(b.d, '2025-12-20');
+  assert.equal(b.virt, undefined);
+});
+
+test('Abstand der Ablesetage und Vorjahreszeitraum', () => {
+  const A = app(state({ ...YEAR, m1: [['2025-01-01', 100], ['2025-12-10', 300]] }));
+  const sp = A.readSpread(A.calc());
+  assert.equal(sp.end.days, 22);
+  assert.equal(sp.start.days, 0);
+  assert.deepEqual({ ...A.prevPeriod() }, { from: '2024-01-01', to: '2024-12-31' });
 });
 
 test('Stichtagsvergleich: Stand wird linear auf den Stichtag umgerechnet', () => {
