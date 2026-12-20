@@ -1,13 +1,19 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.25.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.26.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 
-**Aktuelle Version: 1.25.0**
+**Aktuelle Version: 1.26.0**
 
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
+
+## Neu in Version 1.26.0
+
+- Mails, die die App verschickt, liegen jetzt mit Anhang im Ordner „Gesendet“ deines Postfachs (bei iCloud „Gesendete Objekte“), wie beim Versand aus dem Mailprogramm. Die App legt sie über den Posteingangsserver (IMAP) mit denselben Zugangsdaten ab
+- Klappt das Ablegen nicht, wird die Mail trotzdem verschickt und die App zeigt einen Hinweis mit dem Grund
+- Neue Einstellung „In „Gesendet“ ablegen“ (an). Die Blindkopie an dich („Kopie an mich“) kannst du jetzt ausschalten, sonst liegt jede Mail doppelt im Postfach
 
 ## Neu in Version 1.25.0
 

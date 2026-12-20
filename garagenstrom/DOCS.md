@@ -206,8 +206,13 @@ Beim **Zählerstand erfassen** kann optional ein Foto vom Zähler oder Ablesezet
    - Absendername: z. B. „Garagengemeinschaft Marienberg“
 3. Speichern und die App neu starten.
 
-Jede Mail geht zusätzlich als Blindkopie an dich, damit sie in deinem Postfach liegt
-(abschaltbar mit „Kopie an mich“).
+Jede verschickte Mail wird mit Anhang in deinem Ordner „Gesendet“ abgelegt (bei iCloud „Gesendete Objekte“,
+technisch „Sent Messages“), so wie beim Versand aus deinem Mailprogramm. Das läuft über den Posteingangsserver (IMAP)
+mit denselben Zugangsdaten und ist abschaltbar mit „In „Gesendet“ ablegen“. Klappt das Ablegen nicht, wird die Mail
+trotzdem verschickt und die App zeigt einen Hinweis.
+
+Zusätzlich kann jede Mail als Blindkopie an dich gehen („Kopie an mich“). Wer die Mails schon in „Gesendet“ hat,
+kann das ausschalten, sonst liegt jede Mail doppelt im Postfach.
 
 ## Briefe und Ablesung
 
