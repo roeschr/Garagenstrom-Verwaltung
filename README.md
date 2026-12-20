@@ -9,6 +9,7 @@ Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, G
 ## Neu in Version 1.24.1
 
 - Fehlender Ein- oder Ausbaustand: Die Abrechnung nennt jetzt Zähler-ID, Datum und Stände derselben Garage in der Nähe (z. B. wenn der Stand beim neuen Zähler oder einen Tag daneben gelandet ist) und bietet „Jetzt eintragen“, das direkt das Feld beim richtigen Zähler öffnet
+- Stammdaten → Zähler: Ist ein Ein- oder Ausbaudatum eingetragen, aber kein Stand dazu, steht „Stand fehlt“ direkt in der Liste; solche ausgebauten Zähler bleiben auch in der Ansicht „Eingebaut“ sichtbar, bis der Stand nachgetragen ist
 - Erfasste Stände: Ein- und Ausbaustände sind als solche gekennzeichnet, damit beim Korrigieren nicht der falsche gelöscht wird
 - Abstand zwischen Tabellen und Knöpfen wie „Zähler hinzufügen“ auf allen Seiten; Felder beim Bearbeiten eines Zählers sauber ausgerichtet
 
