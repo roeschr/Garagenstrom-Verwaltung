@@ -45,5 +45,34 @@ class Verjaehrung(unittest.TestCase):
         self.assertFalse(any("2027" in x for x in f))
 
 
+class AblesungVersorger(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = server.FILE
+        server.FILE = os.path.join(self.tmp.name, "garagenstrom.json")
+        self.data = {"meters": [{"id": "main", "g": "main"}], "readings": [], "abl": {"vdate": "2026-12-31"}}
+
+    def tearDown(self):
+        server.FILE = self.old
+        self.tmp.cleanup()
+
+    def f(self, today):
+        with open(server.FILE, "w") as fh:
+            json.dump(self.data, fh)
+        return [x for x in server.push_findings(today) if "Versorger" in x]
+
+    def test_zeitpunkte(self):
+        self.assertEqual(self.f("2026-12-20"), [])
+        self.assertEqual(self.f("2026-12-24"), ["Ablesung des Versorgers am 31.12.2026: Hauptzähler an dem Tag ablesen, melden und in der App eintragen"])
+        self.assertEqual(self.f("2026-12-31"), ["Heute Ablesung des Versorgers: Hauptzähler ablesen, melden und in der App eintragen"])
+        self.assertEqual(self.f("2027-01-05"), ["Hauptzählerstand zur Ablesung des Versorgers am 31.12.2026 fehlt noch in der App"])
+        self.assertEqual(self.f("2027-01-20"), [])
+
+    def test_erledigt_mit_stand(self):
+        self.data["readings"] = [{"m": "main", "d": "2027-01-02", "v": 100}]
+        self.assertEqual(self.f("2027-01-05"), [])
+        self.assertEqual(self.f("2026-12-31"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

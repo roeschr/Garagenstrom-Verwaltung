@@ -12,7 +12,7 @@ function app(S) {
   const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
   vm.runInContext(SRC, ctx);
   const f = n => vm.runInContext(n, ctx);
-  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), vdState: f('vdState'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
 }
 
 // Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
@@ -339,4 +339,17 @@ test('Eichfrist: abgelaufene und bald ablaufende Zähler, ausgebaute nicht', () 
   const A = app(S);
   const e = A.eichDue(2026).map(x => [x.m.no, x.y, x.abgelaufen]);
   assert.deepEqual(JSON.parse(JSON.stringify(e)), [['Z001', 2024, true], ['Z002', 2026, false]]);
+});
+
+test('Ablesetag Versorger: Erinnerung vorher, am Tag und danach, bis der Hauptzählerstand da ist', () => {
+  const S = state({}, { S: { abl: { vdate: '2026-12-31' } } });
+  const A = app(S);
+  assert.equal(A.vdState('2026-12-20'), null);
+  assert.equal(A.vdState('2026-12-24').k, 'soon');
+  assert.equal(A.vdState('2026-12-24').days, 7);
+  assert.equal(A.vdState('2026-12-31').k, 'today');
+  assert.equal(A.vdState('2027-01-14').k, 'late');
+  assert.equal(A.vdState('2027-01-15'), null);
+  S.readings.push({ m: 'main', d: '2027-01-02', v: 5 });
+  assert.equal(A.vdState('2026-12-31'), null);
 });

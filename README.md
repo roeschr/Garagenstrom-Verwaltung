@@ -1,10 +1,15 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.17.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.18.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
 
-**Aktuelle Version: 1.17.0**
+**Aktuelle Version: 1.18.0**
+
+## Neu in Version 1.18.0
+
+- Ablesetag des Versorgers: Unter „Zählerstände → Ablesung ankündigen“ lässt sich der Tag aus der Ablese-Erinnerung von Versorger oder Netzbetreiber eintragen. Eine Woche vorher und am Tag selbst erinnern die Übersicht und eine Push-Mitteilung daran, den Hauptzähler abzulesen, zu melden und einzutragen. Fehlt der Stand danach noch, kommt eine weitere Erinnerung. Weicht der Tag vom Garagen-Ablesetermin ab, gibt es einen Hinweis
+- Fotos aus Zählerstand-Mails werden beim „Übernehmen“ jetzt automatisch als PDF-Beleg an den Zählerstand gehängt, genau wie beim Erfassen mit Foto
 
 ## Neu in Version 1.17.0
 

@@ -88,6 +88,11 @@ function estStand(m,dt){
  const rate=k/(D(l.d)-D(f.d));return{m:m.id,d:dt,v:Math.round(l.v+rate*(D(dt)-D(l.d))),est:1,f:f.d,l:l.d,rate}}
 // Eichfrist (m.eich = Jahr, bis zu dessen Ende geeicht): eingebaute Zähler, deren Eichung spätestens Ende des Jahres y abläuft
 function eichDue(y){return S.meters.filter(m=>!m.out&&+m.eich>0&&+m.eich<=y).map(m=>({m,y:+m.eich,abgelaufen:+m.eich<y})).sort((a,b)=>a.y-b.y)}
+// Ablesetag des Versorgers (S.abl.vdate): 'soon' bis 7 Tage vorher, 'today' am Tag, 'late' bis 14 Tage danach, solange kein
+// Hauptzählerstand innerhalb von 3 Tagen um den Ablesetag eingetragen ist. Sonst null.
+function vdState(t){const v=(S.abl||{}).vdate;if(!v)return null;const D=d=>Math.round(Date.parse(d)/864e5),n=D(v)-D(t);
+ const main=S.meters.filter(m=>m.g==='main').map(m=>m.id),done=S.readings.some(r=>main.includes(r.m)&&Math.abs(D(r.d)-D(v))<=3);
+ if(done||n>7||n<-14)return null;return{k:n>0?'soon':n===0?'today':'late',days:n,d:v}}
 // Abrechnung mit Ständen, die linear auf die Stichtage umgerechnet sind. strict: nur zwischen zwei echten Ständen interpolieren, nie fortschreiben.
 function calcStich(strict){
  const o=S.readings,{from,to}=S.period,end=addDays(to,1),V=[];

@@ -1,3 +1,8 @@
+## 1.18.0
+
+- Ablesetag des Versorgers: Unter „Zählerstände → Ablesung ankündigen“ lässt sich der Tag aus der Ablese-Erinnerung von Versorger oder Netzbetreiber eintragen. Eine Woche vorher und am Tag selbst erinnern die Übersicht und eine Push-Mitteilung daran, den Hauptzähler abzulesen, zu melden und einzutragen. Fehlt der Stand danach noch, kommt eine weitere Erinnerung. Weicht der Tag vom Garagen-Ablesetermin ab, gibt es einen Hinweis
+- Fotos aus Zählerstand-Mails werden beim „Übernehmen“ jetzt automatisch als PDF-Beleg an den Zählerstand gehängt, genau wie beim Erfassen mit Foto
+
 ## 1.17.0
 
 - Verjährung: Offene Forderungen verjähren 3 Jahre nach Ende des Jahres, in dem sie fällig wurden. Ab Oktober des letzten Jahres warnt die Übersicht unter „Als Nächstes“ und schickt eine Push-Mitteilung, ebenso bei schon verjährten offenen Beträgen

@@ -148,6 +148,14 @@ Jede Mail geht zusätzlich als Blindkopie an dich, damit sie in deinem Postfach 
 
 Unter „Einstellungen → Briefe“ trägst du Absender, Grußformel und die Briefform nach DIN 5008 ein (Form B mit 45 mm Briefkopf ist üblich) und änderst die Texte der vier Briefe. Das Ableseanschreiben erstellst du im Reiter „Zählerstände“ unter „Ablesung ankündigen“: Termin, Uhrzeit, Ort und Rückmeldefrist eintragen, dann einzeln, alle zusammen drucken („Alle drucken“), als Sammel-PDF oder per E-Mail an alle. Jedes einzelne Anschreiben und jede Abrechnung lässt sich im zugehörigen Fenster mit „Drucken“ direkt ausdrucken. Der Brief passt auf eine Seite, der Rückmeldeabschnitt mit den QR-Codes steht unten. Fehlt bei einer Garage noch die Zählernummer, fragt der Brief danach, und für einen Zählerwechsel gibt es im Abschnitt eine eigene Zeile. Ist unter Einstellungen eine Adresse für Zählerstände eingerichtet, sagt der Brief ausdrücklich, dass Zählerstände per E-Mail nur an diese Adresse gehen sollen und nicht an die allgemeine Absender-Adresse, denn nur dort werden sie automatisch erfasst (Platzhalter {Rückmeldewege}).
 
+**Ablesetag des Versorgers:** Ebenfalls unter „Ablesung ankündigen“ trägst du den Tag ein, den Versorger oder
+Netzbetreiber in ihrer Ablese-Erinnerung nennen. Eine Woche vorher und am Tag selbst steht dann in der Übersicht
+unter „Als Nächstes“ (und kommt per Push, falls eingerichtet) die Erinnerung, den Hauptzähler abzulesen, beim
+Versorger zu melden und in der App einzutragen. Ist bis zu 14 Tage danach noch kein Hauptzählerstand eingetragen
+(höchstens 3 Tage neben dem Ablesetag), kommt eine weitere Erinnerung. Weicht der Tag vom Termin der
+Garagen-Ablesung ab, weist die App darauf hin: Am selben Tag abgelesen passen Hauptzähler und Garagenzähler genau
+zusammen.
+
 ## Bezahlwege
 
 Unter „Einstellungen → Absender & Konto“ Kontoinhaber, IBAN und Bank eintragen. Dann erscheint auf Abrechnung, Zahlungserinnerung und Mahnung ein GiroCode, den jede gängige Banking-App scannen kann. PayPal.me-Name und Wero sind freiwillig.
@@ -159,6 +167,11 @@ Unter „Konfiguration“ die Adresse für Zählerstände eintragen (z. B. ein i
 - setzt sie als Antwortadresse der Ablese-Mail,
 - holt Mails an diese Adresse alle „abruf_minuten“ aus dem Postfach (Anmeldung wie beim Versand) und zeigt sie im Reiter „Zählerstände“ zum Übernehmen an.
 Erledigte Mails werden im Postfach in den Ordner „Garagenstrom-Zaehlerstaende“ verschoben.
+
+Hängt an der Mail ein Foto, wird es beim „Übernehmen“ als PDF-Beleg an jeden übernommenen Zählerstand gehängt
+(unter „Erfasste Stände“ als „📎 Beleg“, in den Dokumenten als Zählerstand-Beleg beim Nutzer). Fotos im
+HEIC-Format kann nicht jeder Browser lesen; dann bleibt das Foto nur im Ordner „Zaehlerstand-Fotos“ und die App
+sagt es beim Übernehmen.
 
 ## Stammdaten
 
