@@ -23,6 +23,12 @@ Jede Änderung wird nach einer halben Sekunde gespeichert. Ist der Server kurz n
 erreichbar, hält der Browser die Änderungen fest und reicht sie nach. Wurde inzwischen auf
 einem anderen Gerät gespeichert, lädt die App diesen Stand und meldet es oben rechts.
 
+**Wichtig für Backups:** Die Dokumente (PDFs der Abrechnungen, Briefe, Scans) liegen nicht im Datenordner, sondern
+im Freigabeordner `share` unter `garagenstrom/`. Damit ein Backup vollständig ist, muss in Home Assistant unter
+Einstellungen → System → Backups → Automatische Backups konfigurieren bei den Daten sowohl diese App als auch
+der Ordner „Share“ ausgewählt sein. Fehlt der Ordner,
+sind nach einer Wiederherstellung zwar alle Daten da, aber die abgelegten PDFs fehlen.
+
 ## Daten übernehmen
 
 In der bisherigen Version „Alle Daten als JSON exportieren“, dann hier unter
@@ -158,6 +164,20 @@ Erledigte Mails werden im Postfach in den Ordner „Garagenstrom-Zaehlerstaende�
 
 Nutzer, Garagen und Zähler pflegst du im Reiter „Stammdaten“, jeweils auf einer eigenen Unterseite. Einen Zählerwechsel trägst du unter „Stammdaten → Zähler“ ein: beim alten Zähler Ausbaudatum und Endstand, beim neuen Zähler Einbaudatum und Anfangsstand. Jeder Zähler hat eine feste ID (Z001 …) und eine Art (digital, analog oder unbekannt). Beim Erfassen stehen nur eingebaute Zähler zur Auswahl; ausgebaute lassen sich per Häkchen zur Korrektur anzeigen. Unter „Erfasste Stände“ kannst du einen Stand einem anderen Zähler der Garage zuordnen, falls er beim falschen gelandet ist.
 
+**Nutzerwechsel:** Wählst du unter „Stammdaten → Garagen“ für eine Garage einen anderen Nutzer, fragt die App
+zuerst nach. Grund: Noch nicht verschickte Abrechnungen rechnet sie immer dem aktuell zugeordneten Nutzer zu, auch
+für zurückliegende Zeiträume. Erstelle deshalb vorher die Zwischenabrechnung für den bisherigen Nutzer bis zum
+Wechseltag (Abrechnung → Zeitraum „frei wählen“) und notiere den Zählerstand am Wechseltag. Dann „Wechsel
+übernehmen“. Verschickte Abrechnungen sind festgeschrieben und ändern sich nicht.
+
+**Ausgeschiedene Nutzer und Löschen:** Hat ein Nutzer nach einem Wechsel (oder dem Löschen einer Garage) keine
+Garage mehr, merkt sich die App das Datum und zeigt es unter „Stammdaten → Nutzer“ als „ausgeschieden“. Seine
+Daten werden noch für mögliche Rückfragen und Forderungen gebraucht, bis die Verjährung sicher abgelaufen ist: bis
+zum Ende des dritten vollen Kalenderjahres nach dem Ausscheiden. Danach, und wenn nichts mehr offen ist, erinnert
+die Übersicht daran, den Nutzer zu löschen, ebenso seine E-Mails im Zählerstand-Postfach, Fotos und Dokumente.
+Gelöscht wird nie automatisch. Für Nutzer, die schon vor Version 1.17.0 ohne Garage waren, gibt es kein Datum und
+damit keine Erinnerung.
+
 ## Version und Neuerungen
 
 Die installierte Version steht oben neben dem Titel und unter „Einstellungen → Über die App“, dort auch alle Versionshinweise. Nach einem Update zeigt die App einmal ein Fenster „Was ist neu“.
@@ -170,9 +190,16 @@ Im Reiter „Dokumente“ lässt sich jedes Dokument mit „Löschen“ entferne
 
 Die App startet mit der „Übersicht“: oben offene und überfällige Beträge, der Ablesefortschritt und neue Mails, darunter „Als Nächstes“ mit allem, was gerade zu tun ist. Jeder Eintrag hat einen Knopf, der direkt an die passende Stelle springt, zum Beispiel zur Mahnung oder zum Posteingang.
 
+**Verjährung:** Forderungen aus einer Abrechnung verjähren nach drei Jahren, gerechnet ab dem Ende des Jahres, in
+dem sie fällig wurden (§§ 195, 199 BGB). Eine Abrechnung mit Fälligkeit im Februar 2024 verjährt also am 31.12.2027.
+Ab Oktober des letzten Jahres zeigt „Als Nächstes“ jeden noch offenen Betrag mit dem Verjährungstag. Erinnerungen
+und Mahnungen halten die Verjährung nicht auf; das geht nur rechtzeitig mit einem gerichtlichen Mahnbescheid, einer
+Klage oder einem schriftlichen Anerkenntnis des Nutzers (z. B. Ratenvereinbarung). Ist ein Betrag schon verjährt,
+darf der Nutzer die Zahlung verweigern; zahlt er trotzdem, darfst du das Geld behalten.
+
 ## Push-Mitteilungen
 
-Die App kann über die Home-Assistant-App auf dem Handy Bescheid geben, wenn Zahlungen überfällig sind, nach der Ablesefrist noch Stände fehlen oder der Postfach-Abruf seit über einem Tag nicht klappt. So richtest du es ein:
+Die App kann über die Home-Assistant-App auf dem Handy Bescheid geben, wenn Zahlungen überfällig sind, offene Beträge bald verjähren (ab Oktober) oder schon verjährt sind, nach der Ablesefrist noch Stände fehlen oder der Postfach-Abruf seit über einem Tag nicht klappt. So richtest du es ein:
 
 1. Home-Assistant-App auf dem Handy installieren, anmelden und Mitteilungen erlauben.
 2. In Home Assistant unter Entwicklerwerkzeuge → Aktionen nach „notify.mobile_app“ suchen. Dort steht dein Gerät, zum Beispiel notify.mobile_app_ronnys_iphone.

@@ -1,3 +1,10 @@
+## 1.17.0
+
+- Verjährung: Offene Forderungen verjähren 3 Jahre nach Ende des Jahres, in dem sie fällig wurden. Ab Oktober des letzten Jahres warnt die Übersicht unter „Als Nächstes“ und schickt eine Push-Mitteilung, ebenso bei schon verjährten offenen Beträgen
+- Nutzerwechsel: Ordnest du eine Garage einem anderen Nutzer zu, fragt die App erst nach, ob die Zwischenabrechnung für den bisherigen Nutzer erstellt ist. Erst mit „Wechsel übernehmen“ wird umgehängt
+- Löscherinnerung: Wer keine Garage mehr hat, gilt ab dem Wechsel als ausgeschieden (sichtbar unter Stammdaten → Nutzer). Ist das dritte volle Jahr danach vorbei und nichts mehr offen, erinnert die Übersicht daran, Stammdaten, E-Mails, Fotos und Dokumente dieser Person zu löschen
+- Hinweis in der Dokumentation: Für vollständige Backups muss in Home Assistant auch der Ordner „Share“ mitgesichert werden, dort liegen die PDFs
+
 ## 1.16.0
 
 - Fehlt bei einer Garage ein Zählerstand, kann die Abrechnung ihn jetzt auf Knopfdruck schätzen („Garage …: Endstand schätzen“). Grundlage ist der Durchschnittsverbrauch der letzten Ablesungen; vor dem Speichern zeigt die App Wert und Rechenweg. Der Stand ist in Abrechnung und PDF als „geschätzt“ gekennzeichnet, und die Abweichung gleicht sich mit der nächsten echten Ablesung in der folgenden Abrechnung aus. Ohne Knopfdruck wird nie geschätzt

@@ -741,6 +741,10 @@ function vHome(){
  else if(A.date&&A.date>=t&&ab.notSent.length)T.push(['',`Ablesung am ${fd(A.date)}: ${ab.notSent.length} ${ab.notSent.length===1?'Nutzer':'Nutzer'} noch nicht angeschrieben`,'go','rd:abl','Anschreiben']);
  if(A.due&&A.due<t&&ab.miss.length)T.push(['bad',`Frist ${fd(A.due)} vorbei, es fehlen noch Stände: ${esc(ab.miss.map(x=>x.g.no).join(', '))}`,'go','rd:erf','Erfassen']);
  if(A.date&&A.date<=t&&!ab.mainOk)T.push(['',`Hauptzähler: Stand für ${ab.y} fehlt noch`,'go','rd:erf:main','Erfassen']);
+ {const yN=new Date().getFullYear(),aut=new Date().getMonth()>=9,V=PL.filter(x=>{const y=+String(x.p.due).slice(0,4)+3;return y<yN||y===yN&&aut});
+  V.forEach(x=>{const y=+String(x.p.due).slice(0,4)+3,gone=y<yN;T.push(['bad',`${esc(x.d.rows.map(r=>r.g.no).join(', '))} ${nm(x.d)}: ${eur(x.amt)} (${pr(x.f,x.to)}) ${gone?'ist seit 31.12.'+y+' verjährt. Der Nutzer darf die Zahlung jetzt verweigern; freiwillig Gezahltes darfst du behalten':'verjährt am 31.12.'+y+'. Danach kann der Nutzer die Zahlung verweigern. Aufhalten lässt sich das nur vor diesem Tag mit Mahnbescheid, Klage oder einem schriftlichen Anerkenntnis des Nutzers; Erinnerungen und Mahnungen reichen nicht'}`,'pay',x.k,'Ansehen'])});
+  const openP=new Set(PL.map(x=>x.d.p&&x.d.p.id).filter(Boolean)),del=S.people.filter(p=>p.left&&!S.garages.some(g=>g.pid===p.id)&&+p.left.slice(0,4)+4<=yN&&!openP.has(p.id));
+  if(del.length)T.push(['',`Aufbewahrung abgelaufen, bitte löschen: ${esc(del.map(p=>pl(p)+' (ausgeschieden '+fd(p.left)+')').join(', '))}. Dazu gehören Stammdaten, E-Mails, Fotos und Dokumente dieser Person`,'go','st:p','Nutzer'])}
  {const yN=new Date().getFullYear(),E=eichDue(yN+(new Date().getMonth()>=9?1:0)),lab=x=>{const g=gg(x.m.g);return x.m.no+(x.m.g==='main'?' (Hauptzähler)':g?' (Garage '+g.no+')':'')};
   const ab0=E.filter(x=>x.y<yN),so=E.filter(x=>x.y>=yN);
   if(ab0.length)T.push(['bad',`Eichfrist abgelaufen: ${esc(ab0.map(x=>lab(x)+' Ende '+x.y).join(', '))}. Nach diesem Zähler darf nicht mehr abgerechnet werden, bitte tauschen`,'go','st:m','Zähler']);
@@ -805,7 +809,9 @@ function vAbr(){
  return h+sf+(s.stich==='lin'?'':vStich(c))
 }
 
-let showOut=false,ovfQ=null,estQ=null;
+let showOut=false,ovfQ=null,estQ=null,pidQ=null;
+// Nutzer einer Garage wechseln; wer danach keine Garage mehr hat, gilt ab heute als ausgeschieden (für die Löscherinnerung)
+function setPid(g,pid){const old=g.pid;g.pid=pid;const P=S.people.find(p=>p.id===old);if(P&&!S.garages.some(x=>x.pid===old))P.left=today();const N=S.people.find(p=>p.id===pid);if(N&&N.left)delete N.left}
 function updLast(){const m=$('#rm');if(!m)return;const M=S.meters.find(x=>x.id===m.value),l=last(m.value);$('#rl').textContent=(l?'Letzter Stand: '+nf(l.v)+' kWh am '+fd(l.d)+'.':'Für diesen Zähler gibt es noch keinen Stand.')+(M&&(M.in||M.out)?' Eingebaut '+(M.in?'am '+fd(M.in):'(Datum offen)')+(M.out?', ausgebaut am '+fd(M.out):'')+'.':'')}
 
 let INB={items:[],state:{},addr:''},inbShowDone=false,inForce=new Set();
@@ -889,11 +895,13 @@ function vMt(){
  return h+`</table></div><button class="b" data-a="addM">Zähler hinzufügen</button></section>`
 }
 
+function pidHtml(){if(!pidQ)return'';const g=S.garages.find(x=>x.id===pidQ.gid),o=pn(pidQ.old),n=pn(pidQ.v);if(!g){pidQ=null;return''}
+ return`<div class="warn" style="margin:8px 0"><p><b>Nutzerwechsel bei Garage ${esc(g.no)}:</b> von ${esc(o?pl(o):'?')} zu ${esc(n?pl(n):'niemand')}.</p><p>Hast du für ${esc(o?pl(o):'den bisherigen Nutzer')} schon eine Zwischenabrechnung bis zum Wechseltag erstellt (Abrechnung → Zeitraum „frei wählen“)? Nach dem Wechsel rechnet die App diese Garage in allen noch nicht verschickten Abrechnungen dem neuen Nutzer zu, auch rückwirkend. Notiere dir außerdem den Zählerstand am Wechseltag.</p><div class="acts"><button class="b" data-a="pidY">Wechsel übernehmen</button><button class="l" data-a="pidA">Erst zur Abrechnung</button><button class="l" data-a="pidN">Abbrechen</button></div></div>`}
 function vSt0(){
  let h=`<section><h2>Nutzer</h2><div class="tw"><table><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Straße</th><th>Nr.</th><th>PLZ</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th></th></tr>`;
- S.people.forEach((p,i)=>{const f=(k,al)=>`<td>${inp('people.'+i+'.'+k,p[k]||'',{al})}</td>`;h+=`<tr><td>${esc(p.no)}</td>${f('ln','Nachname')}${f('fn','Vorname')}${f('street','Straße')}${f('nr','Hausnummer')}${f('zip','PLZ')}${f('city','Ort')}${f('tel','Telefon')}${f('mail','E-Mail')}<td><button class="l" data-a="delP" data-i="${i}">Löschen</button></td></tr>`});
+ S.people.forEach((p,i)=>{const f=(k,al)=>`<td>${inp('people.'+i+'.'+k,p[k]||'',{al})}</td>`;h+=`<tr><td>${esc(p.no)}${p.left&&!S.garages.some(g=>g.pid===p.id)?'<div class="mut" style="font-size:12px">ausgeschieden '+fd(p.left)+'</div>':''}</td>${f('ln','Nachname')}${f('fn','Vorname')}${f('street','Straße')}${f('nr','Hausnummer')}${f('zip','PLZ')}${f('city','Ort')}${f('tel','Telefon')}${f('mail','E-Mail')}<td><button class="l" data-a="delP" data-i="${i}">Löschen</button></td></tr>`});
  h+=`</table></div><button class="b" data-a="addP">Nutzer hinzufügen</button>
- <label style="margin-top:14px">Import aus CSV oder Excel: erste Zeile mit Überschriften wie Nachname, Vorname, Straße, Hausnummer, PLZ, Ort, Telefon, E-Mail. Importierte Nutzer werden ergänzt.<input type="file" id="imp" accept=".csv,.xlsx,.xls"></label></section><!--teil--><section><h2>Garagen</h2>${info('Was passiert bei einem Nutzerwechsel?','Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten. Vorher am besten eine Zwischenabrechnung für den alten Nutzer erstellen.')}<div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
+ <label style="margin-top:14px">Import aus CSV oder Excel: erste Zeile mit Überschriften wie Nachname, Vorname, Straße, Hausnummer, PLZ, Ort, Telefon, E-Mail. Importierte Nutzer werden ergänzt.<input type="file" id="imp" accept=".csv,.xlsx,.xls"></label></section><!--teil--><section><h2>Garagen</h2>${pidHtml()}${info('Was passiert bei einem Nutzerwechsel?','Die ID wird automatisch vergeben und nie wiederverwendet. Bei einem Nutzerwechsel ordnest du die Garage neu zu, die Zählerstände bleiben erhalten. Vorher am besten eine Zwischenabrechnung für den alten Nutzer erstellen.')}<div class="tw"><table><tr><th>ID</th><th>Nutzer</th><th>Notiz</th><th></th></tr>`;
  S.garages.forEach((g,i)=>{h+=`<tr><td>${esc(g.no)}</td><td><select data-k="garages.${i}.pid" aria-label="Nutzer"><option value="">– niemand –</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===g.pid?'selected':''}>${esc(p.no)} ${esc(pl(p)||'(ohne Namen)')}</option>`).join('')}</select></td><td>${inp('garages.'+i+'.note',g.note||'',{al:'Notiz'})}</td><td><button class="l" data-a="delG" data-i="${i}">Löschen</button></td></tr>`});
  return h+`</table></div><button class="b" data-a="addG">Garage hinzufügen</button></section>`
 }
@@ -1250,7 +1258,9 @@ document.addEventListener('change',e=>{
  if(t.dataset.t==='b')v=v==='1';
  if(t.dataset.t==='d'){v=pd(v);if(v===null){st('Datum ungültig, bitte als TT.MM.JJJJ eingeben');render();return}}
  const lk=ks[ks.length-1],old=o[lk],isD=ks[0]==='meters'&&(lk==='in'||lk==='out');
+ if(ks[0]==='garages'&&lk==='pid'&&old&&v!==old){pidQ={gid:o.id,old,v};render();return}
  if(isD&&v&&old)S.readings.forEach(r=>{if(r.m===o.id&&r.src===lk&&r.d===old)r.d=v});
+ if(ks[0]==='garages'&&lk==='pid'){setPid(o,v);save();if(tab==='abr')render();return}
  o[lk]=v;if(k==='year'||k==='pmode')syncP();save();
  if(isD&&tab==='st'&&stab==='m'&&(!old||!v))render();
  if(lk==='typ'&&ks[0]==='meters')rerender();
@@ -1335,7 +1345,7 @@ document.addEventListener('click',e=>{
  if(a==='addP')S.people.push({id:uid(),no:nxt('p'),ln:'',fn:'',street:'',nr:'',zip:'',city:'',tel:'',mail:''});
  else if(a==='delP'){const id=S.people[i].id;S.people.splice(i,1);S.garages.forEach(g=>{if(g.pid===id)g.pid=''})}
  else if(a==='addG'){const id=uid();S.garages.push({id,no:nxt('g'),pid:'',note:''});S.meters.push({id:uid(),no:nxt('m'),g:id,nr:'',in:'',out:''})}
- else if(a==='delG'){const id=S.garages[i].id;S.garages.splice(i,1);rmM(S.meters.filter(m=>m.g===id).map(m=>m.id))}
+ else if(a==='delG'){const id=S.garages[i].id,op=S.garages[i].pid;S.garages.splice(i,1);{const P=S.people.find(p=>p.id===op);if(P&&!S.garages.some(x=>x.pid===op))P.left=today()}rmM(S.meters.filter(m=>m.g===id).map(m=>m.id))}
  else if(a==='addM')S.meters.push({id:uid(),no:nxt('m'),g:'main',nr:'',in:'',out:''});
  else if(a==='delM')rmM([S.meters[i].id]);
  else if(a==='delR')S.readings.splice(i,1);
@@ -1356,6 +1366,7 @@ document.addEventListener('click',e=>{
   {let pv0=null;for(const r of S.readings)if(r.m===m&&r.d<d&&(!pv0||r.d>pv0.d))pv0=r;if(pv0&&v<pv0.v){ovfQ={m,d,v,pv:pv0.v,pd:pv0.d};lm=m;render();return}}
   lm=m;S.readings=S.readings.filter(r=>!(r.m===m&&r.d===d));S.readings.push({m,d,v});if(scHas('erf'))setTimeout(()=>scSaveErf(m,d),0)}
  else if(a==='estQ'){const[mid,d]=b.dataset.v.split('|'),m=S.meters.find(x=>x.id===mid),q=m&&estStand(m,d);if(!q){st('Zum Schätzen braucht der Zähler zwei echte Stände vor dem '+fd(d)+', mindestens 14 Tage auseinander.');return}estQ=q;render();return}
+ else if(a==='pidY'||a==='pidN'||a==='pidA'){const q=pidQ;pidQ=null;if(a==='pidY'&&q){const g=S.garages.find(x=>x.id===q.gid);if(g){setPid(g,q.v);st('Garage '+g.no+' neu zugeordnet')}}else if(a==='pidA'){tab='abr';render();scrollTo(0,0);return}else{render();return}}
  else if(a==='estN'){estQ=null;render();return}
  else if(a==='estY'){const q=estQ;estQ=null;if(!q){render();return}S.readings=S.readings.filter(r=>!(r.m===q.m&&r.d===q.d));S.readings.push({m:q.m,d:q.d,v:q.v,est:1,src:'est'});st('Geschätzter Stand gespeichert: '+nf(q.v,0)+' kWh')}
  else if(a==='ovfY'||a==='ovfN'){const q=ovfQ;ovfQ=null;if(a==='ovfN'||!q){render();if(q){$('#rdd').value=fd(q.d);$('#rv').value=nf(q.v);$('#rv').focus()}return}

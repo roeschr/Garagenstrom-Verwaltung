@@ -1,10 +1,17 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.16.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.17.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
 
-**Aktuelle Version: 1.16.0**
+**Aktuelle Version: 1.17.0**
+
+## Neu in Version 1.17.0
+
+- Verjährung: Offene Forderungen verjähren 3 Jahre nach Ende des Jahres, in dem sie fällig wurden. Ab Oktober des letzten Jahres warnt die Übersicht unter „Als Nächstes“ und schickt eine Push-Mitteilung, ebenso bei schon verjährten offenen Beträgen
+- Nutzerwechsel: Ordnest du eine Garage einem anderen Nutzer zu, fragt die App erst nach, ob die Zwischenabrechnung für den bisherigen Nutzer erstellt ist. Erst mit „Wechsel übernehmen“ wird umgehängt
+- Löscherinnerung: Wer keine Garage mehr hat, gilt ab dem Wechsel als ausgeschieden (sichtbar unter Stammdaten → Nutzer). Ist das dritte volle Jahr danach vorbei und nichts mehr offen, erinnert die Übersicht daran, Stammdaten, E-Mails, Fotos und Dokumente dieser Person zu löschen
+- Hinweis in der Dokumentation: Für vollständige Backups muss in Home Assistant auch der Ordner „Share“ mitgesichert werden, dort liegen die PDFs
 
 ## Neu in Version 1.16.0
 
