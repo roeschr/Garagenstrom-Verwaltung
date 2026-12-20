@@ -1,4 +1,4 @@
-# Tests der Push-Meldungen des Servers (garagenstrom/server.py). Start: python3 -m unittest discover -s tests
+# Tests für den Server (garagenstrom/server.py): Push-Meldungen und Dokumentenabgleich. Start: python3 -m unittest discover -s tests
 import json
 import os
 import sys
@@ -72,6 +72,39 @@ class AblesungVersorger(unittest.TestCase):
         self.data["readings"] = [{"m": "main", "d": "2027-01-02", "v": 100}]
         self.assertEqual(self.f("2027-01-05"), [])
         self.assertEqual(self.f("2026-12-31"), [])
+
+
+class Dokumentenabgleich(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = (server.SHARE, server.ablage_dir, server.docs_file)
+        server.SHARE = self.tmp.name
+        root = os.path.join(self.tmp.name, "garagenstrom", "Dokumente")
+        os.makedirs(os.path.join(root, "2026"))
+        server.ablage_dir = lambda: root
+        server.docs_file = lambda: os.path.join(root, "dokumente.json")
+        for f in ("da.pdf", "neu.pdf"):
+            with open(os.path.join(root, "2026", f), "wb") as fh:
+                fh.write(b"%PDF-1.4")
+        lst = [{"id": "a" * 12, "path": "garagenstrom/Dokumente/2026/da.pdf", "fn": "da.pdf"},
+               {"id": "b" * 12, "path": "garagenstrom/Dokumente/2026/weg.pdf", "fn": "weg.pdf"}]
+        with open(server.docs_file(), "w") as fh:
+            json.dump(lst, fh)
+
+    def tearDown(self):
+        server.SHARE, server.ablage_dir, server.docs_file = self.old
+        self.tmp.cleanup()
+
+    def test_fehlend_und_verwaist(self):
+        c = server.docs_check()
+        self.assertEqual([x["fn"] for x in c["missing"]], ["weg.pdf"])
+        self.assertEqual(c["orphan"], ["garagenstrom/Dokumente/2026/neu.pdf"])
+
+    def test_aufnehmen(self):
+        added = server.adopt_docs(["garagenstrom/Dokumente/2026/neu.pdf", "../../etc/passwd", "garagenstrom/Dokumente/2026/da.pdf"])
+        self.assertEqual([x["fn"] for x in added], ["neu.pdf"])
+        self.assertEqual(added[0]["sub"], "sonst")
+        self.assertEqual(server.docs_check()["orphan"], [])
 
 
 if __name__ == "__main__":

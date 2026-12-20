@@ -1,3 +1,8 @@
+## 1.19.0
+
+- Abgleich der Ablage beim Start: Die App prüft, ob jede PDF der Dokumentenliste noch im Ablageordner liegt, ob dort PDFs ohne Eintrag liegen und ob ein Zählerstand-Beleg zu einem gelöschten Stand gehört. Unterschiede stehen in der Übersicht und oben im Reiter „Dokumente“, mit Knöpfen zum Bereinigen (Einträge ohne Datei entfernen, fremde PDFs als „Sonstiges“ aufnehmen)
+- Speicherkonflikt zwischen zwei Geräten: Wurde auf einem anderen Gerät gespeichert, geht die eigene letzte Änderung nicht mehr einfach verloren. Oben erscheint „Meine Änderung erneut anwenden“; die App führt dann beide Stände zusammen (z. B. ein neuer Zählerstand hier und eine Zahlung dort)
+
 ## 1.18.0
 
 - Ablesetag des Versorgers: Unter „Zählerstände → Ablesung ankündigen“ lässt sich der Tag aus der Ablese-Erinnerung von Versorger oder Netzbetreiber eintragen. Eine Woche vorher und am Tag selbst erinnern die Übersicht und eine Push-Mitteilung daran, den Hauptzähler abzulesen, zu melden und einzutragen. Fehlt der Stand danach noch, kommt eine weitere Erinnerung. Weicht der Tag vom Garagen-Ablesetermin ab, gibt es einen Hinweis

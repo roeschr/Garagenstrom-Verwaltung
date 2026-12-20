@@ -21,7 +21,11 @@ Home-Assistant-Backups enthalten. Zusätzlich legt die App einmal pro Tag eine K
 
 Jede Änderung wird nach einer halben Sekunde gespeichert. Ist der Server kurz nicht
 erreichbar, hält der Browser die Änderungen fest und reicht sie nach. Wurde inzwischen auf
-einem anderen Gerät gespeichert, lädt die App diesen Stand und meldet es oben rechts.
+einem anderen Gerät gespeichert, lädt die App diesen Stand und meldet es oben rechts. Deine eigene letzte
+Änderung ist dabei nicht verloren: Mit „Meine Änderung erneut anwenden“ führt die App sie mit dem Stand vom
+anderen Gerät zusammen. Was nur auf einer Seite geändert wurde, bleibt erhalten (z. B. ein neuer Zählerstand hier und
+eine als bezahlt markierte Abrechnung dort). Wurde dasselbe Feld auf beiden Geräten geändert, gilt deine Fassung.
+„Verwerfen“ behält nur den Stand vom anderen Gerät.
 
 **Wichtig für Backups:** Die Dokumente (PDFs der Abrechnungen, Briefe, Scans) liegen nicht im Datenordner, sondern
 im Freigabeordner `share` unter `garagenstrom/`. Damit ein Backup vollständig ist, muss in Home Assistant unter
@@ -123,6 +127,12 @@ Freigabeordner `share` ab, standardmäßig unter `garagenstrom/Dokumente/<Jahr>/
 Am Mac: Finder → ⌘K → `smb://homeassistant.local` → Freigabe `share`.
 Am iPhone: Dateien-App → ⋯ → „Mit Server verbinden“ → `smb://homeassistant.local`.
 Im Abrechnungsfenster siehst du außerdem alle Dokumente des Nutzers und kannst sie öffnen.
+
+**Abgleich beim Start:** Bei jedem Start vergleicht die App die Dokumentenliste mit dem Ablageordner. Fehlt zu
+einem Eintrag die PDF (z. B. von Hand gelöscht oder Backup ohne „Share“ zurückgespielt), liegt eine PDF ohne Eintrag
+im Ordner (z. B. von Hand hineinkopiert) oder gehört ein Zählerstand-Beleg zu keinem Zählerstand mehr, steht das in
+der Übersicht und oben im Reiter „Dokumente“. Dort lassen sich Einträge ohne Datei aus der Liste entfernen und
+fremde PDFs als „Sonstiges“ aufnehmen; danach kannst du sie wie jedes Dokument einem Nutzer zuordnen.
 
 ## Briefe und Belege scannen
 

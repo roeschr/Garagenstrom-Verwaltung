@@ -139,6 +139,45 @@ def delete_docs(ids):
     return gone
 
 
+def docs_check():
+    """Abgleich Dokumentenliste und Ablageordner: Einträge ohne Datei und PDFs ohne Eintrag."""
+    lst = docs_load()
+    missing = [{"id": x.get("id"), "fn": x.get("fn", ""), "path": x.get("path", ""), "kind": x.get("kind", ""), "name": x.get("name", "")}
+               for x in lst if not os.path.isfile(os.path.join(SHARE, x.get("path", "")))]
+    used = {os.path.normpath(x.get("path", "")) for x in lst}
+    orphan, root = [], ablage_dir()
+    for d, _, fs in os.walk(root):
+        for f in fs:
+            if f.lower().endswith(".pdf"):
+                rel = os.path.normpath(os.path.relpath(os.path.join(d, f), SHARE))
+                if rel not in used:
+                    orphan.append(rel)
+    return {"missing": missing, "orphan": sorted(orphan)[:200]}
+
+
+def adopt_docs(paths):
+    """Nimmt PDFs aus dem Ablageordner, die in der Liste fehlen, als „Sonstiges“ in die Liste auf."""
+    root = os.path.normpath(ablage_dir()) + os.sep
+    added = []
+    with LOCK:
+        lst = docs_load()
+        used = {os.path.normpath(x.get("path", "")) for x in lst}
+        for rel in paths or []:
+            rel = os.path.normpath(str(rel))
+            full = os.path.normpath(os.path.join(SHARE, rel))
+            if rel in used or not full.startswith(root) or not full.lower().endswith(".pdf") or not os.path.isfile(full):
+                continue
+            t = time.localtime(os.path.getmtime(full))
+            e = {"id": uuid.uuid4().hex[:12], "path": rel, "fn": os.path.basename(full), "time": time.strftime("%Y-%m-%dT%H:%M:%S", t),
+                 "kind": "scan", "sub": "sonst", "title": os.path.splitext(os.path.basename(full))[0][:120], "date": time.strftime("%Y-%m-%d", t),
+                 "note": "Beim Abgleich im Ablageordner gefunden"}
+            lst.append(e)
+            used.add(rel)
+            added.append(e)
+        write_atomic(docs_file(), json.dumps(lst, ensure_ascii=False, indent=1).encode("utf-8"))
+    return added
+
+
 DOC_META = ("kind", "key", "pid", "name", "gar", "amt", "period", "title", "sub", "note", "date", "rid")
 EDITABLE = ("pid", "name", "gar", "title", "sub", "note", "date", "rid")
 
@@ -498,6 +537,8 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if p == "/api/docs":
             return self.send_json(200, docs_load())
+        if p == "/api/docs/check":
+            return self.send_json(200, docs_check())
         if p == "/api/push":
             svc, hour = push_cfg()
             st = push_load()
@@ -537,7 +578,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
-        if p in ("/", "/index.html", "/qrcode.js", "/abrechnung.js") or re.fullmatch(r"/lib/[A-Za-z0-9._-]+\.m?js", p):
+        if p in ("/", "/index.html", "/qrcode.js", "/abrechnung.js", "/abgleich.js") or re.fullmatch(r"/lib/[A-Za-z0-9._-]+\.m?js", p):
             self.path = "/index.html" if p == "/" else p
             return super().do_GET()
         self.send_error(404)
@@ -585,6 +626,8 @@ class Handler(SimpleHTTPRequestHandler):
         if m:
             e = update_doc(m.group(1), req)
             return self.send_json(200, e) if e else self.send_json(404, {"error": "Dokument nicht gefunden"})
+        if p == "/api/docs/adopt":
+            return self.send_json(200, {"added": adopt_docs(req.get("paths") or [])})
         if p == "/api/docs/delete":
             gone = delete_docs(req.get("ids") or [])
             return self.send_json(200, {"deleted": gone})
