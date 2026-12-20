@@ -1,3 +1,10 @@
+## 1.25.0
+
+- Erfasste Zählerstände lassen sich jetzt bearbeiten (Stand, Datum, optional Grund) statt löschen und neu anlegen. Vor dem Speichern steht eine deutliche Warnung; gehört der Stand zu einer bereits verschickten Abrechnung, wird sie genannt (sie bleibt gültig, danach wird eine Korrekturabrechnung angeboten)
+- Unplausible Änderungen (kleiner als der vorherige oder größer als der nächste Stand) müssen ausdrücklich bestätigt werden
+- Verlauf: Der alte Wert bleibt beim Stand sichtbar („korrigiert am …, vorher …“), auch wenn ein Stand über „Erfassen“ oder bei Ein-/Ausbau überschrieben wird
+- Das Belegfoto wandert mit, wenn Datum oder Zähler eines Stands geändert werden
+
 ## 1.24.1
 
 - Fehlender Ein- oder Ausbaustand: Die Abrechnung nennt jetzt Zähler-ID, Datum und Stände derselben Garage in der Nähe (z. B. wenn der Stand beim neuen Zähler oder einen Tag daneben gelandet ist) und bietet „Jetzt eintragen“, das direkt das Feld beim richtigen Zähler öffnet
