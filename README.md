@@ -1,10 +1,16 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.24.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.24.1-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
 
-**Aktuelle Version: 1.24.0**
+**Aktuelle Version: 1.24.1**
+
+## Neu in Version 1.24.1
+
+- Fehlender Ein- oder Ausbaustand: Die Abrechnung nennt jetzt Zähler-ID, Datum und Stände derselben Garage in der Nähe (z. B. wenn der Stand beim neuen Zähler oder einen Tag daneben gelandet ist) und bietet „Jetzt eintragen“, das direkt das Feld beim richtigen Zähler öffnet
+- Erfasste Stände: Ein- und Ausbaustände sind als solche gekennzeichnet, damit beim Korrigieren nicht der falsche gelöscht wird
+- Abstand zwischen Tabellen und Knöpfen wie „Zähler hinzufügen“ auf allen Seiten; Felder beim Bearbeiten eines Zählers sauber ausgerichtet
 
 ## Neu in Version 1.24.0
 

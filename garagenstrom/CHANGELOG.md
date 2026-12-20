@@ -1,3 +1,9 @@
+## 1.24.1
+
+- Fehlender Ein- oder Ausbaustand: Die Abrechnung nennt jetzt Zähler-ID, Datum und Stände derselben Garage in der Nähe (z. B. wenn der Stand beim neuen Zähler oder einen Tag daneben gelandet ist) und bietet „Jetzt eintragen“, das direkt das Feld beim richtigen Zähler öffnet
+- Erfasste Stände: Ein- und Ausbaustände sind als solche gekennzeichnet, damit beim Korrigieren nicht der falsche gelöscht wird
+- Abstand zwischen Tabellen und Knöpfen wie „Zähler hinzufügen“ auf allen Seiten; Felder beim Bearbeiten eines Zählers sauber ausgerichtet
+
 ## 1.24.0
 
 - Stammdaten → Nutzer und Zähler: übersichtliche Liste zum Lesen, Eingabefelder erst nach „Bearbeiten“ in der jeweiligen Zeile
