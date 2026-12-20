@@ -1,3 +1,7 @@
+## 1.13.1
+
+- Stammdaten → Zähler und Eingang: Die Nummer vom Zähler heißt in der App jetzt „Zähler-ID“, die laufende Nummer der App (Z001 …) steht in der Spalte „Nr.“. Im Ableseanschreiben, in der Mail und im Rückmeldeabschnitt bleibt alles wie bisher („Zählernummer“, „Zähler-Nr.“)
+
 ## 1.13.0
 
 - Briefe und Belege scannen: Unter Dokumente → „Dokument scannen oder hochladen“ einen Brief mit dem iPhone abfotografieren (mehrere Seiten werden ein PDF) oder ein Foto bzw. PDF hochladen, Art, Nutzer, Betreff und Datum angeben und ablegen
