@@ -1,13 +1,20 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.23.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.24.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 
-**Aktuelle Version: 1.23.0**
+**Aktuelle Version: 1.24.0**
 
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
+
+## Neu in Version 1.24.0
+
+- Stammdaten → Nutzer und Zähler: übersichtliche Liste zum Lesen, Eingabefelder erst nach „Bearbeiten“ in der jeweiligen Zeile
+- Ausgeschiedene Nutzer und ausgebaute Zähler sind standardmäßig ausgeblendet; oben umschaltbar (Aktiv/Ausgeschieden/Alle bzw. Eingebaut/Ausgebaut/Alle)
+- Suchfeld: Nutzer nach Name, ID, Garage, E-Mail oder Telefon; Zähler nach Zählernummer, ID, Garage oder Nutzername, dazu Filter nach Art
+- Zähler sind nach Garage sortiert (Hauptzähler zuerst, ausgebaute Zähler unter dem aktuellen)
 
 ## Neu in Version 1.23.0
 
