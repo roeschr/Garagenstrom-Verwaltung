@@ -12,7 +12,7 @@ function app(S) {
   const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
   vm.runInContext(SRC, ctx);
   const f = n => vm.runInContext(n, ctx);
-  return { S, calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+  return { S, newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
 }
 
 // Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
@@ -198,4 +198,47 @@ test('Produktblatt wird ausgelesen', () => {
   assert.equal(t.from, '2026-01-01');
   assert.equal(t.until, '2027-12-31');
   assert.equal(t.mod, 21.01);
+});
+
+test('Festschreiben: Kopie bleibt gleich, auch wenn Stände später korrigiert werden', () => {
+  const S = state(YEAR), A = app(S);
+  const c = A.calc(), d = doc(c, 'g1');
+  const f = A.newFix(c, d, '2026-001', '2026-01-15', null, false);
+  assert.equal(f.no, '2026-001');
+  assert.equal(f.amt, 126.67);
+  assert.equal(f.pay, 126.67);
+  assert.equal(f.cred, 0);
+  S.readings.find(r => r.m === 'm1' && r.d === '2026-01-01').v = 400;
+  assert.equal(doc(A.calc(), 'g1').kwh, 300);
+  assert.equal(f.snap.d.kwh, 200);
+  assert.equal(f.snap.d.gross, 126.67);
+});
+
+test('Festschreiben ohne Hauptzählerstand wird vermerkt', () => {
+  const A = app(state({ ...YEAR, main: [['2025-01-01', 1000]] }));
+  const c = A.calc();
+  assert.equal(A.newFix(c, doc(c, 'g1'), '2026-001', '2026-01-15', null, false).noMain, 1);
+});
+
+test('Korrekturabrechnung: alte noch offen, neue ersetzt sie ganz', () => {
+  const A = app(state(YEAR)), c = A.calc();
+  const old = A.newFix(c, doc(c, 'g1'), '2026-001', '2026-01-15', null, false);
+  const k = A.newFix(c, { ...doc(c, 'g1'), gross: 150 }, '2026-007', '2026-02-01', old, false);
+  assert.equal(k.corr, '2026-001');
+  assert.equal(k.cred, 0);
+  assert.equal(k.pay, 150);
+});
+
+test('Korrekturabrechnung: alte schon bezahlt, nur die Differenz ist offen oder wird erstattet', () => {
+  const A = app(state(YEAR)), c = A.calc();
+  const old = A.newFix(c, doc(c, 'g1'), '2026-001', '2026-01-15', null, false);
+  const more = A.newFix(c, { ...doc(c, 'g1'), gross: 150 }, '2026-007', '2026-02-01', old, true);
+  assert.equal(more.cred, 126.67);
+  assert.equal(more.pay, 23.33);
+  const less = A.newFix(c, { ...doc(c, 'g1'), gross: 100 }, '2026-008', '2026-02-01', old, true);
+  assert.equal(less.pay, -26.67);
+  // zweite Korrektur nach bezahlter erster: angerechnet wird alles bisher Gezahlte
+  const again = A.newFix(c, { ...doc(c, 'g1'), gross: 160 }, '2026-009', '2026-03-01', more, true);
+  assert.equal(again.cred, 150);
+  assert.equal(again.pay, 10);
 });

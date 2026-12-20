@@ -1,3 +1,11 @@
+## 1.14.0
+
+- Abrechnungen werden festgeschrieben: Beim ersten Drucken, Ablegen oder Senden bekommt jede Abrechnung eine fortlaufende Nummer (z. B. 2026-001) und bleibt danach genau so, wie sie verschickt wurde. Erinnerung, Mahnung und „Offene Beträge“ nennen immer diesen Betrag
+- Ändern sich danach Zählerstände oder Preise, zeigt die Abrechnungsliste den neuen Betrag und bietet eine Korrekturabrechnung an. Sie bekommt eine neue Nummer, ersetzt die alte ausdrücklich und rechnet eine schon bezahlte Summe an (Nachzahlung oder Erstattung)
+- Fehlt der Stand des Hauptzählers, lässt sich eine Abrechnung erst nach ausdrücklicher Bestätigung verschicken; vermerkt wird, dass sie ohne Verlustanteil erstellt wurde
+- Neuer Verzugshinweis in der Abrechnung (30 Tage nach Zugang, § 286 Abs. 3 BGB) und ein kurzer Datenschutzhinweis in Abrechnung und Ableseanschreiben, beide unter Einstellungen → Zahlung & Mahnwesen änderbar oder abschaltbar; neue Platzhalter {Rechnungsnummer} und {Datenschutz}
+- Vor diesem Update verschickte Abrechnungen bleiben wie bisher (ohne Nummer, Betrag wird neu berechnet)
+
 ## 1.13.5
 
 - Intern: Die Rechenlogik der Abrechnung liegt jetzt in einer eigenen Datei und wird bei jeder Änderung automatisch mit 17 Beispielfällen geprüft (Jahres- und Zwischenabrechnung, Zählerwechsel, Verluste und Gutschrift, fehlende Stände, MwSt, Pauschalen, Tarifwahl, Stichtagsvergleich). An den Beträgen ändert sich nichts
