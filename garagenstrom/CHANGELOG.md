@@ -1,3 +1,8 @@
+## 1.21.1
+
+- Push-Mitteilungen: Die App findet den Zugang zu Home Assistant jetzt zuverlässig. Vorher konnte unter Einstellungen → Benachrichtigungen „Kein Zugang zu Home Assistant (SUPERVISOR_TOKEN fehlt)“ stehen, obwohl die App in Home Assistant läuft
+- „Endstand schätzen“ erscheint nur noch, wenn der Zeitraum vorbei ist, die Abrechnung noch nicht verschickt wurde und eine Schätzung überhaupt möglich ist. Für das laufende Jahr steht statt der Warnung über fehlende Stände ein Hinweis, dass die Endstände mit der Ablesung kommen
+
 ## 1.21.0
 
 - Jahresabschluss als PDF: Im Reiter „Abrechnung“ erstellt der Knopf „Jahresabschluss (PDF)“ für den gewählten Zeitraum eine Übersicht mit allen Abrechnungen (Nummer, Betrag, gezahlt, offen, Status), allen Zahlungseingängen und dem Abgleich von Verbrauch und Versorgerrechnung. Das PDF wird heruntergeladen und unter „Dokumente“ abgelegt

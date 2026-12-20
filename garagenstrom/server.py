@@ -542,7 +542,7 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/push":
             svc, hour = push_cfg()
             st = push_load()
-            return self.send_json(200, {"dienst": svc, "uhrzeit": hour, "token": bool(os.environ.get("SUPERVISOR_TOKEN")),
+            return self.send_json(200, {"dienst": svc, "uhrzeit": hour, "token": bool(sup_token()),
                                         "findings": push_findings(), "sent": st.get("sent", ""), "last": st.get("last", []),
                                         "error": PUSH_STATE.get("error", "")})
         m = re.fullmatch(r"/api/docs/([0-9a-f]{12})", p)
@@ -695,6 +695,22 @@ PUSH_STATE = {"error": ""}
 SUP = os.environ.get("GS_SUPERVISOR_URL", "http://supervisor")
 
 
+def sup_token():
+    """Zugangsschlüssel für Home Assistant. s6-overlay gibt der App die Umgebung nicht immer weiter; dann liegt er als Datei vor."""
+    tok = os.environ.get("SUPERVISOR_TOKEN") or os.environ.get("HASSIO_TOKEN") or ""
+    if tok:
+        return tok.strip()
+    for path in ("/run/s6/container_environment/SUPERVISOR_TOKEN", "/var/run/s6/container_environment/SUPERVISOR_TOKEN"):
+        try:
+            with open(path, encoding="utf-8") as f:
+                tok = f.read().strip()
+            if tok:
+                return tok
+        except OSError:
+            pass
+    return ""
+
+
 def push_cfg():
     o = options()
     svc = re.sub(r"^notify\.", "", str(o.get("push_dienst") or "").strip())
@@ -818,7 +834,7 @@ def self_slug():
     if "slug" in _SELF:
         return _SELF["slug"]
     slug = ""
-    tok = os.environ.get("SUPERVISOR_TOKEN", "")
+    tok = sup_token()
     if tok:
         try:
             req = urllib.request.Request(SUP + "/addons/self/info", headers={"Authorization": "Bearer " + tok})
@@ -834,7 +850,7 @@ def push_send(title, message):
     svc, _ = push_cfg()
     if not svc:
         raise RuntimeError("Kein Benachrichtigungsdienst eingetragen (Home Assistant → Apps → Garagenstrom → Konfiguration → Push-Dienst).")
-    tok = os.environ.get("SUPERVISOR_TOKEN", "")
+    tok = sup_token()
     if not tok:
         raise RuntimeError("Kein Zugang zu Home Assistant (SUPERVISOR_TOKEN fehlt). Läuft die App als Home-Assistant-App?")
     if not re.fullmatch(r"[a-z0-9_]+", svc):

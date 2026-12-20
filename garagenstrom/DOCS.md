@@ -55,7 +55,8 @@ Zeitraums liegt, höchstens 60 Tage entfernt (bei einem kürzeren freien Zeitrau
 Ausbaustände bei einem Zählerwechsel gelten exakt. Fehlt ein Stand, wartet die Abrechnung darauf: Von
 selbst geht nie eine Hochrechnung in die Abrechnung ein.
 
-**Fehlenden Stand schätzen:** Kommt ein Stand nicht mehr, zeigt die Abrechnung bei der betroffenen Garage den Knopf
+**Fehlenden Stand schätzen:** Kommt ein Stand nicht mehr, zeigt die Abrechnung bei der betroffenen Garage (sobald der
+Zeitraum vorbei ist und die Abrechnung noch nicht verschickt wurde) den Knopf
 „Garage …: Endstand schätzen“ (bzw. Anfangsstand). Geschätzt wird aus dem Durchschnittsverbrauch pro Tag zwischen
 dem letzten echten Stand und dem frühesten echten Stand bis zu 2 Jahre davor (mindestens 14 Tage auseinander),
 fortgeschrieben bis zum Stichtag. Beispiel: 0 kWh am 01.01.2024, 547 kWh am 01.07.2025 ergibt 1 kWh pro Tag, also
