@@ -155,3 +155,37 @@ function payState(p,amt){p=p||{};
 function newFix(c,d,no,date,old,paid){
  const cred=fixCred(old,paid);
  return{no,date,amt:d.gross,cred,pay:r2(d.gross-cred),snap:snapDoc(c,d),...(c.main.bad?{noMain:1}:{}),...(old?{corr:old.no,corrDate:old.date}:{})}}
+
+// ---- Statistik ----
+// Kennzahlen eines Kalenderjahres y. Abgeschlossene Jahre wie in der Abrechnung (verschickte Abrechnungen mit festgeschriebenem Betrag),
+// das laufende Jahr nur als Hochrechnung (statFc). t: heutiges Datum.
+function statYear(y,t){
+ const P={from:y+'-01-01',to:y+'-12-31'},K=P.from+'|'+P.to;
+ if(P.from>t)return null;
+ if(P.to>=t)return{y,run:true,fc:statFc(P,t)};
+ const c=calcFor(P),vf=c.s.vatOn?1+(+c.s.vat||0)/100:1,frz=key=>{const p=S.pay[K+'|'+key];return p&&p.fix||null};
+ const gar={};c.rows.forEach(r=>{gar[r.g.id]=r.bad?{kwh:null,cost:null}:{kwh:r.kwh,cost:r2(r.net*vf+r.fee)}});
+ let total=0,full=c.docs.length>0;const pay={n:0,paid:0,days:[],rem:0,dun:0,open:0};
+ c.docs.forEach(d=>{const fx=frz(d.key);if(!fx&&d.bad){full=false;return}
+  total+=fx?fx.amt:d.gross;const p=S.pay[K+'|'+d.key];if(!p||!(fx||p.sent))return;
+  const PS=payState(p,fx?fx.pay:d.gross),sd=fx?fx.date:p.sent;pay.n++;if((p.lvl||0)>=1)pay.rem++;if((p.lvl||0)>=2)pay.dun++;
+  if(PS.st==='bezahlt'){pay.paid++;if(sd&&PS.last)pay.days.push(Math.max(0,Math.round((Date.parse(PS.last)-Date.parse(sd))/864e5)))}else pay.open+=Math.max(0,PS.rest)});
+ const main=c.main.bad?null:c.main.kwh,ok=main!=null&&!c.pend.length,sum=c.rows.every(r=>!r.bad)?c.sum:null;
+ const v=(S.vr||{})[K],cv=v&&(+v.amt>0||+v.kwh>0)?coverage(c,v):null;
+ return{y,main,sum,loss:ok?c.diff:null,lossP:ok&&main>0?c.diff/main*100:null,gar,total:c.docs.some(d=>frz(d.key)||!d.bad)?r2(total):null,full,
+  price:c.s.price,base:c.s.base,mess:c.s.mess||0,vr:cv?{amt:cv.amt,umlage:cv.umlage,diff:cv.diff}:null,
+  pay:{...pay,open:r2(pay.open),avg:pay.days.length?pay.days.reduce((a,b)=>a+b,0)/pay.days.length:null}}}
+// Hochrechnung des laufenden Jahres aufs ganze Jahr: je Zähler Tagesverbrauch zwischen Anfangsstand und letztem Stand im Jahr.
+// Nur wenn der Hauptzähler mindestens 90 Tage Daten im Jahr hat, sonst null. Garagen ohne genug Daten: null.
+function statFc(P,t){
+ const D=d=>Date.parse(d)/864e5,yd=D(addDays(P.to,1))-D(P.from),one=m=>{const x=sofar(m,P);if(x.skip)return{skip:1};if(x.kwh==null||x.kwh<0)return null;const n=D(x.b.d)-D(x.a.d);return n>=90?{kwh:x.kwh/n*yd,n}:null};
+ const grp=id=>{const L=S.meters.filter(m=>m.g===id).map(one).filter(x=>!x||!x.skip);return!L.length||L.some(x=>!x)?null:{kwh:L.reduce((a,x)=>a+x.kwh,0),n:Math.min(...L.map(x=>x.n))}};
+ const mn=grp('main');if(!mn)return null;
+ const gar={};S.garages.forEach(g=>{const x=grp(g.id);gar[g.id]={kwh:x?Math.round(x.kwh):null}});
+ const all=S.garages.every(g=>gar[g.id].kwh!=null),sum=all?S.garages.reduce((a,g)=>a+gar[g.id].kwh,0):null,main=Math.round(mn.kwh);
+ return{main,sum,loss:sum!=null?main-sum:null,lossP:sum!=null&&main>0?(main-sum)/main*100:null,gar,days:mn.n}}
+// Alle Jahre von der ersten Ablesung bis heute, ohne Jahre ganz ohne Daten
+function statAll(t){
+ if(!S.readings.length)return[];const y0=+S.readings.reduce((a,r)=>r.d<a?r.d:a,'9999').slice(0,4),y1=+t.slice(0,4),L=[];
+ for(let y=y0;y<=y1;y++){const s=statYear(y,t);if(!s)continue;if(s.run?s.fc:(s.main!=null||Object.values(s.gar).some(g=>g.kwh!=null)))L.push(s)}
+ return L}

@@ -12,7 +12,7 @@ function app(S) {
   const ctx = vm.createContext({ S, Intl, Date, Math, Number, String, JSON, RegExp, Error });
   vm.runInContext(SRC, ctx);
   const f = n => vm.runInContext(n, ctx);
-  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), vdState: f('vdState'), payState: f('payState'), paidSum: f('paidSum'), fixCred: f('fixCred'), coverage: f('coverage'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2') };
+  return { S, readSpread: f('readSpread'), prevPeriod: f('prevPeriod'), estStand: f('estStand'), eichDue: f('eichDue'), vdState: f('vdState'), payState: f('payState'), paidSum: f('paidSum'), fixCred: f('fixCred'), coverage: f('coverage'), newFix: f('newFix'), calc: f('calc'), calcFor: f('calcFor'), calcStich: f('calcStich'), cons: f('cons'), effS: f('effS'), parseTariff: f('parseTariff'), r2: f('r2'), statYear: f('statYear'), statAll: f('statAll'), statFc: f('statFc') };
 }
 
 // Einstellungen wie in der App, aber ohne Pauschalen und ohne MwSt, damit die Erwartungen leicht nachzurechnen sind.
@@ -387,4 +387,56 @@ test('Abgleich Versorgerrechnung: umgelegt gegen Rechnung, ohne eigene Pauschale
   assert.equal(g.kwhMain, 500);
   assert.equal(g.dKwh, -20);
   assert.equal(A.coverage(c, {}).diff, null);
+});
+
+test('Statistik: abgeschlossenes Jahr mit Verbrauch, Verlusten, Kosten und Zahlungen', () => {
+  const S = state({ main: [['2025-01-01', 0], ['2026-01-01', 1000]], m1: [['2025-01-01', 0], ['2026-01-01', 500]], m2: [['2025-01-01', 0], ['2026-01-01', 400]] });
+  S.pay['2025-01-01|2025-12-31|g1'] = { st: 'offen', sent: '2026-01-10', lvl: 1, pays: [{ a: 300, d: '2026-02-09' }] };
+  S.pay['2025-01-01|2025-12-31|g2'] = { st: 'offen', sent: '2026-01-10', lvl: 2 };
+  S.vr = { '2025-01-01|2025-12-31': { kwh: 1000, amt: 400 } };
+  const A = app(S), s = A.statYear(2025, '2026-06-01');
+  assert.equal(s.main, 1000);
+  assert.equal(s.sum, 900);
+  assert.equal(s.loss, 100);
+  assert.equal(s.lossP, 10);
+  // G001: 500 kWh + 55,56 kWh Verlust = 555,56 × 0,30 + 60 Grundpreis = 226,67; G002: 444,44 × 0,30 + 60 = 193,33
+  assert.equal(s.gar.g1.kwh, 500);
+  assert.equal(s.gar.g1.cost, 226.67);
+  assert.equal(s.total, 420);
+  assert.equal(s.vr.umlage, 420);
+  assert.equal(s.vr.diff, 20);
+  assert.equal(s.pay.n, 2);
+  assert.equal(s.pay.paid, 1);
+  assert.equal(s.pay.avg, 30);
+  assert.equal(s.pay.rem, 2);
+  assert.equal(s.pay.dun, 1);
+  assert.equal(s.pay.open, 193.33);
+});
+
+test('Statistik: verschickte Abrechnung zählt mit festgeschriebenem Betrag', () => {
+  const S = state({ main: [['2025-01-01', 0], ['2026-01-01', 1000]], m1: [['2025-01-01', 0], ['2026-01-01', 500]], m2: [['2025-01-01', 0], ['2026-01-01', 400]] });
+  S.pay['2025-01-01|2025-12-31|g1'] = { st: 'bezahlt', d: '2026-01-20', fix: { no: '2025-001', date: '2026-01-10', amt: 250, pay: 250, cred: 0 } };
+  const s = app(S).statYear(2025, '2026-06-01');
+  assert.equal(s.total, 443.33);
+  assert.equal(s.pay.avg, 10);
+});
+
+test('Statistik: laufendes Jahr wird erst ab 90 Tagen Daten hochgerechnet', () => {
+  const R = { main: [['2026-01-01', 0], ['2026-03-01', 100]], m1: [['2026-01-01', 0], ['2026-03-01', 50]], m2: [['2026-01-01', 0], ['2026-03-01', 30]] };
+  const A = app(state(R));
+  assert.equal(A.statYear(2026, '2026-03-05').fc, null);
+  const B = app(state({ main: [['2026-01-01', 0], ['2026-07-02', 182]], m1: [['2026-01-01', 0], ['2026-07-02', 91]], m2: [['2026-01-01', 0]] }));
+  const f = B.statYear(2026, '2026-07-10').fc;
+  assert.equal(f.main, 365);
+  assert.equal(f.gar.g1.kwh, 183);
+  assert.equal(f.gar.g2.kwh, null);
+  assert.equal(f.sum, null);
+  assert.equal(f.days, 182);
+  assert.equal(B.statYear(2027, '2026-07-10'), null);
+});
+
+test('Statistik: Jahresliste ohne Jahre ganz ohne Daten', () => {
+  const A = app(state({ main: [['2025-01-01', 0], ['2026-01-01', 1000]], m1: [['2025-01-01', 0], ['2026-01-01', 500]], m2: [['2025-01-01', 0], ['2026-01-01', 400]] }));
+  const L = A.statAll('2026-02-01');
+  assert.equal(JSON.stringify(L.map(x => x.y)), '[2025]');
 });
