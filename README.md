@@ -1,10 +1,14 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.20.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.21.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft: Nutzer, Garagen und Zähler verwalten, Zählerstände erfassen (auch per Mail und QR-Code), Abrechnungen nach DIN 5008 als PDF erstellen, per Mail verschicken, Zahlungen verfolgen und mahnen.
 
-**Aktuelle Version: 1.20.0**
+**Aktuelle Version: 1.21.0**
+
+## Neu in Version 1.21.0
+
+- Jahresabschluss als PDF: Im Reiter „Abrechnung“ erstellt der Knopf „Jahresabschluss (PDF)“ für den gewählten Zeitraum eine Übersicht mit allen Abrechnungen (Nummer, Betrag, gezahlt, offen, Status), allen Zahlungseingängen und dem Abgleich von Verbrauch und Versorgerrechnung. Das PDF wird heruntergeladen und unter „Dokumente“ abgelegt
 
 ## Neu in Version 1.20.0
 

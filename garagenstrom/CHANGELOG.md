@@ -1,3 +1,7 @@
+## 1.21.0
+
+- Jahresabschluss als PDF: Im Reiter „Abrechnung“ erstellt der Knopf „Jahresabschluss (PDF)“ für den gewählten Zeitraum eine Übersicht mit allen Abrechnungen (Nummer, Betrag, gezahlt, offen, Status), allen Zahlungseingängen und dem Abgleich von Verbrauch und Versorgerrechnung. Das PDF wird heruntergeladen und unter „Dokumente“ abgelegt
+
 ## 1.20.0
 
 - Zahlungen mit Betrag und Datum: In der Abrechnungsliste trägst du jede Zahlung einzeln ein (Betrag vorbelegt mit dem offenen Rest). Bei einer Teilzahlung zeigt die Liste den Rest; Erinnerung, Mahnung, „Offene Beträge“ und die Übersicht nennen nur noch diesen. Ist alles bezahlt, springt der Status auf „bezahlt“; eine Überzahlung wird angezeigt. Eine Korrekturabrechnung rechnet genau das Gezahlte an. Bisher nur als „bezahlt“ markierte Abrechnungen bleiben wie sie sind
