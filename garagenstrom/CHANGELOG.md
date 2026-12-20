@@ -1,3 +1,8 @@
+## 1.20.0
+
+- Zahlungen mit Betrag und Datum: In der Abrechnungsliste trägst du jede Zahlung einzeln ein (Betrag vorbelegt mit dem offenen Rest). Bei einer Teilzahlung zeigt die Liste den Rest; Erinnerung, Mahnung, „Offene Beträge“ und die Übersicht nennen nur noch diesen. Ist alles bezahlt, springt der Status auf „bezahlt“; eine Überzahlung wird angezeigt. Eine Korrekturabrechnung rechnet genau das Gezahlte an. Bisher nur als „bezahlt“ markierte Abrechnungen bleiben wie sie sind
+- Abgleich mit der Versorgerrechnung: Im Reiter „Abrechnung“ Verbrauch und Betrag aus der Jahresrechnung des Versorgers eintragen. Die App zeigt, ob die Abrechnungen sie decken (Über- oder Unterdeckung, ohne eigene Pauschalen) und ob der Hauptzähler zur Rechnung passt. Umgelegt wird eine Differenz nicht
+
 ## 1.19.0
 
 - Abgleich der Ablage beim Start: Die App prüft, ob jede PDF der Dokumentenliste noch im Ablageordner liegt, ob dort PDFs ohne Eintrag liegen und ob ein Zählerstand-Beleg zu einem gelöschten Stand gehört. Unterschiede stehen in der Übersicht und oben im Reiter „Dokumente“, mit Knöpfen zum Bereinigen (Einträge ohne Datei entfernen, fremde PDFs als „Sonstiges“ aufnehmen)

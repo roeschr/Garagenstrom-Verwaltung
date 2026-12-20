@@ -88,6 +88,11 @@ function estStand(m,dt){
  const rate=k/(D(l.d)-D(f.d));return{m:m.id,d:dt,v:Math.round(l.v+rate*(D(dt)-D(l.d))),est:1,f:f.d,l:l.d,rate}}
 // Eichfrist (m.eich = Jahr, bis zu dessen Ende geeicht): eingebaute Zähler, deren Eichung spätestens Ende des Jahres y abläuft
 function eichDue(y){return S.meters.filter(m=>!m.out&&+m.eich>0&&+m.eich<=y).map(m=>({m,y:+m.eich,abgelaufen:+m.eich<y})).sort((a,b)=>a.y-b.y)}
+// Abgleich mit der Versorgerrechnung (nur Kontrolle, nichts wird umgelegt): v = {kwh, amt} laut Rechnung (brutto).
+// Umgelegt = Arbeitspreis, Grundpreis/Messstellenbetrieb und Verlustanteil aller Abrechnungen inkl. MwSt, ohne eigene Pauschalen.
+function coverage(c,v){const rows=c.rows.filter(r=>!r.bad),net=rows.reduce((t,r)=>t+r.energy+r.base+r.dc,0),fx=c.s.vatOn?1+(+c.s.vat||0)/100:1;
+ const um=r2(net*fx),kwh=c.main.bad?null:c.main.kwh,vk=v&&+v.kwh>0?+v.kwh:null,va=v&&+v.amt>0?+v.amt:null;
+ return{umlage:um,complete:!c.pend.length&&rows.length===c.rows.length,kwhMain:kwh,kwhBill:vk,dKwh:vk!=null&&kwh!=null?r2(kwh-vk):null,amt:va,diff:va!=null?r2(um-va):null}}
 // Ablesetag des Versorgers (S.abl.vdate): 'soon' bis 7 Tage vorher, 'today' am Tag, 'late' bis 14 Tage danach, solange kein
 // Hauptzählerstand innerhalb von 3 Tagen um den Ablesetag eingetragen ist. Sonst null.
 function vdState(t){const v=(S.abl||{}).vdate;if(!v)return null;const D=d=>Math.round(Date.parse(d)/864e5),n=D(v)-D(t);
@@ -138,7 +143,14 @@ function calcFor(P){const o=S.period;S.period=P;try{return calc()}finally{S.peri
 // Kopie von Abrechnung und Rechengrundlage zum Zeitpunkt des Versands. Spätere Änderungen an Ständen oder Tarif ändern sie nicht.
 function snapDoc(c,d){return JSON.parse(JSON.stringify({c:{s:c.s,main:{bad:c.main.bad,kwh:c.main.kwh},sum:c.sum,diff:c.diff,n:c.n,pf:c.pf,days:c.days},d}))}
 // Bereits gezahlter Betrag, der auf eine Korrekturabrechnung angerechnet wird: alles, was bis zur alten Abrechnung gezahlt wurde.
-const fixCred=(old,paid)=>old?r2((old.cred||0)+(paid?old.pay:0)):0;
+// paid: true = alte Abrechnung voll bezahlt, false = nichts, Zahl = so viel wurde darauf schon gezahlt
+const fixCred=(old,paid)=>old?r2((old.cred||0)+(paid===true?old.pay:+paid||0)):0;
+// Zahlungen je Abrechnung: p.pays=[{a,d}] (Teil- und Überzahlungen). Ohne Einträge gilt wie bisher nur der Status.
+const paidSum=p=>r2(((p&&p.pays)||[]).reduce((t,x)=>t+(+x.a||0),0));
+function payState(p,amt){p=p||{};
+ if(!(p.pays&&p.pays.length)){const b=p.st==='bezahlt';return{paid:b?amt:0,rest:b?0:amt,st:b?'bezahlt':'offen',last:p.d||'',over:0}}
+ const paid=paidSum(p),rest=r2(amt-paid),last=p.pays.map(x=>x.d).sort().pop()||'';
+ return{paid,rest,st:rest<=0.004?'bezahlt':'offen',last,over:rest<-0.004?-rest:0}}
 // Neue festgeschriebene Abrechnung. no: Abrechnungsnummer, old: bisher festgeschriebene (bei Korrektur), paid: alte Abrechnung schon bezahlt.
 function newFix(c,d,no,date,old,paid){
  const cred=fixCred(old,paid);
