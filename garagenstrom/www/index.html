@@ -1048,6 +1048,17 @@ function vRd(){
  if(!T.some(x=>x[0]===rtab))rtab=CFG.zaddr&&nIn?'in':'erf';
  const [a,b]=vRd0().split('<!--rteil-->');
  return`<nav class="subh" aria-label="Bereiche der Zählerstände">${T.map(([k,t])=>`<button data-a="rtab" data-v="${k}" aria-pressed="${k===rtab}"${k==='in'&&nIn&&k!==rtab?' class="hot"':''}>${t}</button>`).join('')}</nav>`+({in:inboxHtml,erf:()=>a,list:()=>b,abl:ablHtml})[rtab]()}
+// Zählerstand bearbeiten: rEd = "Zähler|Datum" der offenen Zeile, rEdW = Plausibilitätswarnung bestätigt
+let rEd='',rEdW='',rEdV=null;
+// Verschickte (festgeschriebene) Abrechnungen, in die dieser Stand eingeflossen sein kann
+function rFixes(r,m){const g=m&&m.g!=='main'?gg(m.g):null;return Object.entries(S.pay||{}).filter(([k,p])=>{if(!p||!p.fix)return false;const[f,t,...rest]=k.split('|'),key=rest.join('|');
+ return(!m||m.g==='main'||(g&&(key===g.id||key==='p:'+g.pid)))&&r.d>=addDays(f,-60)&&r.d<=addDays(t,61)}).map(([,p])=>p.fix.no)}
+function rEdHtml(r,m){const io=m&&(m.in===r.d||m.out===r.d),fx=rFixes(r,m);
+ return`<tr><td colspan="5"><div class="warn" style="margin:4px 0 8px"><p><b>Gespeicherten Zählerstand ändern.</b> Der bisherige Wert (${nf(r.v)} kWh am ${fd(r.d)}) bleibt als Verlauf beim Stand sichtbar.${fx.length?` Dieser Stand gehört zu ${fx.length>1?'den bereits verschickten Abrechnungen':'der bereits verschickten Abrechnung'} Nr. ${esc(fx.join(', '))}. Sie ${fx.length>1?'bleiben':'bleibt'} unverändert gültig; nach dem Speichern bietet die Abrechnung eine Korrekturabrechnung an.`:''}</p>${rEdW?`<p>${esc(rEdW)}</p>`:''}</div>
+ <div class="g"><label>Datum<input id="reD" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(r.d))}" ${io?'disabled':''}>${io?`<span class="mut" style="font-size:12px">${m.out===r.d?'Ausbau':'Einbau'}stand: Datum unter Stammdaten → Zähler ändern</span>`:''}</label><label>Stand in kWh<input id="reV" inputmode="decimal" value="${esc(String(r.v).replace('.',','))}"></label><label>Grund (optional)<input id="reW" placeholder="z. B. Tippfehler, Foto geprüft"></label></div>
+ <div class="acts"><button class="b" data-a="rSave" data-v="${esc(r.m+'|'+r.d)}">${rEdW?'Trotzdem speichern':'Änderung speichern'}</button><button class="l" data-a="rEd" data-v="">Abbrechen</button></div></td></tr>`}
+// Beleg (rid = Zähler|Datum) mitnehmen, wenn sich Zähler oder Datum eines Stands ändern
+function moveBeleg(o,n,d){DOCS.filter(x=>x.rid===o).forEach(x=>post('api/docs/'+x.id+'/meta',{rid:n,...(d?{date:d}:{})}).then(e=>{DOCS=DOCS.map(y=>y.id===x.id?e:y)}).catch(()=>st('Beleg konnte nicht umgehängt werden')))}
 function vRd0(){
  const ms=[...S.meters].sort((a,b)=>(a.out?1:0)-(b.out?1:0)||(a.g==='main'?-1:b.g==='main'?1:ml(a).localeCompare(ml(b))));
  const lmM=S.meters.find(m=>m.id===lm);if(lmM&&lmM.out)showOut=true;
@@ -1063,7 +1074,8 @@ function vRd0(){
  const list=S.readings.map((r,i)=>({...r,i})).filter(r=>{const m=S.meters.find(x=>x.id===r.m),g=m&&gg(m.g);return(!rf||(m&&m.g===rf))&&(!rp||(g&&g.pid===rp))&&(!ry||(ry==='r'?(!ra||r.d>=ra)&&(!rb||r.d<=rb):r.d.slice(0,4)===ry))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,300);
  if(!list.length)return h+`<p class="mut">${S.readings.length?'Keine Zählerstände für diese Auswahl.':'Noch keine Zählerstände.'}</p></section>`;
  h+=`<div class="tw"><table><tr><th>Datum</th><th>Zähler</th><th class="r">Zählerstand</th><th class="r">Verbrauch seit Vorstand</th><th></th></tr>`;
- list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r),sib=m?S.meters.filter(x=>x.g===m.g):[],bad=m&&!mAt(m,r.d);h+=`<tr><td>${fd(r.d)}</td><td>${sib.length>1?`<select data-rmv="${r.i}" aria-label="Zähler zuordnen">${sib.map(x=>`<option value="${esc(x.id)}" ${x.id===r.m?'selected':''}>${esc(ml(x))}</option>`).join('')}</select>`:esc(m?ml(m):'(Zähler gelöscht)')}${bad?`<div class="warn" style="font-size:13px">Außerhalb der Einbauzeit dieses Zählers, wird nicht berechnet.${sib.some(x=>x!==m&&mAt(x,r.d))?' Richtig wäre '+esc(sib.find(x=>x!==m&&mAt(x,r.d)).no)+'.':''}</div>`:''}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}${m&&m.out===r.d?'<div class="mut" style="font-size:12px">Ausbaustand</div>':m&&m.in===r.d?'<div class="mut" style="font-size:12px">Einbaustand</div>':''}${(()=>{const b=DOCS.find(x=>x.rid===r.m+'|'+r.d);return b?`<div><a href="api/docs/${esc(b.id)}" target="_blank" rel="noopener">📎 Beleg</a></div>`:''})()}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></td></tr>`});
+ list.forEach(r=>{const m=S.meters.find(x=>x.id===r.m),p=pv(r),sib=m?S.meters.filter(x=>x.g===m.g):[],bad=m&&!mAt(m,r.d);h+=`<tr><td>${fd(r.d)}</td><td>${sib.length>1?`<select data-rmv="${r.i}" aria-label="Zähler zuordnen">${sib.map(x=>`<option value="${esc(x.id)}" ${x.id===r.m?'selected':''}>${esc(ml(x))}</option>`).join('')}</select>`:esc(m?ml(m):'(Zähler gelöscht)')}${bad?`<div class="warn" style="font-size:13px">Außerhalb der Einbauzeit dieses Zählers, wird nicht berechnet.${sib.some(x=>x!==m&&mAt(x,r.d))?' Richtig wäre '+esc(sib.find(x=>x!==m&&mAt(x,r.d)).no)+'.':''}</div>`:''}</td><td class="r">${nf(r.v)} kWh${r.est?' (geschätzt)':''}${r.hist&&r.hist.length?(()=>{const x=r.hist[r.hist.length-1];return`<div class="mut" style="font-size:12px" title="${esc(r.hist.map(y=>'Am '+fd(y.at)+' geändert, vorher '+nf(y.v)+' kWh am '+fd(y.d)+(y.why?': '+y.why:'')).join('\n'))}">korrigiert am ${fd(x.at)}, vorher ${nf(x.v)} kWh${x.d!==r.d?' am '+fd(x.d):''}${r.hist.length>1?' ('+r.hist.length+'×)':''}</div>`})():''}${m&&m.out===r.d?'<div class="mut" style="font-size:12px">Ausbaustand</div>':m&&m.in===r.d?'<div class="mut" style="font-size:12px">Einbaustand</div>':''}${(()=>{const b=DOCS.find(x=>x.rid===r.m+'|'+r.d);return b?`<div><a href="api/docs/${esc(b.id)}" target="_blank" rel="noopener">📎 Beleg</a></div>`:''})()}</td><td class="r ${p&&r.v<p.v?'warn':''}">${p?nf(r.v-p.v)+' kWh':'–'}</td><td class="r"><div class="acts" style="justify-content:flex-end;flex-wrap:nowrap"><button class="l" data-a="rEd" data-v="${esc(r.m+'|'+r.d)}">${rEd===r.m+'|'+r.d?'Abbrechen':'Bearbeiten'}</button><button class="l" data-a="delR" data-i="${r.i}">Löschen</button></div></td></tr>`;
+  if(rEd===r.m+'|'+r.d)h+=rEdHtml(r,m)});
  return h+'</table></div></section>'
 }
 
@@ -1439,7 +1451,7 @@ document.addEventListener('change',e=>{
  if(t.dataset&&t.dataset.dpid){const id=t.dataset.dpid,p=pn(t.value);post('api/docs/'+id+'/meta',{pid:p?p.id:'',name:p?pl(p):'',gar:p?pGar(p.id):''}).then(e=>{DOCS=DOCS.map(x=>x.id===id?e:x);render();st(p?'Dokument '+pl(p)+' zugeordnet':'Dokument keinem Nutzer mehr zugeordnet')}).catch(e=>{st(e.message);render()});return}
  if(t.id==='rm'){lm=t.value;updLast();return}
  if(t.id==='rshow'){showOut=t.checked;render();return}
- if(t.dataset&&t.dataset.rmv!=null){const r=S.readings[+t.dataset.rmv];if(r){r.m=t.value;save();render();st('Zählerstand dem Zähler '+(S.meters.find(m=>m.id===t.value)||{}).no+' zugeordnet')}return}
+ if(t.dataset&&t.dataset.rmv!=null){const r=S.readings[+t.dataset.rmv];if(r){moveBeleg(r.m+'|'+r.d,t.value+'|'+r.d);r.m=t.value;save();render();st('Zählerstand dem Zähler '+(S.meters.find(m=>m.id===t.value)||{}).no+' zugeordnet')}return}
  if(t.id==='cts'){ctab=t.value;render();if(ctab==='info')loadDocs();return}
  if(t.id==='qpv'){qpv=t.value;render();return}
  if(t.id==='mpv'){mpv=t.value;const m=$('#mprev');if(m)m.innerHTML=prevHtml();return}
@@ -1458,7 +1470,7 @@ document.addEventListener('change',e=>{
  if(t.id==='rst'){if(t.files[0])rst(t.files[0]);t.value='';return}
  if(t.dataset.vr){const K=t.dataset.vr,raw=t.value.trim(),v=raw?pnum(raw):0;if(raw&&isNaN(v)){st('Bitte eine Zahl eingeben');return}S.vr=S.vr||{};const o=S.vr[K]=S.vr[K]||{};if(v)o[t.dataset.f]=v;else delete o[t.dataset.f];if(!Object.keys(o).length)delete S.vr[K];save();render();return}
  if(t.dataset.pay){const p=S.pay[t.dataset.pay]=S.pay[t.dataset.pay]||{st:'offen',d:''};p[t.dataset.f]=t.dataset.f==='st'?t.value:(pd(t.value)||'');if(p.st==='bezahlt'&&!p.d)p.d=today();save();render();return}
- if(t.dataset.sv){const m=S.meters.find(x=>x.id===t.dataset.sv),d=m&&m[t.dataset.f];if(!d)return;const raw=t.value.trim();S.readings=S.readings.filter(r=>!(r.m===m.id&&r.d===d));if(raw){const v=pnum(raw);if(isNaN(v)){st('Bitte eine Zahl eingeben');render();return}S.readings.push({m:m.id,d,v,src:t.dataset.f})}save();st('Stand gespeichert');return}
+ if(t.dataset.sv){const m=S.meters.find(x=>x.id===t.dataset.sv),d=m&&m[t.dataset.f];if(!d)return;const raw=t.value.trim(),o=S.readings.find(r=>r.m===m.id&&r.d===d);if(raw&&isNaN(pnum(raw))){st('Bitte eine Zahl eingeben');render();return}S.readings=S.readings.filter(r=>r!==o);if(raw){const v=pnum(raw);S.readings.push({m:m.id,d,v,src:t.dataset.f,...(o&&o.v!==v&&!o.est?{hist:[...(o.hist||[]),{v:o.v,d,at:today()}]}:{})})}save();st('Stand gespeichert');return}
  const k=t.dataset.k;if(!k)return;
  const ks=k.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];
  let v=t.value;
@@ -1500,6 +1512,18 @@ document.addEventListener('click',e=>{
  if(a==='stab'){stab=b.dataset.v;render();scrollTo(0,0);return}
  if(a==='sf'){sf[b.dataset.sk]=b.dataset.v;render();return}
  if(a==='pEd'){pEd=pEd===b.dataset.v?'':b.dataset.v;render();return}
+ if(a==='rEd'){rEd=b.dataset.v;rEdW='';render();if(rEd){const e=$('#reV');if(e){e.focus();e.select()}}return}
+ if(a==='rSave'){const r=S.readings.find(x=>x.m+'|'+x.d===b.dataset.v);if(!r){rEd='';render();return}const m=S.meters.find(x=>x.id===r.m),io=m&&(m.in===r.d||m.out===r.d);
+  const d=io?r.d:pd($('#reD').value),v=pnum($('#reV').value),why=$('#reW').value.trim();
+  if(!d||isNaN(v)){st('Bitte Datum (TT.MM.JJJJ) und Stand angeben');return}
+  if(d===r.d&&v===r.v){rEd='';rEdW='';render();st('Nichts geändert');return}
+  if(S.readings.some(x=>x!==r&&x.m===r.m&&x.d===d)){st('Für diesen Zähler gibt es am '+fd(d)+' schon einen Stand. Bitte den anderen erst löschen oder ein anderes Datum wählen.');return}
+  if(m&&!mAt(m,d)){st('Am '+fd(d)+' war der Zähler '+m.no+' nicht eingebaut.');return}
+  if(!rEdW||rEdV!==v||rEdV==null){let p=null,n=null;for(const x of S.readings)if(x!==r&&x.m===r.m){if(x.d<d&&(!p||x.d>p.d))p=x;if(x.d>d&&(!n||x.d<n.d))n=x}
+   const w=p&&v<p.v&&!r.ovf?'Der neue Stand ist kleiner als der vorherige ('+nf(p.v)+' kWh am '+fd(p.d)+').':n&&v>n.v&&!n.ovf?'Der neue Stand ist größer als der nächste ('+nf(n.v)+' kWh am '+fd(n.d)+').':'';
+   if(w){rEdV=v;rEdW=w+' Bitte prüfen. Wenn er trotzdem stimmt, nochmal auf „Trotzdem speichern“ tippen.';render();return}}
+  const ok=r.m+'|'+r.d;(r.hist=r.hist||[]).push({v:r.v,d:r.d,at:today(),...(why?{why}:{})});r.d=d;r.v=v;delete r.est;if(r.src==='est')delete r.src;
+  if(d!==ok.split('|')[1])moveBeleg(ok,r.m+'|'+d,d);rEd='';rEdW='';save();render();st('Zählerstand geändert, alter Wert im Verlauf');return}
  if(a==='mFix'){tab='st';stab='m';sf.m='all';sf.mq='';sf.mt='';mEd=b.dataset.v;render();const e=document.querySelector('[data-sv="'+CSS.escape(mEd)+'"]');if(e){e.scrollIntoView({block:'center'});e.focus()}else scrollTo(0,0);return}
  if(a==='mEd'){mEd=mEd===b.dataset.v?'':b.dataset.v;render();return}
  if(a==='about'){tab='cfg';ctab='info';mdl='';med='';wn=null;render();scrollTo(0,0);return}
@@ -1591,7 +1615,7 @@ document.addEventListener('click',e=>{
   if(!m||!d||isNaN(v)){st('Bitte Zähler, Datum und Stand angeben');return}
   {const M=S.meters.find(x=>x.id===m);if(M&&!mAt(M,d)){const o=S.meters.find(x=>x.id!==M.id&&x.g===M.g&&mAt(x,d));st('Am '+fd(d)+' war '+M.no+' nicht eingebaut ('+(M.in?'Einbau '+fd(M.in):'')+(M.in&&M.out?', ':'')+(M.out?'Ausbau '+fd(M.out):'')+'), der Stand würde nicht berechnet.'+(o?' An dem Tag war '+o.no+' eingebaut, den habe ich ausgewählt. Bitte erneut speichern.':' Bitte Datum oder Ein-/Ausbau unter Stammdaten → Zähler prüfen.'));if(o){lm=o.id;showOut=showOut||!!o.out;render();$('#rdd').value=fd(d);$('#rv').value=nf(v)}return}}
   {let pv0=null;for(const r of S.readings)if(r.m===m&&r.d<d&&(!pv0||r.d>pv0.d))pv0=r;if(pv0&&v<pv0.v){ovfQ={m,d,v,pv:pv0.v,pd:pv0.d};lm=m;render();return}}
-  lm=m;S.readings=S.readings.filter(r=>!(r.m===m&&r.d===d));S.readings.push({m,d,v});if(scHas('erf'))setTimeout(()=>scSaveErf(m,d),0)}
+  lm=m;{const o=S.readings.find(r=>r.m===m&&r.d===d);S.readings=S.readings.filter(r=>r!==o);S.readings.push(o&&o.v!==v?{m,d,v,hist:[...(o.hist||[]),{v:o.v,d,at:today(),why:'neu erfasst'}]}:{m,d,v})}if(scHas('erf'))setTimeout(()=>scSaveErf(m,d),0)}
  else if(a==='estQ'){const[mid,d]=b.dataset.v.split('|'),m=S.meters.find(x=>x.id===mid),q=m&&estStand(m,d);if(!q){st('Zum Schätzen braucht der Zähler zwei echte Stände vor dem '+fd(d)+', mindestens 14 Tage auseinander.');return}estQ=q;render();return}
  else if(a==='pidY'||a==='pidN'||a==='pidA'){const q=pidQ;pidQ=null;if(a==='pidY'&&q){const g=S.garages.find(x=>x.id===q.gid);if(g){setPid(g,q.v);st('Garage '+g.no+' neu zugeordnet')}}else if(a==='pidA'){tab='abr';render();scrollTo(0,0);return}else{render();return}}
  else if(a==='estN'){estQ=null;render();return}
