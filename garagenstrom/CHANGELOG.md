@@ -1,3 +1,10 @@
+## 1.24.0
+
+- Stammdaten → Nutzer und Zähler: übersichtliche Liste zum Lesen, Eingabefelder erst nach „Bearbeiten“ in der jeweiligen Zeile
+- Ausgeschiedene Nutzer und ausgebaute Zähler sind standardmäßig ausgeblendet; oben umschaltbar (Aktiv/Ausgeschieden/Alle bzw. Eingebaut/Ausgebaut/Alle)
+- Suchfeld: Nutzer nach Name, ID, Garage, E-Mail oder Telefon; Zähler nach Zählernummer, ID, Garage oder Nutzername, dazu Filter nach Art
+- Zähler sind nach Garage sortiert (Hauptzähler zuerst, ausgebaute Zähler unter dem aktuellen)
+
 ## 1.23.0
 
 - Neuer Reiter „Statistik“: Verbrauch je Garage und Hauptzähler über die Jahre, Verluste in kWh und Prozent, Kosten (abgerechnet, Durchschnitt je kWh, Preise, Kosten je kWh pro Garage), Umlage gegen Versorgerrechnung und Zahlungen (Tage bis zur Zahlung, Erinnerungen, Mahnungen, offen). Oben Kennzahlen des letzten abgeschlossenen Jahres im Vergleich zum Vorjahr

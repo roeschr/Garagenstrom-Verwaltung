@@ -248,6 +248,12 @@ sagt es beim Übernehmen.
 
 Nutzer, Garagen und Zähler pflegst du im Reiter „Stammdaten“, jeweils auf einer eigenen Unterseite. Einen Zählerwechsel trägst du unter „Stammdaten → Zähler“ ein: beim alten Zähler Ausbaudatum und Endstand, beim neuen Zähler Einbaudatum und Anfangsstand. Jeder Zähler hat eine feste ID (Z001 …) und eine Art (digital, analog oder unbekannt). Beim Erfassen stehen nur eingebaute Zähler zur Auswahl; ausgebaute lassen sich per Häkchen zur Korrektur anzeigen. Unter „Erfasste Stände“ kannst du einen Stand einem anderen Zähler der Garage zuordnen, falls er beim falschen gelandet ist.
 
+**Nutzer und Zähler finden:** Beide Listen zeigen zuerst nur die wichtigsten Angaben. Zum Ändern tippst du in der
+Zeile auf „Bearbeiten“, dann erscheinen alle Felder; „Schließen“ klappt sie wieder ein. Ausgeschiedene Nutzer und
+ausgebaute Zähler sind ausgeblendet, über „Ausgeschieden“/„Ausgebaut“ oder „Alle“ siehst du sie wieder. Das Suchfeld
+findet Nutzer nach Name, ID, Garage, E-Mail oder Telefon und Zähler nach Zählernummer, ID, Garage oder Nutzername
+(z. B. „G002“ oder „Eva“). Mehrere Wörter grenzen weiter ein.
+
 **Nutzerwechsel:** Wählst du unter „Stammdaten → Garagen“ für eine Garage einen anderen Nutzer, fragt die App
 zuerst nach. Grund: Noch nicht verschickte Abrechnungen rechnet sie immer dem aktuell zugeordneten Nutzer zu, auch
 für zurückliegende Zeiträume. Erstelle deshalb vorher die Zwischenabrechnung für den bisherigen Nutzer bis zum
