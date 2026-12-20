@@ -1,3 +1,8 @@
+## 1.22.0
+
+- Zählerstände: Die Liste „Erfasste Stände“ lässt sich jetzt auch nach Zeitraum filtern, wahlweise nach Jahr oder mit einem eigenen Bereich (Von/Bis)
+- Abrechnung: Die Zeile „Summe aller Abrechnungen“ zeigt jetzt auch die Summen für Verbrauch, Strom und Differenz (Strom und Differenz bei eingeschaltetem „Kosten einzeln anzeigen“)
+
 ## 1.21.1
 
 - Push-Mitteilungen: Die App findet den Zugang zu Home Assistant jetzt zuverlässig. Vorher konnte unter Einstellungen → Benachrichtigungen „Kein Zugang zu Home Assistant (SUPERVISOR_TOKEN fehlt)“ stehen, obwohl die App in Home Assistant läuft

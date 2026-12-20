@@ -114,6 +114,9 @@ offen“. Sobald alles bezahlt ist, springt der Status auf „bezahlt“ (Datum 
 zeigt die Liste die Überzahlung, die du erstatten oder mit der nächsten Abrechnung verrechnen kannst. Den Status
 „bezahlt“ von Hand zu setzen geht weiterhin (dann mit einem Datum, ohne Beträge).
 
+Unter der Abrechnungsliste steht die „Summe aller Abrechnungen“ mit dem gesamten Verbrauch, den Strom- und
+Differenzkosten (wenn „Kosten einzeln anzeigen“ an ist) und dem Gesamtbetrag.
+
 ## Abgleich mit der Versorgerrechnung
 
 Oben im Reiter „Abrechnung“ trägst du für den gewählten Zeitraum den Verbrauch und den Gesamtbetrag (brutto) aus
@@ -198,6 +201,12 @@ zusammen.
 ## Bezahlwege
 
 Unter „Einstellungen → Absender & Konto“ Kontoinhaber, IBAN und Bank eintragen. Dann erscheint auf Abrechnung, Zahlungserinnerung und Mahnung ein GiroCode, den jede gängige Banking-App scannen kann. PayPal.me-Name und Wero sind freiwillig.
+
+## Erfasste Zählerstände filtern
+
+Unter „Zählerstände → Erfasste Stände“ lässt sich die Liste nach Garage, Nutzer und Zeitraum eingrenzen. Beim
+Zeitraum stehen alle Jahre mit Zählerständen zur Wahl, oder „Eigener Bereich“ mit Von- und Bis-Datum (eines
+davon darf leer bleiben).
 
 ## Zählerstände per E-Mail
 
