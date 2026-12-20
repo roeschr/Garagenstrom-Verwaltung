@@ -537,7 +537,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
-        if p in ("/", "/index.html", "/qrcode.js") or re.fullmatch(r"/lib/[A-Za-z0-9._-]+\.m?js", p):
+        if p in ("/", "/index.html", "/qrcode.js", "/abrechnung.js") or re.fullmatch(r"/lib/[A-Za-z0-9._-]+\.m?js", p):
             self.path = "/index.html" if p == "/" else p
             return super().do_GET()
         self.send_error(404)
