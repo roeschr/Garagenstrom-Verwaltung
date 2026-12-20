@@ -1,3 +1,10 @@
+## 1.23.0
+
+- Neuer Reiter „Statistik“: Verbrauch je Garage und Hauptzähler über die Jahre, Verluste in kWh und Prozent, Kosten (abgerechnet, Durchschnitt je kWh, Preise, Kosten je kWh pro Garage), Umlage gegen Versorgerrechnung und Zahlungen (Tage bis zur Zahlung, Erinnerungen, Mahnungen, offen). Oben Kennzahlen des letzten abgeschlossenen Jahres im Vergleich zum Vorjahr
+- Jeder Bereich mit Diagramm und Tabelle, Jahre über „Von Jahr“ und „Bis Jahr“ wählbar
+- Das laufende Jahr wird gestrichelt als Hochrechnung gezeigt, sobald für den Hauptzähler mindestens 3 Monate Daten vorliegen
+- „Statistik (PDF)“ erstellt die Statistik als PDF ohne Namen (nur Garagennummern) und legt sie unter „Dokumente“ ab
+
 ## 1.22.0
 
 - Zählerstände: Die Liste „Erfasste Stände“ lässt sich jetzt auch nach Zeitraum filtern, wahlweise nach Jahr oder mit einem eigenen Bereich (Von/Bis)

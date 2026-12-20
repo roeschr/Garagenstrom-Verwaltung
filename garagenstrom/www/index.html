@@ -6,9 +6,9 @@
 <title>Garagenstrom</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e9e8e3;--sf:#f7f6f2;--ink:#1d2227;--mut:#5d656c;--ln:#cfcdc5;--ac:#f0b400;--bad:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191c;--sf:#1f2327;--ink:#ecebe6;--mut:#99a1a8;--ln:#343a40;--bad:#ff8a80;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#16191c;--sf:#1f2327;--ink:#ecebe6;--mut:#99a1a8;--ln:#343a40;--bad:#ff8a80;color-scheme:dark}
+:root{--bg:#e9e8e3;--sf:#f7f6f2;--ink:#1d2227;--mut:#5d656c;--ln:#cfcdc5;--ac:#f0b400;--bad:#b3261e;--s1:#257de0;--s2:#f47230;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191c;--sf:#1f2327;--ink:#ecebe6;--mut:#99a1a8;--ln:#343a40;--bad:#ff8a80;--s1:#338ced;--s2:#e76624;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16191c;--sf:#1f2327;--ink:#ecebe6;--mut:#99a1a8;--ln:#343a40;--bad:#ff8a80;--s1:#338ced;--s2:#e76624;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -219,7 +219,7 @@ const mg=(d,x)=>{const xs=x.s||{},o={...d,...x,s:{...d.s,...(x.s&&!('vatMode' in
  if(!x.pmode){const m=String(o.period.from).match(/^(\d{4})-01-01$/);o.pmode=m&&o.period.to===m[1]+'-12-31'?'year':'custom';o.year=m?+m[1]:y-1}
  return o};
 let S=def(),tab='home',loaded=false,tm=null;
-const TABS=[['home','Übersicht'],['abr','Abrechnung'],['rd','Zählerstände'],['st','Stammdaten'],['doc','Dokumente'],['cfg','Einstellungen']];
+const TABS=[['home','Übersicht'],['abr','Abrechnung'],['rd','Zählerstände'],['st','Stammdaten'],['stat','Statistik'],['doc','Dokumente'],['cfg','Einstellungen']];
 const STT=[['p','Nutzer'],['g','Garagen'],['m','Zähler']];let stab='p';
 
 function st(t){$('#st').textContent=t;$('#st').title=t;['#bkmsg','#mmsg'].forEach(q=>{const m=$(q);if(m)m.textContent=t})}
@@ -878,6 +878,101 @@ function jabPdf(){
  pdfFrame(doc,L,true);
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(110);doc.text('Seite '+i+' von '+n,mr,203,{align:'right'});doc.setTextColor(0)}
  return{doc,fn:'Jahresabschluss-'+pr.replace(/[^0-9]+/g,'-').replace(/-+$/,'')+'.pdf',title:'Jahresabschluss '+pr}}
+// ---- Statistik (Reiter „Statistik“ und PDF) ----
+let stA='',stB='',stG='main';
+// Säulendiagramm als SVG. items: [{x, v:[Wert je Reihe], fc: Hochrechnung}], o: {series, cols, fmt, lab, ink, mut, ln}
+function barSvg(items,o){
+ const ns=o.series.length,W=640,H=230,L=58,R=10,T=ns>1?34:20,B=26,pw=W-L-R,ph=H-T-B,V=items.flatMap(i=>i.v).filter(v=>v!=null);
+ let lo=Math.min(0,...V),hi=Math.max(0,...V);if(hi===lo)hi=lo+1;
+ const raw=(hi-lo)/4,mg=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*mg).find(k=>k>=raw);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+ const Y=v=>T+ph-(v-lo)/(hi-lo)*ph,y0=Y(0),gw=pw/Math.max(1,items.length),bw=Math.min(44,(gw*0.62-(ns-1)*2)/ns),ff='font-family="Helvetica, Arial, sans-serif"';
+ const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${E(o.title||'')}" style="max-width:${W}px;display:block">`;
+ for(let v=lo;v<=hi+st/2;v+=st){const y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${o.ln}" stroke-width="${Math.abs(v)<st/2?1.2:0.6}"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="${o.mut}" ${ff}>${E(o.fmt(v,1))}</text>`}
+ if(ns>1){let lx=L;o.series.forEach((n,k)=>{s+=`<rect x="${lx}" y="6" width="11" height="11" rx="2" fill="${o.cols[k]}"/><text x="${lx+16}" y="15.5" font-size="11.5" fill="${o.ink}" ${ff}>${E(n)}</text>`;lx+=26+n.length*6.6})}
+ items.forEach((it,i)=>{const cx=L+gw*i+gw/2,x0=cx-(ns*bw+(ns-1)*2)/2;
+  it.v.forEach((v,k)=>{if(v==null)return;const x=x0+k*(bw+2),yv=Y(v),top=Math.min(yv,y0),h=Math.max(1,Math.abs(yv-y0)),r=Math.min(4,bw/2,h),up=v>=0;
+   const d=up?`M${x},${top+h}V${top+r}Q${x},${top} ${x+r},${top}H${x+bw-r}Q${x+bw},${top} ${x+bw},${top+r}V${top+h}Z`:`M${x},${top}V${top+h-r}Q${x},${top+h} ${x+r},${top+h}H${x+bw-r}Q${x+bw},${top+h} ${x+bw},${top+h-r}V${top}Z`;
+   const tip=it.x+(it.fc?' (Hochrechnung)':'')+(ns>1?' · '+o.series[k]:'')+': '+o.fmt(v);
+   s+=`<path d="${d}" fill="${o.cols[k]}" ${it.fc?`fill-opacity="0.18" stroke="${o.cols[k]}" stroke-width="1.6" stroke-dasharray="5 3"`:''}><title>${E(tip)}</title></path>`;
+   const lab=o.lab?o.lab(it,k):o.fmt(v);if(lab)s+=`<text x="${x+bw/2}" y="${up?top-5:top+h+13}" text-anchor="middle" font-size="11" fill="${o.ink}" ${ff}>${E(lab)}</text>`});
+  s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="12" fill="${o.ink}" ${ff}>${E(it.x+(it.fc?' ≈':''))}</text>`});
+ return s+'</svg>'}
+// Inhalte der Statistik, einmal für App und PDF. names: Nutzernamen anzeigen (nur in der App)
+function statModel(names){
+ const t=today(),A=statAll(t),Y=A.filter(s=>(!stA||s.y>=+stA)&&(!stB||s.y<=+stB)),D=Y.filter(s=>!s.run),R=Y.find(s=>s.run&&s.fc);
+ const gl=g=>g.no+(names&&pn(g.pid)?' ('+pl(pn(g.pid))+')':''),kw=v=>v==null?'–':nf(v,0)+' kWh',pc=v=>v==null?'–':nf(v,1)+' %';
+ const fcH=R?[[R.y+' (Hochrechnung)','r']]:[],yh=D.map(s=>[String(s.y),'r']);
+ const kv=(s,sel)=>{const f=s.run?s.fc:s;if(!f)return null;return sel==='main'?f.main:sel==='sum'?f.sum:(f.gar[sel]||{}).kwh??null};
+ const jump=(a,b)=>a!=null&&b!=null&&Math.abs(b-a)>=50&&(a<=0||Math.abs(b-a)/a>0.5);
+ const cur=D[D.length-1],prv=D[D.length-2],dl=(a,b)=>a!=null&&b!=null&&b!==0?((a-b)/Math.abs(b)*100):null;
+ const kpi=[];if(cur){kpi.push({k:'Verbrauch '+cur.y+' (Hauptzähler)',v:kw(cur.main),d:prv?dl(cur.main,prv.main):null});kpi.push({k:'Abgerechnet '+cur.y,v:cur.total==null?'–':eur(cur.total),d:prv?dl(cur.total,prv.total):null});kpi.push({k:'Verluste '+cur.y,v:pc(cur.lossP),d:null,pp:prv&&cur.lossP!=null&&prv.lossP!=null?cur.lossP-prv.lossP:null})}
+ if(R)kpi.push({k:'Hochrechnung '+R.y,v:kw(R.fc.main),fc:1,n:R.fc.days});
+ const sec=[],all=[...D,...(R?[R]:[])],X=s=>({x:String(s.y),fc:!!s.run});
+ // 1 Verbrauch
+ const sel=stG==='main'||stG==='sum'||S.garages.some(g=>g.id===stG)?stG:'main',sn=sel==='main'?'Hauptzähler':sel==='sum'?'Summe aller Garagen':gl(gg(sel));
+ const GR=S.garages.map(g=>{let p=null;return{c:[gl(g),...D.map(s=>{const v=kv(s,g.id),w=jump(p,v);p=v;return{t:kw(v),w}}),...(R?[{t:kw(kv(R,g.id)),fc:1}]:[])]}});
+ sec.push({id:'v',title:'Verbrauch',info:'Verbrauch je Kalenderjahr nach den Zählerständen, wie in der Abrechnung. Rot markiert: Sprung um mehr als die Hälfte (mindestens 50 kWh) zum Vorjahr. Das laufende Jahr ist gestrichelt und hochgerechnet: Tagesverbrauch vom Anfangsstand bis zum letzten Stand mal Tage des Jahres, sobald für den Hauptzähler mindestens 3 Monate Daten vorliegen.',
+  pick:true,sn,chart:{title:'Verbrauch '+sn,series:[sn],items:all.map(s=>({...X(s),v:[kv(s,sel)]})),fmt:(v,ax)=>nf(v,0)+(ax?'':' kWh')},
+  tables:[{cols:[['Garage'],...yh,...fcH],rows:[...GR,{k:'t',c:['Summe Garagen',...D.map(s=>kw(s.sum)),...(R?[{t:kw(R.fc.sum),fc:1}]:[])]},{c:['Hauptzähler',...D.map(s=>kw(s.main)),...(R?[{t:kw(R.fc.main),fc:1}]:[])]}]}]});
+ // 2 Verluste
+ sec.push({id:'l',title:'Verluste',info:'Hauptzähler minus Summe der Garagenzähler. Hängt am Hauptzähler kein Gemeinschaftsstrom, sind das Leitungs- und Messverluste. Steigt der Anteil von Jahr zu Jahr, lohnt ein Blick auf Zähler und Leitungen.',
+  chart:{title:'Verluste je Jahr',series:['Verluste'],items:all.map(s=>{const f=s.run?s.fc:s;return{...X(s),v:[f?f.loss:null],p:f?f.lossP:null}}),fmt:(v,ax)=>nf(v,0)+(ax?'':' kWh'),lab:it=>it.p==null?'':nf(it.v[0],0)+' kWh · '+nf(it.p,1)+' %'},
+  tables:[{cols:[['Jahr'],['Hauptzähler','r'],['Summe Garagen','r'],['Verluste','r'],['Anteil','r']],rows:all.map(s=>{const f=s.run?s.fc:s;return{c:[s.y+(s.run?' (Hochrechnung)':''),...[kw(f.main),kw(f.sum),kw(f.loss),pc(f.lossP)].map(t=>s.run?{t,fc:1}:t)]}})}]});
+ // 3 Kosten
+ sec.push({id:'k',title:'Kosten',info:'Summe aller Abrechnungen des Jahres; verschickte Abrechnungen mit dem festgeschriebenen Betrag. Durchschnitt je kWh = abgerechneter Betrag geteilt durch den Verbrauch der Garagen, also mit Grundpreis, Verlusten und Pauschalen. Für das laufende Jahr gibt es erst nach der Abrechnung Beträge.',
+  chart:{title:'Abgerechnet je Jahr',series:['Abgerechnet'],items:D.map(s=>({...X(s),v:[s.total]})),fmt:(v,ax)=>ax?nf(v,0)+' €':eur(v)},
+  tables:[{cols:[['Jahr'],['Abgerechnet','r'],['Verbrauch Garagen','r'],['Ø je kWh','r'],['Arbeitspreis','r'],['Grundpreis + Messstelle','r']],rows:D.map(s=>({c:[String(s.y),s.total==null?'–':eur(s.total)+(s.full?'':' (unvollständig)'),kw(s.sum),s.total!=null&&s.sum>0?nf(s.total/s.sum,4)+' €':'–',nf(s.price,4)+' €',eur(s.base+s.mess)]}))},
+   {title:'Kosten je kWh pro Garage',cols:[['Garage'],...yh],rows:S.garages.map(g=>({c:[gl(g),...D.map(s=>{const x=s.gar[g.id];return x&&x.kwh>0?nf(x.cost/x.kwh,4)+' €':'–'})]}))}]});
+ // 4 Versorgerrechnung
+ sec.push({id:'r',title:'Versorgerrechnung und Umlage',info:'Was über die Abrechnungen umgelegt wurde (Arbeitspreis, Grundpreis, Messstelle und Verluste, ohne eigene Pauschalen) im Vergleich zur Versorgerrechnung, die du in der Abrechnung unter „Abgleich mit der Versorgerrechnung“ einträgst.',
+  chart:{title:'Umlage und Versorgerrechnung',series:['Umgelegt','Versorgerrechnung'],cols2:1,items:D.map(s=>({...X(s),v:[s.vr?s.vr.umlage:null,s.vr?s.vr.amt:null]})),fmt:(v,ax)=>ax?nf(v,0)+' €':eur(v),lab:()=>''},
+  tables:[{cols:[['Jahr'],['Umgelegt','r'],['Versorgerrechnung','r'],['Ergebnis','r']],rows:D.map(s=>({c:[String(s.y),s.vr?eur(s.vr.umlage):'–',s.vr&&s.vr.amt!=null?eur(s.vr.amt):'nicht eingetragen',s.vr&&s.vr.diff!=null?(Math.abs(s.vr.diff)<0.5?'passt':{t:(s.vr.diff<0?'Unterdeckung ':'Überdeckung ')+eur(Math.abs(s.vr.diff)),w:s.vr.diff<0}):'–']}))}]});
+ // 5 Zahlungen
+ sec.push({id:'z',title:'Zahlungen',info:'Nur verschickte Abrechnungen. Tage bis zur Zahlung: vom Versand bis zur letzten Zahlung. Erinnerungen zählen alle Abrechnungen mit Erinnerung oder Mahnung.',
+  chart:{title:'Durchschnittliche Tage bis zur Zahlung',series:['Tage bis zur Zahlung'],items:D.map(s=>({...X(s),v:[s.pay.avg]})),fmt:(v,ax)=>nf(v,0)+(ax?'':' Tage')},
+  tables:[{cols:[['Jahr'],['Verschickt','r'],['Bezahlt','r'],['Ø Tage bis Zahlung','r'],['Erinnerungen','r'],['Mahnungen','r'],['Noch offen','r']],rows:D.map(s=>({c:[String(s.y),String(s.pay.n),String(s.pay.paid),s.pay.avg==null?'–':nf(s.pay.avg,0),String(s.pay.rem),String(s.pay.dun),s.pay.open?{t:eur(s.pay.open),w:1}:eur(0)]}))}]});
+ return{A,Y,D,R,kpi,sec}}
+const stC={ink:'var(--ink)',mut:'var(--mut)',ln:'var(--ln)',cols:['var(--s1)','var(--s2)']};
+function vStat(){
+ const M=statModel(true);
+ if(!M.A.length)return'<section><h2>Statistik</h2><p class="mut">Noch keine Daten. Die Statistik erscheint, sobald für ein Jahr Anfangs- und Endstände erfasst sind.</p></section>';
+ const ys=M.A.map(s=>s.y),yo=v=>ys.map(y=>`<option value="${y}" ${String(y)===v?'selected':''}>${y}</option>`).join('');
+ const cell=x=>typeof x==='object'&&x?`<td class="r ${x.w?'warn':''}" ${x.fc?'style="font-style:italic;color:var(--mut)"':''}>${esc(x.fc?'≈ '+x.t:x.t)}</td>`:`<td class="r">${esc(x)}</td>`;
+ const tbl=T=>`${T.title?`<h3 style="font-size:15px;margin:14px 0 6px">${esc(T.title)}</h3>`:''}<div class="tw"><table><tr>${T.cols.map(([n,a],i)=>`<th${a?' class="r"':''}>${esc(n)}</th>`).join('')}</tr>${T.rows.map(r=>`<tr${r.k?' style="font-weight:600"':''}><td>${esc(typeof r.c[0]==='object'?r.c[0].t:r.c[0])}</td>${r.c.slice(1).map(cell).join('')}</tr>`).join('')}</table></div>`;
+ const dt=k=>k.d==null&&k.pp==null?'':`<span class="mut" style="display:block;font-size:13px">${k.pp!=null?(k.pp>=0?'+':'')+nf(k.pp,1)+' Prozentpunkte':(k.d>=0?'+':'')+nf(k.d,1)+' %'} zum Vorjahr</span>`;
+ let h=`<section><div class="ovh"><h2>Statistik</h2><button class="l" data-a="statPdf" title="Statistik als PDF, ohne Namen">Statistik (PDF)</button></div>
+ <div class="g" style="max-width:420px"><label>Von Jahr<select id="stA"><option value="">erstes Jahr</option>${yo(stA)}</select></label><label>Bis Jahr<select id="stB"><option value="">letztes Jahr</option>${yo(stB)}</select></label></div>
+ ${M.kpi.length?`<div class="kpi">${M.kpi.map(k=>`<div class="mut">${esc(k.k)}<b${k.fc?' style="font-style:italic"':''}>${esc(k.fc?'≈ '+k.v:k.v)}</b>${k.fc?`<span class="mut" style="display:block;font-size:13px">aus ${k.n} Tagen hochgerechnet</span>`:dt(k)}</div>`).join('')}</div>`:''}
+ ${M.R?'':M.A.some(s=>s.run)?'':`<p class="mut">Das laufende Jahr erscheint als Hochrechnung, sobald für den Hauptzähler mindestens 3 Monate Daten im Jahr vorliegen.</p>`}</section>`;
+ M.sec.forEach(s=>{const C=s.chart;h+=`<section><h2>${esc(s.title)}</h2>${s.pick?`<div class="g" style="max-width:420px"><label>Zähler<select id="stG"><option value="main" ${stG==='main'?'selected':''}>Hauptzähler</option><option value="sum" ${stG==='sum'?'selected':''}>Summe aller Garagen</option>${S.garages.map(g=>`<option value="${esc(g.id)}" ${g.id===stG?'selected':''}>${esc(g.no)}${pn(g.pid)?' ('+esc(pl(pn(g.pid)))+')':''}</option>`).join('')}</select></label></div>`:''}
+  ${C.items.some(i=>i.v.some(v=>v!=null))?`<div style="margin:6px 0 12px">${barSvg(C.items,{...stC,...C,cols:stC.cols})}</div>`:'<p class="mut">Kein Diagramm, dafür liegen in diesen Jahren noch keine Werte vor.</p>'}
+  ${s.tables.map(tbl).join('')}${info('Wie wird das gerechnet?',esc(s.info))}</section>`});
+ return h}
+async function svgPng(svg,w,h){const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);return c.toDataURL('image/png')}
+// Statistik als PDF: gleiche Inhalte wie in der App, aber nur Garagennummern (keine Namen)
+async function statPdf(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('PDF-Bibliothek nicht geladen');
+ const M=statModel(false);if(!M.Y.length)throw new Error('keine Daten im gewählten Zeitraum');
+ const L=LF(),doc=new J({unit:'mm',format:'a4',orientation:'landscape'}),ml=15,mr=282,W=mr-ml,ys=M.Y.map(s=>s.y),pr=ys[0]===ys[ys.length-1]?String(ys[0]):ys[0]+'–'+ys[ys.length-1];
+ let yy=18;const brk=h=>{if(yy+h>186){pdfFrame(doc,L,true);doc.addPage('a4','landscape');yy=18}};
+ const tx=x=>typeof x==='object'&&x?(x.fc?'ca. '+x.t:x.t):String(x??'');
+ const table=(title,cols,rows)=>{const fw=Math.min(58,W/cols.length+12),ow=(W-fw)/(cols.length-1||1),ws=cols.map((_,i)=>i?ow:fw);brk(16);if(title){doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(title,ml,yy);yy+=4.5}
+  const head=()=>{doc.setFillColor(232,231,225);doc.rect(ml,yy-3.6,W,6,'F');doc.setFontSize(8.5);doc.setFont('helvetica','bold');let cx=ml;cols.forEach(([n,al],i)=>{doc.text(n,al==='r'?cx+ws[i]-2:cx+2,yy+0.6,{align:al==='r'?'right':'left'});cx+=ws[i]});yy+=6.5;doc.setFont('helvetica','normal')};head();
+  rows.forEach(r=>{doc.setFontSize(9.5);if(yy+6>186){brk(16);head()}if(r.k==='t')doc.setFont('helvetica','bold');let cx=ml;
+   r.c.forEach((v,i)=>{const al=i?'r':'l',o=typeof v==='object'&&v;if(o&&o.w)doc.setTextColor(179,38,30);else if(o&&o.fc)doc.setTextColor(110);doc.text(doc.splitTextToSize(tx(v),ws[i]-4)[0]||'',al==='r'?cx+ws[i]-2:cx+2,yy+0.4,{align:al==='r'?'right':'left'});doc.setTextColor(0);cx+=ws[i]});
+   doc.setFont('helvetica','normal');doc.setDrawColor(220);doc.setLineWidth(0.15);yy+=5.9;doc.line(ml,yy-3.6,mr,yy-3.6)});yy+=5};
+ doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Statistik '+pr,ml,yy);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(sndr(L).name+' · erstellt am '+fd(today()),mr,yy,{align:'right'});doc.setTextColor(0);yy+=6.5;
+ doc.setFontSize(10);doc.text((S.s.title||'Garagenstrom')+' · '+S.garages.length+' Garagen'+(M.R?' · '+M.R.y+' hochgerechnet aus '+M.R.fc.days+' Tagen (gestrichelt, ca.)':''),ml,yy);yy+=7;
+ if(M.kpi.length){doc.setFontSize(9.5);const kl=doc.splitTextToSize(M.kpi.map(k=>k.k+': '+(k.fc?'ca. ':'')+k.v+(k.d!=null?' ('+(k.d>=0?'+':'')+nf(k.d,1)+' % zum Vorjahr)':k.pp!=null?' ('+(k.pp>=0?'+':'')+nf(k.pp,1)+' Prozentpunkte)':'')).join('   ·   '),W);doc.text(kl,ml,yy);yy+=kl.length*4.5+5}
+ const pc={ink:'#1d2227',mut:'#5d656c',ln:'#cfcdc5',cols:['#257de0','#f47230']};
+ for(const s of M.sec){const C=s.chart,ch=C.items.some(i=>i.v.some(v=>v!=null));brk(Math.min(150,14+(ch?47:9)+s.tables.reduce((a,T)=>a+T.rows.length*5.9+(T.title?4.5:0)+11.5,0)+12));doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(s.title+(s.pick?' – '+s.sn:''),ml,yy);yy+=3;
+  if(ch){const png=await svgPng(barSvg(C.items,{...pc,...C,cols:pc.cols}),1280,460);doc.addImage(png,'PNG',ml,yy,120,43.1);yy+=47}else{doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(110);doc.text('Kein Diagramm, dafür liegen noch keine Werte vor.',ml,yy+4);doc.setTextColor(0);yy+=9}
+  s.tables.forEach(T=>table(T.title||'',T.cols,T.rows));
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90);const iw=doc.splitTextToSize(s.info,W);brk(iw.length*3.6+4);doc.text(iw,ml,yy-1);doc.setTextColor(0);yy+=iw.length*3.6+5}
+ pdfFrame(doc,L,true);
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(110);doc.text('Seite '+i+' von '+n,mr,203,{align:'right'});doc.setTextColor(0)}
+ return{doc,fn:'Statistik-'+pr.replace('–','-')+'.pdf',title:'Statistik '+pr}}
 function payCell(p,k,PS){const L=p.pays||[];if(!L.length&&p.st==='bezahlt')return`<input data-pay="${k}" data-f="d" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(p.d))}" aria-label="Bezahlt am">`;
  return`<div class="pays" style="width:200px">${L.map((x,i)=>`<div>${eur(x.a)} am ${fd(x.d)} <button class="l" data-a="payDel" data-v="${k}" data-i="${i}" aria-label="Zahlung löschen" title="Zahlung löschen">×</button></div>`).join('')}${PS.rest>0.004?`<div class="acts" style="flex-wrap:wrap;gap:4px"><input data-pa="${k}" inputmode="decimal" placeholder="${esc(nf(PS.rest))}" aria-label="Gezahlter Betrag" style="width:80px;flex:none"><input data-pdt="${k}" inputmode="numeric" placeholder="TT.MM.JJJJ" value="${esc(fd(today()))}" aria-label="Gezahlt am" style="width:105px;flex:none"><button class="l" data-a="payAdd" data-v="${k}">Zahlung</button></div>${L.length?`<span class="warn">noch offen ${eur(PS.rest)}</span>`:''}`:''}${PS.over?`<span class="warn">Überzahlung ${eur(PS.over)}: bitte erstatten oder verrechnen</span>`:''}</div>`}
 function payAmtK(k){const p=S.pay[k]||{};if(p.fix)return p.fix.pay;const[f,to,...r]=k.split('|'),d=calcFor({from:f,to}).docs.find(x=>x.key===r.join('|'));return d&&!d.bad?d.gross:0}
@@ -1250,7 +1345,7 @@ function render(){
  bar();
  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-i="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
  if(!loaded)return;
- let vh;try{vh=({home:vHome,abr:vAbr,rd:vRd,st:vSt,doc:vDoc,cfg:vCfg})[tab]()}catch(e){console.error(e);vh=`<section><h2>Diese Seite konnte nicht angezeigt werden</h2><p class="warn">${esc(e.message||String(e))}</p><p class="mut">Bitte einen Screenshot davon an den Entwickler schicken. Deine Daten sind nicht betroffen.</p><pre class="mut" style="white-space:pre-wrap;font-size:12px">${esc(String(e.stack||'').split('\n').slice(0,4).join('\n'))}</pre></section>`}
+ let vh;try{vh=({home:vHome,abr:vAbr,rd:vRd,st:vSt,stat:vStat,doc:vDoc,cfg:vCfg})[tab]()}catch(e){console.error(e);vh=`<section><h2>Diese Seite konnte nicht angezeigt werden</h2><p class="warn">${esc(e.message||String(e))}</p><p class="mut">Bitte einen Screenshot davon an den Entwickler schicken. Deine Daten sind nicht betroffen.</p><pre class="mut" style="white-space:pre-wrap;font-size:12px">${esc(String(e.stack||'').split('\n').slice(0,4).join('\n'))}</pre></section>`}
  $('#v').innerHTML=vh+modalHtml()+wnHtml();
  const vb=$('#ver');if(vb&&CFG.version){vb.hidden=false;vb.textContent='v'+CFG.version}
  if(tab==='rd')updLast()
@@ -1325,6 +1420,7 @@ document.addEventListener('change',e=>{
  if(['dfy','dfk','dfp','dfm'].includes(t.id)){({dfy:v=>dfy=v,dfk:v=>dfk=v,dfp:v=>dfp=v,dfm:v=>dfm=v})[t.id](t.value);render();return}
  if(t.id==='rf'){rf=t.value;render();return}
  if(t.id==='rp'){rp=t.value;render();return}
+ if(t.id==='stA'||t.id==='stB'||t.id==='stG'){({stA:v=>stA=v,stB:v=>stB=v,stG:v=>stG=v})[t.id](t.value);render();return}
  if(t.id==='ry'){ry=t.value;render();return}
  if(t.id==='ra'||t.id==='rb'){const v=t.value.trim()?pd(t.value):'';if(t.value.trim()&&!v){st('Datum bitte als TT.MM.JJJJ eingeben');return}if(t.id==='ra')ra=v;else rb=v;render();return}
  if(t.id==='det'){det=t.checked;try{localStorage.setItem('gs_det',det?'1':'0')}catch(_){}render();return}
@@ -1396,6 +1492,9 @@ document.addEventListener('click',e=>{
  if(a==='send'){if(!sending)sendMail();return}
  if(a==='pdf'){mkPdf();return}
  if(a==='prt'){prtPdf();return}
+ if(a==='statPdf'){(async()=>{try{const j=await statPdf(),u8=new Uint8Array(j.doc.output('arraybuffer'));let msg='';
+  try{const e=await post('api/docs',{fn:j.fn,year:today().slice(0,4),pdf:u8b64(u8),meta:{kind:'scan',sub:'sonst',title:j.title,date:today()}});msg=' und unter share/'+e.path+' abgelegt';loadDocs()}catch(_){msg=', Ablage nicht möglich'}
+  await dl(j.fn,new Blob([u8],{type:'application/pdf'}),'application/pdf');st('Statistik erstellt'+msg)}catch(e){st('Statistik-PDF nicht möglich: '+e.message)}})();return}
  if(a==='jab'){(async()=>{try{const j=jabPdf(),u8=new Uint8Array(j.doc.output('arraybuffer'));let msg='';
   try{const e=await post('api/docs',{fn:j.fn,year:S.period.to.slice(0,4),pdf:u8b64(u8),meta:{kind:'scan',sub:'sonst',title:j.title,date:today()}});msg=' und unter share/'+e.path+' abgelegt';loadDocs()}catch(_){msg=', Ablage nicht möglich'}
   await dl(j.fn,new Blob([u8],{type:'application/pdf'}),'application/pdf');st('Jahresabschluss erstellt'+msg)}catch(e){st('Jahresabschluss nicht möglich: '+e.message)}})();return}

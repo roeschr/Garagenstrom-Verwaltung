@@ -135,6 +135,29 @@ Hauptzähler, Garagenzählern, Verlusten, Preisen und Versorgerrechnung. Das PDF
 „Dokumente“ als „Sonstiges“ im Jahresordner abgelegt. Am besten erstellst du es, wenn alle Zahlungen eingegangen
 sind; ein späterer Abschluss legt einfach eine neue Fassung daneben.
 
+## Statistik
+
+Der Reiter „Statistik“ vergleicht die Kalenderjahre. Oben stehen die Kennzahlen des letzten abgeschlossenen Jahres
+(Verbrauch Hauptzähler, abgerechneter Betrag, Verluste) mit der Veränderung zum Vorjahr. Darunter je ein Bereich mit
+Diagramm und Tabelle:
+- Verbrauch: wahlweise Hauptzähler, Summe aller Garagen oder eine einzelne Garage. In der Tabelle ist rot markiert,
+  wenn eine Garage um mehr als die Hälfte (mindestens 50 kWh) vom Vorjahr abweicht.
+- Verluste: Hauptzähler minus Summe der Garagenzähler, in kWh und Prozent.
+- Kosten: Summe der Abrechnungen (verschickte mit dem festgeschriebenen Betrag), Durchschnitt je kWh, Arbeits- und
+  Grundpreis sowie Kosten je kWh pro Garage.
+- Versorgerrechnung und Umlage: was umgelegt wurde gegen die eingetragene Versorgerrechnung.
+- Zahlungen: verschickte und bezahlte Abrechnungen, durchschnittliche Tage vom Versand bis zur Zahlung,
+  Erinnerungen, Mahnungen und offener Betrag.
+
+Mit „Von Jahr“ und „Bis Jahr“ grenzt du die Jahre ein. Das laufende Jahr erscheint gestrichelt und mit „≈“ als
+Hochrechnung: Tagesverbrauch vom Anfangsstand bis zum letzten Stand im Jahr, auf das ganze Jahr gerechnet. Es wird
+erst gezeigt, wenn für den Hauptzähler mindestens 3 Monate Daten vorliegen. Weil meist nur einmal im Jahr abgelesen
+wird und der Verbrauch übers Jahr schwankt, ist das nur ein grober Anhaltspunkt. Beträge gibt es für das laufende
+Jahr erst nach der Abrechnung.
+
+„Statistik (PDF)“ erstellt dieselben Inhalte als PDF, aber ohne Namen (nur Garagennummern), damit du es zeigen oder
+weitergeben kannst. Es wird heruntergeladen und unter „Dokumente“ abgelegt.
+
 ## Festschreiben, Nummern und Korrekturen
 
 Beim ersten Drucken, Ablegen oder Senden einer Abrechnung vergibt die App eine fortlaufende Nummer je Jahr (2026-001, 2026-002 …) und speichert die Abrechnung genau so, wie sie rausgeht. Jeder weitere Ausdruck, jede Erinnerung und Mahnung nutzt diese Fassung, auch wenn du später Stände oder Preise änderst. Weicht die aktuelle Berechnung davon ab, steht in der Abrechnungsliste der neue Betrag mit dem Knopf **Korrekturabrechnung**. Die Korrektur bekommt eine neue Nummer, nennt die ersetzte Nummer und rechnet eine schon bezahlte Summe an (bei Teilzahlungen genau das Gezahlte): Es bleibt die Nachzahlung oder eine Erstattung.
