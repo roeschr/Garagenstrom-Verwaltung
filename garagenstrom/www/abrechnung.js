@@ -53,7 +53,8 @@ function cons(m){
  const oIn=m.out&&m.out>from&&m.out<=to,iIn=m.in&&m.in>from&&m.in<=to;
  const a=iIn?at(m.in):near(from),b=oIn?at(m.out):near(end);
  const miss=oIn&&!b?'Ausbaustand':iIn&&!a?'Einbaustand':!a?'Anfangsstand um den '+fd(from):!b?'Endstand um den '+fd(to):a===b||a.d>=b.d?'Zweiter Zählerstand im Zeitraum':'';
- return miss?{m,kwh:null,miss,mt:oIn&&!b||iIn&&!a}:{m,a,b,kwh:ovfKwh(m,rs,a,b)}
+ const mt=oIn&&!b||iIn&&!a;
+ return miss?{m,kwh:null,miss,mt,estD:mt?null:a&&a.d<end?end:!a?from:null}:{m,a,b,kwh:ovfKwh(m,rs,a,b)}
 }
 function sofar(m,P){
  const{from,to}=P&&P.from?P:S.period,end=addDays(to,1),len=(Date.parse(end)-Date.parse(from))/864e5,W=Math.min(60,Math.floor(len/2));
@@ -77,6 +78,16 @@ function vStand(m,dt){
  else if(hi.length>=2){p=hi[0];q=hi[1];k='x'}
  else return null;
  return{m:m.id,d:dt,v:Math.round((p.v+(q.v-p.v)*(D(dt)-D(p.d))/(D(q.d)-D(p.d)))*100)/100,virt:k,p:p.d,q:q.d}}
+// Schätzung eines fehlenden Stands zum Tag dt, nur auf ausdrücklichen Wunsch je Zähler. Grundlage ist der durchschnittliche
+// Tagesverbrauch zwischen dem letzten echten Stand vor dt und dem frühesten echten Stand bis zu 2 Jahre davor (mindestens 14 Tage Abstand).
+// Ergebnis wird als normaler Stand mit est:1 gespeichert; die Abweichung gleicht sich mit der nächsten echten Ablesung im Folgezeitraum aus.
+function estStand(m,dt){
+ const D=d=>Date.parse(d)/864e5,rs=S.readings.filter(r=>r.m===m.id&&!r.est&&r.d<dt&&(!m.in||r.d>=m.in)&&(!m.out||r.d<=m.out)).sort((x,y)=>x.d<y.d?-1:1);
+ if(!rs.length)return null;const l=rs[rs.length-1],f=rs.find(r=>D(l.d)-D(r.d)<=730&&D(l.d)-D(r.d)>=14);
+ if(!f)return null;const k=ovfKwh(m,rs,f,l);if(k<0)return null;
+ const rate=k/(D(l.d)-D(f.d));return{m:m.id,d:dt,v:Math.round(l.v+rate*(D(dt)-D(l.d))),est:1,f:f.d,l:l.d,rate}}
+// Eichfrist (m.eich = Jahr, bis zu dessen Ende geeicht): eingebaute Zähler, deren Eichung spätestens Ende des Jahres y abläuft
+function eichDue(y){return S.meters.filter(m=>!m.out&&+m.eich>0&&+m.eich<=y).map(m=>({m,y:+m.eich,abgelaufen:+m.eich<y})).sort((a,b)=>a.y-b.y)}
 // Abrechnung mit Ständen, die linear auf die Stichtage umgerechnet sind. strict: nur zwischen zwei echten Ständen interpolieren, nie fortschreiben.
 function calcStich(strict){
  const o=S.readings,{from,to}=S.period,end=addDays(to,1),V=[];

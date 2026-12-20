@@ -42,8 +42,18 @@ Teilzeiträume.
 *Nächstgelegener Stand* (Standard): Je Zähler der Stand, der am nächsten am Beginn bzw. am Tag nach dem Ende des
 Zeitraums liegt, höchstens 60 Tage entfernt (bei einem kürzeren freien Zeitraum höchstens die halbe Länge). Ein am
 10.01. abgelesener Stand zählt also als Endstand des Vorjahres und als Anfangsstand des neuen Jahres. Ein- und
-Ausbaustände bei einem Zählerwechsel gelten exakt. Fehlt ein Stand, wartet die Abrechnung darauf: In die
-Abrechnung selbst geht nie eine Hochrechnung ein.
+Ausbaustände bei einem Zählerwechsel gelten exakt. Fehlt ein Stand, wartet die Abrechnung darauf: Von
+selbst geht nie eine Hochrechnung in die Abrechnung ein.
+
+**Fehlenden Stand schätzen:** Kommt ein Stand nicht mehr, zeigt die Abrechnung bei der betroffenen Garage den Knopf
+„Garage …: Endstand schätzen“ (bzw. Anfangsstand). Geschätzt wird aus dem Durchschnittsverbrauch pro Tag zwischen
+dem letzten echten Stand und dem frühesten echten Stand bis zu 2 Jahre davor (mindestens 14 Tage auseinander),
+fortgeschrieben bis zum Stichtag. Beispiel: 0 kWh am 01.01.2024, 547 kWh am 01.07.2025 ergibt 1 kWh pro Tag, also
+547 + 184 = 731 kWh zum 01.01.2026. Vor dem Speichern zeigt die App Wert und Grundlage und fragt nach. Der Stand
+wird als „geschätzt“ gespeichert, in Abrechnung und PDF so gekennzeichnet, und die Abrechnung erklärt, dass die
+Abweichung mit der nächsten Abrechnung ausgeglichen wird. Das geschieht von selbst: Der geschätzte Stand ist der
+Anfangsstand des Folgezeitraums, die nächste echte Ablesung korrigiert den Verbrauch dort. Kommt der echte Stand
+doch noch vor dem Versand, mit demselben Datum eintragen, dann ersetzt er die Schätzung.
 
 *Auf den Stichtag umrechnen:* Liegt je ein Stand vor und nach dem Stichtag, wird linear auf den Stichtag
 umgerechnet. Beispiel: 1000 kWh am 20.12., 1120 kWh am 09.01. ergibt für den 01.01. (12 von 20 Tagen)
@@ -90,6 +100,15 @@ Beim ersten Drucken, Ablegen oder Senden einer Abrechnung vergibt die App eine f
 Fehlt der Stand des Hauptzählers, zeigt das Abrechnungsfenster einen Hinweis. Verschicken lässt sich die Abrechnung erst nach **Trotzdem ohne Verlustanteil abrechnen**; die Liste vermerkt das bei der Nummer.
 
 Unter **Einstellungen → Zahlung & Mahnwesen** stehen der Verzugshinweis (erscheint in der Abrechnung) und der Datenschutzhinweis (klein gedruckt in der Abrechnung und im Ableseanschreiben). Leer lassen schaltet sie ab.
+
+## Eichfrist der Zähler
+
+Unter Stammdaten → Zähler gibt es die Spalte „Geeicht bis“ (Jahreszahl). Zähler, nach denen abgerechnet wird,
+müssen geeicht sein; die Eichung gilt bis zum Ende des eingetragenen Jahres (elektronische Zähler meist 8 Jahre,
+Drehscheibenzähler meist 16 Jahre nach der Eichung). Ist das Jahr eingetragen, erinnert die Übersicht unter
+„Als Nächstes“ an Zähler, deren Frist abgelaufen ist oder dieses Jahr endet (ab Oktober auch an die im nächsten
+Jahr endenden), und „Ablesung ankündigen“ zeigt die Zähler, die zum Ablesetermin getauscht werden sollten. Beim
+Tausch Ausbau- und Einbaustand wie bei jedem Zählerwechsel eintragen. Leer lassen, wenn das Jahr unbekannt ist.
 
 ## Dokumentenablage
 
