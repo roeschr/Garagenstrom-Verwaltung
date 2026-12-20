@@ -1,3 +1,9 @@
+## 1.26.0
+
+- Mails, die die App verschickt, liegen jetzt mit Anhang im Ordner „Gesendet“ deines Postfachs (bei iCloud „Gesendete Objekte“), wie beim Versand aus dem Mailprogramm. Die App legt sie über den Posteingangsserver (IMAP) mit denselben Zugangsdaten ab
+- Klappt das Ablegen nicht, wird die Mail trotzdem verschickt und die App zeigt einen Hinweis mit dem Grund
+- Neue Einstellung „In „Gesendet“ ablegen“ (an). Die Blindkopie an dich („Kopie an mich“) kannst du jetzt ausschalten, sonst liegt jede Mail doppelt im Postfach
+
 ## 1.25.0
 
 - Erfasste Zählerstände lassen sich jetzt bearbeiten (Stand, Datum, optional Grund) statt löschen und neu anlegen. Vor dem Speichern steht eine deutliche Warnung; gehört der Stand zu einer bereits verschickten Abrechnung, wird sie genannt (sie bleibt gültig, danach wird eine Korrekturabrechnung angeboten)

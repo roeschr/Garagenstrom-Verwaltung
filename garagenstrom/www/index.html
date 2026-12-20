@@ -659,7 +659,7 @@ async function sendMail(){
  if(!freeze())return;
  const r=buildPdf();if(!r)return;const to=draft.to.trim();if(!to){st('Bitte einen Empfänger eintragen');return}
  sending=true;render();st('Sende E-Mail …');let msg;
- try{const j=await post('api/mail',{to,subj:draft.subj,body:draft.body,reply_to:mkind==='abl'?CFG.zaddr||'':'',doc:await docPayload(r)});markSent();cmp=false;msg='E-Mail gesendet an '+to+(CFG.bcc&&CFG.from?' (Kopie an '+CFG.from+')':'')+'. PDF abgelegt: share/'+j.doc.path}
+ try{const j=await post('api/mail',{to,subj:draft.subj,body:draft.body,reply_to:mkind==='abl'?CFG.zaddr||'':'',doc:await docPayload(r)});markSent();cmp=false;msg='E-Mail gesendet an '+to+(CFG.bcc&&CFG.from?' (Kopie an '+CFG.from+')':'')+'. PDF abgelegt: share/'+j.doc.path+(j.sent_error?' '+j.sent_error:'')}
  catch(e){msg=e.message+(e.doc?' Das PDF wurde trotzdem abgelegt.':'')}
  sending=false;await loadDocs();render();st(msg)
 }
@@ -674,10 +674,10 @@ async function ablAll(prt){
  if(prt){if(pw){pw.location.href=URL.createObjectURL(all);pm=prtMsg('tab')}else pm=prtMsg(printBlob(all))}else await dl('Ableseanschreiben-'+S.abl.year+'-alle.pdf',all,'application/pdf');
  await loadDocs();render();st(pp.length+' Anschreiben '+(prt?'zum Drucken bereit. '+pm:'als eine Datei heruntergeladen.')+' '+(fail?fail+' konnten nicht abgelegt werden.':'Alle einzeln abgelegt.'))}
 async function ablMail(){
- const pp=ablPeople().filter(p=>p.mail);let ok=0,err=[];sending=true;
+ const pp=ablPeople().filter(p=>p.mail);let ok=0,err=[],sErr='';sending=true;
  for(const [i,p] of pp.entries()){st('Sende '+(i+1)+' von '+pp.length+' …');const key='abl:'+p.id,m=mailParts('abl',key),r=buildPdf('abl',key);if(!m||!r)continue;
-  try{await post('api/mail',{to:m.to,subj:m.subj,body:m.body,reply_to:CFG.zaddr||'',doc:await docPayload(r,'abl',key)});markSent('abl',key);ok++}catch(e){err.push(pl(p)+': '+e.message)}}
- sending=false;await loadDocs();render();st(ok+' von '+pp.length+' E-Mails gesendet.'+(err.length?' Fehler: '+err.join('; '):''))}
+  try{const j=await post('api/mail',{to:m.to,subj:m.subj,body:m.body,reply_to:CFG.zaddr||'',doc:await docPayload(r,'abl',key)});markSent('abl',key);ok++;if(j.sent_error)sErr=j.sent_error}catch(e){err.push(pl(p)+': '+e.message)}}
+ sending=false;await loadDocs();render();st(ok+' von '+pp.length+' E-Mails gesendet.'+(err.length?' Fehler: '+err.join('; '):'')+(sErr?' Hinweis: '+sErr:''))}
 function ablHtml(){
  const A=S.abl,pp=ablPeople(),nM=pp.filter(p=>p.mail).length;
  return`<section class="np"><h2>Ablesung ankündigen</h2><div class="g">

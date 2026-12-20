@@ -23,6 +23,9 @@ configuration:
   kopie_an_mich:
     name: Kopie an mich
     description: Jede Mail geht zusätzlich als Blindkopie an die Absenderadresse, damit sie in deinem Postfach liegt.
+  in_gesendet_ablegen:
+    name: In „Gesendet“ ablegen
+    description: Jede verschickte Mail wird mit Anhang im Ordner „Gesendet“ deines Postfachs abgelegt (über den Posteingangsserver unten, Anmeldung wie beim Versand).
   zaehlerstand_adresse:
     name: Adresse für Zählerstände
     description: z. B. zaehlerstand.mab@icloud.com. Steht als QR-Code im Ableseanschreiben, ist Antwortadresse der Ablese-Mail, und die App liest Mails an diese Adresse aus dem Postfach. Leer = aus.

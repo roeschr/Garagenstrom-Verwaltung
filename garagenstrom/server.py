@@ -292,7 +292,67 @@ def send_mail(to_list, subject, body, pdf, fn, reply_to=""):
         if isinstance(e, smtplib.SMTPException):
             raise RuntimeError("Fehler beim Senden: %s" % e)
         raise RuntimeError("Mailserver %s:%d nicht erreichbar (%s)." % (host, port, e.__class__.__name__))
-    return sender, rcpt
+    sent_error = ""
+    if o.get("in_gesendet_ablegen", True):
+        try:
+            save_sent(o, user, msg)
+        except Exception as e:
+            sent_error = "Die Mail wurde gesendet, aber nicht im Ordner „Gesendet“ abgelegt (%s)." % (str(e) or e.__class__.__name__)
+    return sender, rcpt, sent_error
+
+
+SENT_NAMES = ("Sent Messages", "Sent", "Gesendet", "Gesendete Objekte", "Gesendete Elemente", "INBOX.Sent", "INBOX/Sent")
+
+
+def sent_folder(im):
+    """Sucht den Gesendet-Ordner: zuerst per Kennzeichen \\Sent (RFC 6154), sonst über übliche Namen (iCloud: Sent Messages)."""
+    typ, data = im.list()
+    names = []
+    for line in (data or []) if typ == "OK" else []:
+        if isinstance(line, tuple):
+            line = line[0]
+        if not isinstance(line, bytes):
+            continue
+        m = re.match(rb'\((?P<flags>[^)]*)\) (?:"[^"]*"|NIL) (?P<name>.+)$', line.strip())
+        if not m:
+            continue
+        name = m.group("name").decode("utf-8", "replace").strip()
+        if name.startswith('"') and name.endswith('"'):
+            name = name[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+        if b"\\sent" in m.group("flags").lower():
+            return name
+        names.append(name)
+    low = {n.lower(): n for n in names}
+    for n in SENT_NAMES:
+        if n.lower() in low:
+            return low[n.lower()]
+    return "Sent Messages"
+
+
+def save_sent(o, user, msg):
+    """Legt die gesendete Mail per IMAP APPEND im Gesendet-Ordner ab. Testbetrieb: GS_SENT_DIR bekommt eine .eml-Datei."""
+    raw = msg.as_bytes()
+    test_dir = os.environ.get("GS_SENT_DIR")
+    if test_dir:
+        with open(os.path.join(test_dir, "%d-%s.eml" % (time.time() * 1000, uuid.uuid4().hex[:6])), "wb") as fh:
+            fh.write(raw)
+        return "test"
+    host = str(o.get("imap_server") or "imap.mail.me.com").strip()
+    port = int(o.get("imap_port") or 993)
+    im = imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=30)
+    try:
+        im.login(user, str(o.get("smtp_passwort")))
+        folder = sent_folder(im)
+        q = '"%s"' % folder.replace("\\", "\\\\").replace('"', '\\"')
+        typ, data = im.append(q, r"(\Seen)", imaplib.Time2Internaldate(time.time()), raw)
+        if typ != "OK":
+            raise RuntimeError("Server meldet: %s" % (data[0].decode("utf-8", "replace") if data and isinstance(data[0], bytes) else typ))
+        return folder
+    finally:
+        try:
+            im.logout()
+        except Exception:
+            pass
 
 
 # ---------- Zählerstand-Postfach (IMAP) ----------
@@ -650,7 +710,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 return self.send_json(500, {"error": "Ablage fehlgeschlagen: %s" % e})
             try:
-                sender, rcpt = send_mail(to, subj, body, pdf, att, str(req.get("reply_to") or ""))
+                sender, rcpt, sent_error = send_mail(to, subj, body, pdf, att, str(req.get("reply_to") or ""))
             except RuntimeError as e:
                 return self.send_json(502, {"error": str(e), "doc": entry})
             with LOCK:
@@ -660,7 +720,7 @@ class Handler(SimpleHTTPRequestHandler):
                         x["mail"] = {"to": to, "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
                         entry = x
                 write_atomic(docs_file(), json.dumps(lst, ensure_ascii=False, indent=1).encode("utf-8"))
-            return self.send_json(200, {"ok": True, "doc": entry, "from": sender, "rcpt": rcpt})
+            return self.send_json(200, {"ok": True, "doc": entry, "from": sender, "rcpt": rcpt, "sent_error": sent_error})
         self.send_error(404)
 
     def do_PUT(self):

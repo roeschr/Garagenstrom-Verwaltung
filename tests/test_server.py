@@ -1,4 +1,5 @@
 # Tests für den Server (garagenstrom/server.py): Push-Meldungen und Dokumentenabgleich. Start: python3 -m unittest discover -s tests
+import email.policy
 import json
 import os
 import sys
@@ -109,3 +110,120 @@ class Dokumentenabgleich(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeIMAP:
+    """Nachgebautes IMAP-Postfach: merkt sich, was per APPEND abgelegt wurde."""
+    folders = [b'(\\HasNoChildren) "/" "INBOX"', b'(\\HasNoChildren \\Sent) "/" "Sent Messages"', b'(\\HasNoChildren) "/" "Archive"']
+    appended = []
+    fail = None
+
+    def __init__(self, host, port, ssl_context=None, timeout=None):
+        self.host = host
+
+    def login(self, user, pw):
+        if FakeIMAP.fail == "login":
+            raise server.imaplib.IMAP4.error("AUTHENTICATIONFAILED")
+        return "OK", [b""]
+
+    def list(self):
+        return "OK", list(FakeIMAP.folders)
+
+    def append(self, mailbox, flags, date, raw):
+        if FakeIMAP.fail == "append":
+            return "NO", [b"Mailbox does not exist"]
+        FakeIMAP.appended.append((mailbox, flags, raw))
+        return "OK", [b"APPEND completed"]
+
+    def logout(self):
+        pass
+
+
+class FakeSMTP:
+    sent = []
+
+    def __init__(self, host, port, timeout=None):
+        pass
+
+    def ehlo(self):
+        pass
+
+    def has_extn(self, x):
+        return True
+
+    def starttls(self, context=None):
+        pass
+
+    def login(self, u, p):
+        pass
+
+    def send_message(self, msg, from_addr=None, to_addrs=None):
+        FakeSMTP.sent.append((msg, to_addrs))
+
+    def quit(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
+class Gesendet(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = (server.OPTS, server.imaplib.IMAP4_SSL, server.smtplib.SMTP)
+        server.OPTS = os.path.join(self.tmp.name, "options.json")
+        self.opts({})
+        server.imaplib.IMAP4_SSL = FakeIMAP
+        server.smtplib.SMTP = FakeSMTP
+        FakeIMAP.appended, FakeIMAP.fail, FakeSMTP.sent = [], None, []
+        os.environ.pop("GS_SENT_DIR", None)
+
+    def tearDown(self):
+        server.OPTS, server.imaplib.IMAP4_SSL, server.smtplib.SMTP = self.old
+        FakeIMAP.folders = FakeIMAP.folders[:3]
+        self.tmp.cleanup()
+
+    def opts(self, extra):
+        o = {"smtp_server": "smtp.mail.me.com", "smtp_port": 587, "smtp_benutzer": "ich@icloud.com", "smtp_passwort": "x",
+             "kopie_an_mich": False, "imap_server": "imap.mail.me.com", "imap_port": 993}
+        o.update(extra)
+        with open(server.OPTS, "w") as f:
+            json.dump(o, f)
+
+    def send(self):
+        return server.send_mail(["a@b.de"], "Abrechnung", "Hallo", b"%PDF-1.4 test", "Abrechnung.pdf")
+
+    def test_mit_anhang_in_gesendet(self):
+        sender, rcpt, err = self.send()
+        self.assertEqual(err, "")
+        self.assertEqual(len(FakeSMTP.sent), 1)
+        self.assertEqual(len(FakeIMAP.appended), 1)
+        box, flags, raw = FakeIMAP.appended[0]
+        self.assertEqual(box, '"Sent Messages"')
+        self.assertIn("Seen", flags)
+        m = server.email.message_from_bytes(raw, policy=server.email.policy.default)
+        self.assertEqual(m["Subject"], "Abrechnung")
+        self.assertEqual(m["Message-ID"], FakeSMTP.sent[0][0]["Message-ID"])
+        self.assertEqual([p.get_filename() for p in m.iter_attachments()], ["Abrechnung.pdf"])
+
+    def test_ordner_ohne_kennzeichen_nach_namen(self):
+        FakeIMAP.folders = [b'(\\HasNoChildren) "." "INBOX"', b'(\\HasNoChildren) "." "Gesendet"']
+        self.send()
+        self.assertEqual(FakeIMAP.appended[0][0], '"Gesendet"')
+
+    def test_fehler_blockiert_versand_nicht(self):
+        FakeIMAP.fail = "append"
+        sender, rcpt, err = self.send()
+        self.assertEqual(len(FakeSMTP.sent), 1)
+        self.assertIn("nicht im Ordner „Gesendet“ abgelegt", err)
+        self.assertIn("Mailbox does not exist", err)
+        FakeIMAP.fail = "login"
+        self.assertIn("AUTHENTICATIONFAILED", self.send()[2])
+
+    def test_abschaltbar(self):
+        self.opts({"in_gesendet_ablegen": False})
+        self.assertEqual(self.send()[2], "")
+        self.assertEqual(FakeIMAP.appended, [])
