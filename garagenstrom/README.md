@@ -9,6 +9,10 @@ Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
 
+## Neu in Version 1.13.3
+
+- Bezeichnungen korrigiert (1.13.1 und 1.13.2 hatten es vertauscht): „Zähler-ID“ ist die feste ID der App (Z001 …), „Zählernummer“ die Nummer, die auf dem Zähler steht. In Stammdaten → Zähler heißen die Spalten jetzt „Zähler-ID“ und „Zählernummer“, die Zählerauswahl zeigt „Zählernummer …“ bzw. „Zählernummer fehlt“, und Fehlermeldungen der Abrechnung nennen die Zähler-ID. Briefe und Mails bleiben unverändert
+
 ## Neu in Version 1.13.2
 
 - Zählerauswahl (Erfassen, Eingang, Erfasste Stände): Statt „Nr. …“ steht jetzt „Zähler-ID …“ bzw. „Zähler-ID fehlt“
