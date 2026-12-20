@@ -1,13 +1,18 @@
 # ⚡ Garagenstrom
 
-![Version](https://img.shields.io/badge/Version-1.21.0-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
+![Version](https://img.shields.io/badge/Version-1.21.1-f0b400) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-App-18bcf2)
 
 Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 
-**Aktuelle Version: 1.21.0**
+**Aktuelle Version: 1.21.1**
 
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
+
+## Neu in Version 1.21.1
+
+- Push-Mitteilungen: Die App findet den Zugang zu Home Assistant jetzt zuverlässig. Vorher konnte unter Einstellungen → Benachrichtigungen „Kein Zugang zu Home Assistant (SUPERVISOR_TOKEN fehlt)“ stehen, obwohl die App in Home Assistant läuft
+- „Endstand schätzen“ erscheint nur noch, wenn der Zeitraum vorbei ist, die Abrechnung noch nicht verschickt wurde und eine Schätzung überhaupt möglich ist. Für das laufende Jahr steht statt der Warnung über fehlende Stände ein Hinweis, dass die Endstände mit der Ablesung kommen
 
 ## Neu in Version 1.21.0
 

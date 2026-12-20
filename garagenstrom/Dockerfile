@@ -4,7 +4,8 @@ ARG BUILD_ARCH
 ARG BUILD_VERSION
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="app" io.hass.arch="${BUILD_ARCH}"
 
-ENV GS_VERSION="${BUILD_VERSION}"
+ENV GS_VERSION="${BUILD_VERSION}" \
+    S6_KEEP_ENV=1
 
 RUN apk add --no-cache python3
 
