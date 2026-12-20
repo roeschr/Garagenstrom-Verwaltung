@@ -439,8 +439,18 @@ def inbox_loop():
 
 
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript"}
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=WEB, **k)
+
+    def foreign(self):
+        """Schreibende Anfragen nur von der eigenen Seite: echtes JSON und nicht von einer fremden Webseite.
+
+        Ein JSON-Content-Type zwingt den Browser bei fremden Seiten zu einer Vorabanfrage, die hier nie
+        beantwortet wird. Sec-Fetch-Site meldet moderne Browser zusätzlich direkt."""
+        ct = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        return ct != "application/json" or (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site"
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -527,7 +537,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
-        if p in ("/", "/index.html", "/qrcode.js"):
+        if p in ("/", "/index.html", "/qrcode.js") or re.fullmatch(r"/lib/[A-Za-z0-9._-]+\.m?js", p):
             self.path = "/index.html" if p == "/" else p
             return super().do_GET()
         self.send_error(404)
@@ -537,6 +547,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         p = self.p()
+        if self.foreign():
+            return self.send_json(403, {"error": "Anfrage abgelehnt"})
         try:
             req = self.body_json()
         except Exception:
@@ -611,6 +623,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_PUT(self):
         if self.p() != "/api/data":
             return self.send_error(404)
+        if self.foreign():
+            return self.send_json(403, {"error": "Anfrage abgelehnt"})
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAXB:
             return self.send_json(413, {"error": "zu groß oder leer"})

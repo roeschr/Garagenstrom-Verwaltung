@@ -9,6 +9,12 @@ Home-Assistant-App für die Stromabrechnung einer Garagengemeinschaft.
 - [Bedienungsanleitung](DOCS.md)
 - [Versionsverlauf](CHANGELOG.md)
 
+## Neu in Version 1.13.4
+
+- Sicherheit: Die App nimmt Änderungen nur noch von ihrer eigenen Seite an. Eine fremde Webseite im selben Netz kann so keine Mails auslösen, Dokumente löschen oder Daten überschreiben (wichtig, falls der Direktzugang über Port 8099 eingeschaltet ist)
+- PDF-Erzeugung, Tarif-Einlesen und Excel-Import nutzen aktuelle Versionen von jsPDF, pdf.js und SheetJS mit geschlossenen Sicherheitslücken. Die Bibliotheken sind jetzt in der App enthalten, PDFs entstehen also auch ohne Internet, und es wird nichts mehr von fremden Servern geladen
+- Neue Installationen rechnen die MwSt standardmäßig „in den Preisen enthalten“ ab. Bestehende Einstellungen bleiben unverändert
+
 ## Neu in Version 1.13.3
 
 - Bezeichnungen wie vor 1.13.1 („ID“ = feste ID der App, „Nr.“/„Zählernummer“ = Nummer auf dem Zähler). Wo bisher „Nr. fehlt“ bzw. „ohne Nr.“ stand, weil keine Zählernummer hinterlegt ist, steht jetzt die ID des Zählers, z. B. „Endstand … von Zähler Z007 fehlt“. Die Zählerauswahl zeigt dann nur „Z016 · Garage G005 …“ ohne „Nr. fehlt“
